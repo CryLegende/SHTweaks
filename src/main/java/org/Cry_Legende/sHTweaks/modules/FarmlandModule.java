@@ -13,14 +13,17 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 
+import java.util.Locale;
 import java.util.Set;
 
 /**
  * Terres labourées toujours humides dans les mondes choisis. Elles ne sèchent pas et ne redeviennent pas de la terre,
  * ni en séchant ni sous un bloc posé dessus. Une terre labourée sèche est mouillée dès qu'un bloc voisin change (elle
- * vient d'être labourée, une culture est récoltée...) ou qu'une voisine essaie de sécher. Le piétinement n'est pas
- * concerné.
+ * vient d'être labourée, une culture est récoltée...) ou qu'une voisine essaie de sécher. Le piétinement (retomber
+ * dessus) est empêché pour les joueurs, les mobs ou personne, selon {@code trample}.
  * <p>
  * Une terre déjà humide qui essaie de sécher ne change pas : rien n'est posé, rien n'est envoyé aux joueurs.
  */
@@ -30,11 +33,22 @@ public final class FarmlandModule extends Module {
     private static final BlockFace[] NEIGHBOURS = {BlockFace.WEST, BlockFace.EAST, BlockFace.DOWN, BlockFace.UP,
             BlockFace.NORTH, BlockFace.SOUTH};
 
+    /** Qui peut piétiner une terre labourée (la retomber dessus la transforme en terre). */
+    private enum Trample { NONE, PLAYERS, ALL }
+
     private Set<String> worlds;
+    private Trample trample;
 
     @Override
     protected void load(ConfigurationSection config) {
         worlds = Set.copyOf(config.getStringList("worlds"));
+        String wanted = config.getString("trample", "PLAYERS").trim().toUpperCase(Locale.ROOT);
+        try {
+            trample = Trample.valueOf(wanted);
+        } catch (IllegalArgumentException unknown) {
+            plugin.getLogger().warning(path("trample") + " : « " + wanted + " » inconnu (NONE, PLAYERS ou ALL), PLAYERS utilisé.");
+            trample = Trample.PLAYERS;
+        }
     }
 
     private boolean applies(World world) {
@@ -85,6 +99,18 @@ public final class FarmlandModule extends Module {
         }
         event.setCancelled(true);
         wetIfDry(block);
+    }
+
+    // Piétinement : une entité qui retombe sur la terre labourée la transforme en terre, et la culture saute. Sur 26.3 ce
+    // chemin n'envoie pas BlockFadeEvent, seulement EntityChangeBlockEvent (joueur comme mob).
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTrample(EntityChangeBlockEvent event) {
+        if (trample == Trample.NONE || event.getBlock().getType() != Material.FARMLAND || event.getTo() != Material.DIRT
+                || (trample == Trample.PLAYERS && !(event.getEntity() instanceof Player))
+                || !applies(event.getBlock().getWorld())) {
+            return;
+        }
+        event.setCancelled(true);
     }
 
     // Changement de la terre labourée elle-même (labour compris) ou d'un de ses voisins. Le type vient des données de

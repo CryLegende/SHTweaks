@@ -14,7 +14,7 @@
 #    amethyst  Nombre d'éclats lâchés par une grappe d'améthyste, cassée par un
 #              joueur, un piston ou un liquide
 #    farmland  Terres labourées toujours humides : elles ne sèchent pas et ne
-#              redeviennent pas de la terre (piétinement excepté)
+#              redeviennent pas de la terre, piétinement compris (réglable)
 #    bonemeal  Poudre d'os sans effet sur les fleurs à deux blocs de haut
 #              (elle les dupliquait)
 #    signedit  Modifier une pancarte déjà écrite : VIP, sur son île
@@ -116,6 +116,11 @@ modules:
     # Une terre sèche se mouille dès qu'un bloc voisin change ou qu'une voisine essaie de sécher.
     worlds:
       - world
+    # Qui ne piétine pas la terre labourée en retombant dessus (saut, chute) :
+    #   PLAYERS  les joueurs seulement (les mobs piétinent comme en vanilla)
+    #   ALL      les joueurs et les mobs
+    #   NONE     personne : piétinement vanilla
+    trample: PLAYERS
 
   bonemeal:
     enabled: true
