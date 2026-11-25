@@ -27,6 +27,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -34,6 +35,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -92,10 +96,15 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     private static final Set<String> ON_BY_DEFAULT = Set.of(
             "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon");
 
-    /** Sous-commandes de /shtweaks ; chacune a sa permission shtweaks.admin.&lt;sous-commande&gt;. */
+    /**
+     * Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une ; chacune a sa permission
+     * shtweaks.admin.&lt;sous-commande&gt;.
+     */
     private static final List<String> SUBCOMMANDS = List.of("reload", "modules");
 
-    private final Map<String, Module> active = new LinkedHashMap<>();
+    // Lu aussi par PlaceholderAPI, qui peut interroger depuis un autre fil
+    private final Map<String, Module> active = Collections.synchronizedMap(new LinkedHashMap<>());
+    private Runnable unregisterPlaceholders;
     // config.yml du serveur (avec les valeurs du jar pour les clés absentes) et messages : remplacés d'un bloc par reload
     private volatile YamlConfiguration config;
     private volatile Messages messages;
@@ -127,12 +136,28 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             command.setTabCompleter(this);
         }
         startModules();
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            unregisterPlaceholders = TweaksExpansion.register(this);
+        }
         getLogger().info(active.size() + "/" + ENTRIES.size() + " module(s) actif(s) : " + String.join(", ", active.keySet()));
     }
 
     @Override
     public void onDisable() {
+        if (unregisterPlaceholders != null) {
+            unregisterPlaceholders.run();
+            unregisterPlaceholders = null;
+        }
         stopModules();
+    }
+
+    /** Valeur de %shtweaks_&lt;module&gt;_&lt;clé&gt;% : vide si le module est coupé, null s'il n'existe pas ou n'a pas cette clé. */
+    String placeholder(Player player, String id, String key) {
+        Module module = active.get(id);
+        if (module != null) {
+            return module.placeholder(player, key);
+        }
+        return ENTRIES.stream().anyMatch(entry -> entry.id().equals(id)) ? "" : null;
     }
 
     public Messages messages() {
@@ -243,8 +268,16 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     }
 
     /** Sous-commandes que l'expéditeur a le droit d'utiliser. */
-    private static List<String> allowed(CommandSender sender) {
-        return SUBCOMMANDS.stream().filter(sub -> sender.hasPermission("shtweaks.admin." + sub)).toList();
+    private List<String> allowed(CommandSender sender) {
+        List<String> subcommands = new ArrayList<>(SUBCOMMANDS);
+        for (Entry entry : ENTRIES) {
+            Module module = active.get(entry.id());
+            if (module != null && module.hasCommand()) {
+                subcommands.add(entry.id());
+            }
+        }
+        subcommands.removeIf(sub -> !sender.hasPermission("shtweaks.admin." + sub));
+        return subcommands;
     }
 
     @Override
@@ -274,17 +307,20 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
                     }
                 }
             }
-            default -> messages.send(sender, "command.usage-line", "subcommands", String.join("&7|&e", allowed));
+            default -> active.get(action).command(sender, Arrays.copyOfRange(args, 1, args.length));
         }
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length != 1) {
-            return List.of();
+        List<String> options = allowed(sender);
+        if (args.length > 1) {
+            String action = args[0].toLowerCase(Locale.ROOT);
+            Module module = options.contains(action) ? active.get(action) : null;
+            options = module == null ? List.of() : module.complete(sender, Arrays.copyOfRange(args, 1, args.length));
         }
-        String typed = args[0].toLowerCase(Locale.ROOT);
-        return allowed(sender).stream().filter(option -> option.startsWith(typed)).toList();
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
     }
 }

@@ -2,9 +2,12 @@ package org.Cry_Legende.sHTweaks;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.permissions.Permissible;
+
+import java.util.List;
 
 /**
  * Un réglage de gameplay : sa section de config.yml (modules.&lt;id&gt;) est lue à chaque activation,
@@ -20,6 +23,25 @@ public abstract class Module implements Listener {
 
     /** Appelé quand le module est coupé (rechargement, arrêt du serveur). */
     protected void unload() {
+    }
+
+    /** Vrai si le module a une commande /shtweaks &lt;module&gt; (permission shtweaks.admin.&lt;module&gt;). */
+    protected boolean hasCommand() {
+        return false;
+    }
+
+    /** Lance /shtweaks &lt;module&gt; &lt;args&gt; ; la permission est déjà vérifiée. */
+    protected void command(CommandSender sender, String[] args) {
+    }
+
+    /** Propositions pour le dernier argument de /shtweaks &lt;module&gt; &lt;args&gt;. */
+    protected List<String> complete(CommandSender sender, String[] args) {
+        return List.of();
+    }
+
+    /** Valeur de %shtweaks_&lt;module&gt;_&lt;clé&gt;% pour un joueur connecté, null si la clé n'existe pas. */
+    protected String placeholder(Player player, String key) {
+        return null;
     }
 
     /** Permission du module : shtweaks.&lt;module&gt;.&lt;nom&gt;. */

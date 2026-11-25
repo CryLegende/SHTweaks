@@ -42,6 +42,21 @@ lavawarn:
   # {x} {y} {z} : coordonnées du bloc d'obsidienne.
   warning: "&7&l« &6&lSH &8&l» &fDe la lave a été transformé en obsidienne\n&7Rappel: Faire un clic droit sur l'obsidienne avec un seau vide permet de la retransformer en lave ! (enlevez l'eau avant)"
 
+ambientsounds:
+  # Joueur qui coupe ou remet les sons d'ambiance (menu /settings).
+  muted: '&7&l« &a&lSH &8&l» &7Les &abruits du spawn &7sont désactivés.'
+  unmuted: '&7&l« &a&lSH &8&l» &7Les &abruits du spawn &7sont activés.'
+  # /shtweaks ambientsounds. {player} : joueur visé
+  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks ambientsounds &7<&elist&7|&eon&7|&eoff&7|&etoggle&7> [&ejoueur&7]'
+  player-not-found: '&7&l« &c&lSH &8&l» &c{player} &7est introuvable sur ce serveur.'
+  player-muted: '&7&l« &a&lSH &8&l» &7Sons d''ambiance &acoupés &7pour &a{player}&7.'
+  player-unmuted: '&7&l« &a&lSH &8&l» &7Sons d''ambiance &arendus &7à &a{player}&7.'
+  # /shtweaks ambientsounds list. {name} {sound} {world} {x} {y} {z} {range} : le son et sa portée en blocs,
+  # {players} : joueurs qui l'entendent, {distance} : distance de celui qui lance la commande (même monde)
+  list-header: '&7&l« &e&lSH &8&l» &e{count} &7sons d''ambiance'
+  list-line: '&8 • &e{name} &7{sound} &8{world} {x} {y} {z} &7portée &e{range}&7, entendu par &e{players}'
+  list-line-near: '&8 • &e{name} &7{sound} &7à &e{distance} blocs &8{x} {y} {z} &7portée &e{range}&7, entendu par &e{players}'
+
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'

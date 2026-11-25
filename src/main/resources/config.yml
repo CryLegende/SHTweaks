@@ -39,7 +39,8 @@
 #    sellwandconfirm  Confirmation avant de vendre un coffre avec la sell wand
 #                     de WildTools (premier clic : le prix, second clic : la vente)
 #    lavawarn  Prévient les joueurs proches quand de la lave devient de l'obsidienne
-#    ambientsounds  Sons d'ambiance joués à une position d'un monde
+#    ambientsounds  Sons d'ambiance joués à une position d'un monde ; un joueur
+#              peut les couper (/shtweaks ambientsounds)
 #    playerinteract  Shift + clic droit sur un joueur : lance les commandes réglées
 #    kittycannon  /kittycannon : un chat qui explose
 #
@@ -51,17 +52,26 @@
 #                       Un fichier illisible ne change rien : aucun module n'est
 #                       arrêté et l'ancienne configuration reste en place.
 #    /shtweaks modules  Liste les modules et leur état.
+#    /shtweaks ambientsounds list  Les sons d'ambiance, les plus proches d'abord, et
+#                       combien de joueurs les entendent.
+#    /shtweaks ambientsounds <on|off|toggle> <joueur>  Rend ou coupe les sons
+#                       d'ambiance à un joueur connecté.
 #    /kittycannon       Module kittycannon : lance un chat qui explose.
 #
 #  Permissions :
 #    shtweaks.admin            Toutes les sous-commandes de /shtweaks (op par défaut)
 #    shtweaks.admin.reload     /shtweaks reload
 #    shtweaks.admin.modules    /shtweaks modules
+#    shtweaks.admin.ambientsounds  /shtweaks ambientsounds
 #    shtweaks.signedit.use     Modifier une pancarte déjà écrite sur son île
 #    shtweaks.signedit.bypass  Modifier toutes les pancartes, partout
 #    shtweaks.doors.bypass     Ce que le joueur ouvre ne reprend pas son état
 #    shtweaks.playerinteract.use  Shift + clic droit sur un joueur
 #    shtweaks.kittycannon.use     /kittycannon
+#
+#  Placeholders :
+#    %shtweaks_ambientsounds_status%  enabled si le joueur entend les sons
+#                       d'ambiance, disabled s'il les a coupés
 # ============================================================================
 
 modules:
@@ -275,7 +285,25 @@ modules:
 
   ambientsounds:
     enabled: true
-    # Les valeurs de "replayEvery" sont en TICKS (20 ticks = 1 seconde) : un nombre, ou un intervalle min-max.
+    # Sons d'ambiance joués à une position d'un monde, aux seuls joueurs à portée. Un joueur peut les couper
+    # (/shtweaks ambientsounds off <joueur>) : son choix est gardé. /shtweaks ambientsounds list montre chaque son et
+    # combien de joueurs l'entendent.
+    #
+    # Pour chaque son :
+    #   sound        nom Bukkit (ENTITY_FROG_AMBIENT) ou clé du jeu (entity.frog.ambient)
+    #   world        monde
+    #   position     "x/y/z"
+    #   volume       de 0 à 1 ; au-dessus de 1 le son ne joue pas plus fort, il porte plus loin
+    #   pitch        hauteur, de 0.5 (grave) à 2 (aigu) ; les autres valeurs sont ramenées à ces bornes
+    #   replayEvery  ticks entre deux passages (20 = 1 seconde), un nombre ou min-max tiré à chaque passage
+    #   category     curseur des options de son du joueur qui règle ce son : AMBIENT (« Environnement », par défaut),
+    #                RECORDS (« Blocs musicaux »), MUSIC, BLOCKS, WEATHER, NEUTRAL, HOSTILE, PLAYERS ou MASTER
+    #   range        portée en blocs, facultative : 16 par défaut, 16 x volume quand il dépasse 1
+    #   loop         true pour une musique ou une boucle : elle commence quand le joueur arrive à portée et reprend tous
+    #                les replayEvery tant qu'il y reste
+    #
+    # Ticks entre deux contrôles des joueurs à portée d'une boucle.
+    loop-check-ticks: 10
     sounds:
       ambiance_1:
         sound: "AMBIENT_SOUL_SAND_VALLEY_LOOP"
@@ -283,7 +311,17 @@ modules:
         volume: 1
         position: "0/63/0"
         world: "world"
-        replayEvery: 220 # 11 secondes
+        replayEvery: 750 # 37,5 secondes, la durée du son
+        loop: true
+      musique:
+        sound: "MUSIC_DISC_PIGSTEP"
+        pitch: 1
+        volume: 0.8
+        position: "30/70/0"
+        world: "world"
+        replayEvery: 2966 # 148,3 secondes, la durée du disque
+        category: RECORDS
+        loop: true
       ambiance_2:
         sound: "AMBIENT_SOUL_SAND_VALLEY_ADDITIONS"
         pitch: 1

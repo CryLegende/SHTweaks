@@ -6,12 +6,13 @@ author: Cry_Legende
 description: Petits réglages de gameplay d'Opale, un module par réglage.
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
 # ChestShop : les écouteurs du module chestshop passent après les siens, à priorité égale.
-softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop]
+# PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
+softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI]
 
 commands:
   shtweaks:
     description: Administration de SHTweaks.
-    usage: /<command> <reload|modules>
+    usage: /<command> <reload|modules|ambientsounds>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon
@@ -19,16 +20,20 @@ commands:
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds).
     default: op
     children:
       shtweaks.admin.reload: true
       shtweaks.admin.modules: true
+      shtweaks.admin.ambientsounds: true
   shtweaks.admin.reload:
     description: Recharger config.yml et messages.yml et relancer les modules (/shtweaks reload).
     default: op
   shtweaks.admin.modules:
     description: Lister les modules et leur état (/shtweaks modules).
+    default: op
+  shtweaks.admin.ambientsounds:
+    description: Lister les sons d'ambiance, les couper ou les rendre à un joueur (/shtweaks ambientsounds).
     default: op
   shtweaks.signedit.use:
     description: Modifier une pancarte déjà écrite sur son île.
