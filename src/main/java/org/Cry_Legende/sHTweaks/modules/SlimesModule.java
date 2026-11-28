@@ -19,7 +19,7 @@ import java.util.Set;
  * <p>
  * WildStacker tue une pile de slimes un par un sans division, sauf le dernier, qui se divise comme en vanilla : le
  * butin d'une pile restait celui d'un seul slime, quel que soit le nombre de spawners. Sans division, chaque slime de
- * la pile meurt une fois et lâche le butin de WildStacker (loottables/slime.json, selon sa taille).
+ * la pile meurt une fois et lâche le butin de WildStacker (loottables/slime.json).
  */
 public final class SlimesModule extends Module {
 

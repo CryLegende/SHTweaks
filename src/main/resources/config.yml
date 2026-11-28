@@ -146,7 +146,7 @@ modules:
   slimes:
     enabled: true
     # Slimes qui ne se divisent plus en mourant : chacun meurt une fois et lâche le butin de WildStacker,
-    # réglé dans plugins/WildStacker/loottables/slime.json (une partie par taille) et magma_cube.json.
+    # réglé dans plugins/WildStacker/loottables/slime.json et magma_cube.json.
     # Sans ce module, une pile WildStacker mourait un slime à la fois et seul le dernier se divisait.
     types:
       - SLIME
