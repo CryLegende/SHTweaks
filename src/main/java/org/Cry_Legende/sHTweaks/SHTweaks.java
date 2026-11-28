@@ -8,6 +8,7 @@ import org.Cry_Legende.sHTweaks.modules.ChestShopModule;
 import org.Cry_Legende.sHTweaks.modules.CollecteursModule;
 import org.Cry_Legende.sHTweaks.modules.CropsModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
+import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
 import org.Cry_Legende.sHTweaks.modules.IslandBypassModule;
 import org.Cry_Legende.sHTweaks.modules.ItemsModule;
@@ -89,6 +90,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("lavawarn", LavaWarnModule::new),
             new Entry("ambientsounds", AmbientSoundsModule::new),
             new Entry("playerinteract", PlayerInteractModule::new, "WorldGuard"),
+            new Entry("entityplace", EntityPlaceModule::new, "WorldGuard"),
             new Entry("kittycannon", KittycannonModule::new));
 
     /**
@@ -96,7 +98,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
      * réglages du config.yml du jar, comme le faisait le plugin.
      */
     private static final Set<String> ON_BY_DEFAULT = Set.of(
-            "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon");
+            "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace");
 
     /**
      * Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une ; chacune a sa permission

@@ -367,6 +367,13 @@ modules:
     # Commandes lancées par la console ; %player% est le nom du joueur cliqué.
     console-commands: []
 
+  entityplace:
+    enabled: true
+    # Une entité posée par un joueur (coussin, et toute entité que WorldGuard ne connaît pas) est refusée là où
+    # le drapeau build de WorldGuard l'interdit, comme un bloc. WorldGuard ne le fait pas lui-même.
+    # Entités jamais refusées par ce module (nom Minecraft sans « minecraft: »), par ex. armor_stand.
+    ignored-entities: []
+
   kittycannon:
     enabled: true
     # Chance de faire apparaître un bébé chat, en pourcentage.
