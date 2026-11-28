@@ -38,7 +38,7 @@ sellwandconfirm:
   confirmation: '&7&l« &e&lSH &8&l» &7Cliquez à nouveau sur le même coffre pour confirmer la vente de son contenu pour &e{price} SHCoins'
 
 entityplace:
-  # Pose d'une entité refusée dans une zone protégée (spawn, arène...).
+  # Pose d'une entité refusée dans une zone protégée (spawn, arène...) ou sur l'île d'un autre.
   denied: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas poser ça &cici&7.'
 
 lavawarn:

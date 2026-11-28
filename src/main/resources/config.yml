@@ -371,6 +371,8 @@ modules:
     enabled: true
     # Une entité posée par un joueur (coussin, et toute entité que WorldGuard ne connaît pas) est refusée là où
     # le drapeau build de WorldGuard l'interdit, comme un bloc. WorldGuard ne le fait pas lui-même.
+    # Sur une île, elle suit aussi le droit « construire » de SuperiorSkyblock2 (visiteurs refusés).
+    islands: true
     # Entités jamais refusées par ce module (nom Minecraft sans « minecraft: »), par ex. armor_stand.
     ignored-entities: []
 
