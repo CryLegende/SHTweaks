@@ -20,6 +20,7 @@ import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.SculkModule;
 import org.Cry_Legende.sHTweaks.modules.SellWandConfirmModule;
 import org.Cry_Legende.sHTweaks.modules.SignEditModule;
+import org.Cry_Legende.sHTweaks.modules.SlimesModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -75,6 +76,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("amethyst", AmethystModule::new),
             new Entry("farmland", FarmlandModule::new),
             new Entry("bonemeal", BonemealModule::new),
+            new Entry("slimes", SlimesModule::new),
             new Entry("signedit", SignEditModule::new, "SuperiorSkyblock2"),
             new Entry("doors", DoorsModule::new),
             new Entry("islandbypass", IslandBypassModule::new, "SuperiorSkyblock2"),

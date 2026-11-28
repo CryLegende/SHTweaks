@@ -17,6 +17,7 @@
 #              redeviennent pas de la terre, piétinement compris (réglable)
 #    bonemeal  Poudre d'os sans effet sur les fleurs à deux blocs de haut
 #              (elle les dupliquait)
+#    slimes    Les slimes nés d'un spawner ne se divisent plus en mourant
 #    signedit  Modifier une pancarte déjà écrite : VIP, sur son île
 #    doors    Portes, trappes et portillons qui reprennent leur état ; doubles portes
 #    islandbypass  Mode bypass des îles (/is admin bypass) activé à la connexion
@@ -141,6 +142,19 @@ modules:
       - LILAC
       - ROSE_BUSH
       - PEONY
+
+  slimes:
+    enabled: true
+    # Slimes qui ne se divisent plus en mourant : chacun meurt une fois et lâche le butin de WildStacker,
+    # réglé dans plugins/WildStacker/loottables/slime.json (une partie par taille) et magma_cube.json.
+    # Sans ce module, une pile WildStacker mourait un slime à la fois et seul le dernier se divisait.
+    types:
+      - SLIME
+      - MAGMA_CUBE
+    # Origine des slimes concernés : SPAWNER = nés d'un spawner. Les autres (oeuf, naturels, commande) se divisent
+    # comme en vanilla. Liste vide : tous les slimes, quelle que soit leur origine.
+    spawn-reasons:
+      - SPAWNER
 
   signedit:
     enabled: true
