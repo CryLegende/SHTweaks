@@ -291,9 +291,9 @@ public final class RamassageModule extends Module {
         }
     }
 
-    /** Son ; aucun son si le nom est vide, BLOCK_NOTE_BLOCK_CHIME si le nom est inconnu. */
+    /** Son ; aucun son si le nom est vide ou none, BLOCK_NOTE_BLOCK_CHIME si le nom est inconnu. */
     private void readSound(String name) {
-        if (name == null || name.isBlank()) {
+        if (Sounds.silent(name)) {
             sound = null;
             return;
         }

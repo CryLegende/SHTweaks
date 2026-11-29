@@ -68,6 +68,8 @@ public final class DoorsModule extends Module {
     private boolean pairDoors;
     private boolean pairTrapdoors;
     private boolean pairsOnlyInWorlds;
+    /** Volume du bruit d'une porte qui reprend son état (0 = silence). */
+    private static volatile float soundVolume = 1.0f;
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -81,6 +83,7 @@ public final class DoorsModule extends Module {
         pairDoors = config.getBoolean("pairs.doors", true);
         pairTrapdoors = config.getBoolean("pairs.trapdoors", true);
         pairsOnlyInWorlds = config.getBoolean("pairs.only-in-worlds", false);
+        soundVolume = (float) Math.max(0.0, config.getDouble("sound.volume", 1.0));
     }
 
     /** Remet tout de suite les blocs en attente : une porte ouverte juste avant l'arrêt resterait ouverte. */
@@ -228,6 +231,9 @@ public final class DoorsModule extends Module {
         } else {
             return;
         }
-        block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), sound, SoundCategory.BLOCKS, 1.0f, pitch);
+        float volume = soundVolume;
+        if (volume > 0f) {
+            block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), sound, SoundCategory.BLOCKS, volume, pitch);
+        }
     }
 }

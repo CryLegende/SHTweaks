@@ -23,16 +23,16 @@ public final class LavaWarnModule extends Module {
 
     @Override
     protected void load(ConfigurationSection config) {
-        String soundName = config.getString("sound.name", "BLOCK_END_PORTAL_SPAWN");
-        volume = (float) config.getDouble("sound.volume", 1.0);
-        pitch = (float) config.getDouble("sound.pitch", 2.0);
+        String soundName = config.getString("sound.name", "BLOCK_NOTE_BLOCK_HARP");
+        volume = (float) config.getDouble("sound.volume", 0.5);
+        pitch = (float) config.getDouble("sound.pitch", 1.2);
 
-        // Nom ou clé du son ; un nom inconnu retombe sur un son qui marche
+        // Nom ou clé du son ; vide ou none : pas de son ; un nom inconnu retombe sur un son qui marche
         sound = Sounds.sound(soundName);
-        if (sound == null) {
+        if (sound == null && !Sounds.silent(soundName)) {
             plugin.getLogger().warning(path("sound.name") + " : son inconnu « " + soundName
-                + " », ENTITY_EXPERIENCE_ORB_PICKUP utilisé.");
-            sound = Sound.ENTITY_EXPERIENCE_ORB_PICKUP;
+                + " », BLOCK_NOTE_BLOCK_HARP utilisé.");
+            sound = Sound.BLOCK_NOTE_BLOCK_HARP;
         }
 
         radius = config.getDouble("radius", 15.0);
@@ -60,7 +60,9 @@ public final class LavaWarnModule extends Module {
                     "y", String.valueOf(obsidianLocation.getBlockY()),
                     "z", String.valueOf(obsidianLocation.getBlockZ()));
                 // Le son est joué à la position du joueur pour une meilleure spatialisation
-                player.playSound(player.getLocation(), sound, volume, pitch);
+                if (sound != null) {
+                    player.playSound(player.getLocation(), sound, volume, pitch);
+                }
             }
         }
     }

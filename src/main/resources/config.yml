@@ -184,6 +184,9 @@ modules:
       trapdoors: true
       # true : seulement dans les mondes ci-dessus ; false : partout.
       only-in-worlds: false
+    sound:
+      # Volume du bruit de la porte, de la trappe ou du portillon qui reprend son état (0 = silence).
+      volume: 1.0
 
   islandbypass:
     enabled: true
@@ -296,13 +299,14 @@ modules:
   lavawarn:
     enabled: true
     sound:
-      # Nom du son à jouer. Liste des sons disponibles ici: https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Sound.html
-      # Exemple: ENTITY_EXPERIENCE_ORB_PICKUP, BLOCK_NOTE_BLOCK_PLING, ENTITY_PLAYER_LEVELUP
-      name: "BLOCK_END_PORTAL_SPAWN"
+      # Nom du son à jouer à ceux qui reçoivent l'avertissement (vide ou none = aucun son).
+      # Liste des sons disponibles ici: https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Sound.html
+      # Exemple: BLOCK_NOTE_BLOCK_HARP, BLOCK_NOTE_BLOCK_PLING
+      name: "BLOCK_NOTE_BLOCK_HARP"
       # Volume du son (0.0 à 2.0, 1.0 est normal)
-      volume: 1.0
+      volume: 0.5
       # Hauteur (pitch) du son (0.5 à 2.0, 1.0 est normal)
-      pitch: 2.0
+      pitch: 1.2
     # Rayon en blocs autour de l'obsidienne pour notifier les joueurs.
     radius: 15.0
 
@@ -422,3 +426,13 @@ modules:
     enabled: true
     # Chance de faire apparaître un bébé chat, en pourcentage.
     baby-cat-chance: 10
+    sound-spawn:
+      # Son du chat quand il apparaît (nom Bukkit ou clé Minecraft ; vide ou none = aucun son).
+      name: ENTITY_CAT_AMBIENT
+      volume: 0.3
+      pitch: 1.0
+    sound-end:
+      # Son du chat quand il disparaît dans un nuage.
+      name: ENTITY_GENERIC_EXPLODE
+      volume: 0.1
+      pitch: 1.6

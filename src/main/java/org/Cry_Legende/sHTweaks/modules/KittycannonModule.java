@@ -24,15 +24,38 @@ import org.bukkit.scheduler.BukkitRunnable;
 public final class KittycannonModule extends Module implements CommandExecutor {
 
     private int babyCatChance;
+    private Sound spawnSound;
+    private float spawnVolume;
+    private float spawnPitch;
+    private Sound endSound;
+    private float endVolume;
+    private float endPitch;
 
     @Override
     protected void load(ConfigurationSection config) {
         // Chance de faire apparaître un bébé chat, en pourcentage
         babyCatChance = config.getInt("baby-cat-chance", 10);
+        spawnSound = readSound(config, "sound-spawn", "ENTITY_CAT_AMBIENT", Sound.ENTITY_CAT_AMBIENT);
+        spawnVolume = (float) config.getDouble("sound-spawn.volume", 0.3);
+        spawnPitch = (float) config.getDouble("sound-spawn.pitch", 1.0);
+        endSound = readSound(config, "sound-end", "ENTITY_GENERIC_EXPLODE", Sound.ENTITY_GENERIC_EXPLODE);
+        endVolume = (float) config.getDouble("sound-end.volume", 0.1);
+        endPitch = (float) config.getDouble("sound-end.pitch", 1.6);
         PluginCommand command = plugin.getCommand("kittycannon");
         if (command != null) {
             command.setExecutor(this);
         }
+    }
+
+    /** Son d'une section {@code name / volume / pitch} ; vide ou none : aucun son, nom inconnu : {@code fallback}. */
+    private Sound readSound(ConfigurationSection config, String section, String defaultName, Sound fallback) {
+        String name = config.getString(section + ".name", defaultName);
+        Sound sound = Sounds.sound(name);
+        if (sound == null && !Sounds.silent(name)) {
+            plugin.getLogger().warning(path(section + ".name") + " : son inconnu « " + name + " », " + fallback.name() + " utilisé.");
+            return fallback;
+        }
+        return sound;
     }
 
     @Override
@@ -65,7 +88,9 @@ public final class KittycannonModule extends Module implements CommandExecutor {
         cat.setSitting(true);
 
         // Jouer le son de miaulement lorsque le chat apparaît avec un volume réduit
-        cat.getWorld().playSound(cat.getLocation(), Sound.ENTITY_CAT_AMBIENT, 0.3F, 1.0F);
+        if (spawnSound != null) {
+            cat.getWorld().playSound(cat.getLocation(), spawnSound, spawnVolume, spawnPitch);
+        }
 
         // Générer un nombre aléatoire pour décider si le chat sera un bébé
         if (Math.random() * 100 < babyCatChance) {
@@ -78,7 +103,9 @@ public final class KittycannonModule extends Module implements CommandExecutor {
                 if (cat.isValid()) {
                     Location catLocation = cat.getLocation();
                     cat.getWorld().spawnParticle(Particle.POOF, catLocation, 1, 0, 0, 0, 0);
-                    cat.getWorld().playSound(catLocation, Sound.ENTITY_GENERIC_EXPLODE, 0.1F, 1.6F);
+                    if (endSound != null) {
+                        cat.getWorld().playSound(catLocation, endSound, endVolume, endPitch);
+                    }
                     cat.remove();
                 }
             }

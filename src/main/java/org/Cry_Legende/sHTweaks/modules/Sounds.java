@@ -12,9 +12,14 @@ final class Sounds {
     private Sounds() {
     }
 
+    /** Pas de son voulu : nom vide ou « none ». */
+    static boolean silent(String raw) {
+        return raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none");
+    }
+
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup), null si inconnu. */
     static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
+        if (silent(raw)) return null;
         String s = raw.trim();
         if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
             NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));

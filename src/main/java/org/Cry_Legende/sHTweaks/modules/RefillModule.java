@@ -117,7 +117,7 @@ public final class RefillModule extends Module {
         stackChoice = stackChoice(config.getString("stack-choice", "LARGEST"));
         String soundName = config.getString("sound.name", "");
         sound = Sounds.sound(soundName);
-        if (sound == null && soundName != null && !soundName.isBlank()) {
+        if (sound == null && !Sounds.silent(soundName)) {
             plugin.getLogger().warning(path("sound.name") + " : son « " + soundName + " » inconnu, aucun son.");
         }
         volume = (float) Math.max(0.0, config.getDouble("sound.volume", 0.7));
