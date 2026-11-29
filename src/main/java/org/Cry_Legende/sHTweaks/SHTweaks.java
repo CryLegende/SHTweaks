@@ -18,6 +18,7 @@ import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
 import org.Cry_Legende.sHTweaks.modules.RamassageModule;
 import org.Cry_Legende.sHTweaks.modules.RecountModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
+import org.Cry_Legende.sHTweaks.modules.RefillModule;
 import org.Cry_Legende.sHTweaks.modules.SculkModule;
 import org.Cry_Legende.sHTweaks.modules.SellWandConfirmModule;
 import org.Cry_Legende.sHTweaks.modules.SignEditModule;
@@ -89,6 +90,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("sellwandconfirm", SellWandConfirmModule::new, "WildTools"),
             new Entry("lavawarn", LavaWarnModule::new),
             new Entry("ambientsounds", AmbientSoundsModule::new),
+            new Entry("refill", RefillModule::new),
             new Entry("playerinteract", PlayerInteractModule::new, "WorldGuard"),
             new Entry("entityplace", EntityPlaceModule::new, "WorldGuard"),
             new Entry("kittycannon", KittycannonModule::new));

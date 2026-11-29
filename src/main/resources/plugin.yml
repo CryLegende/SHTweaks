@@ -12,7 +12,7 @@ softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChest
 commands:
   shtweaks:
     description: Administration de SHTweaks.
-    usage: /<command> <reload|modules|ambientsounds>
+    usage: /<command> <reload|modules|ambientsounds|refill>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon
@@ -20,12 +20,13 @@ commands:
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill).
     default: op
     children:
       shtweaks.admin.reload: true
       shtweaks.admin.modules: true
       shtweaks.admin.ambientsounds: true
+      shtweaks.admin.refill: true
   shtweaks.admin.reload:
     description: Recharger config.yml et messages.yml et relancer les modules (/shtweaks reload).
     default: op
@@ -34,6 +35,9 @@ permissions:
     default: op
   shtweaks.admin.ambientsounds:
     description: Lister les sons d'ambiance, les couper ou les rendre à un joueur (/shtweaks ambientsounds).
+    default: op
+  shtweaks.admin.refill:
+    description: Activer ou couper la recharge automatique de la main d'un joueur (/shtweaks refill).
     default: op
   shtweaks.signedit.use:
     description: Modifier une pancarte déjà écrite sur son île.

@@ -42,6 +42,8 @@
 #    lavawarn  Prévient les joueurs proches quand de la lave devient de l'obsidienne
 #    ambientsounds  Sons d'ambiance joués à une position d'un monde ; un joueur
 #              peut les couper (/shtweaks ambientsounds)
+#    refill    Recharge de la main : le stack fini est remplacé par le même
+#              objet de l'inventaire ; un joueur la coupe dans /settings
 #    playerinteract  Shift + clic droit sur un joueur : lance les commandes réglées
 #    kittycannon  /kittycannon : un chat qui explose
 #
@@ -57,6 +59,8 @@
 #                       combien de joueurs les entendent.
 #    /shtweaks ambientsounds <on|off|toggle> <joueur>  Rend ou coupe les sons
 #                       d'ambiance à un joueur connecté.
+#    /shtweaks refill <on|off|toggle> <joueur>  Active ou coupe la recharge
+#                       automatique d'un joueur connecté (menu /settings).
 #    /kittycannon       Module kittycannon : lance un chat qui explose.
 #
 #  Permissions :
@@ -64,6 +68,7 @@
 #    shtweaks.admin.reload     /shtweaks reload
 #    shtweaks.admin.modules    /shtweaks modules
 #    shtweaks.admin.ambientsounds  /shtweaks ambientsounds
+#    shtweaks.admin.refill     /shtweaks refill
 #    shtweaks.signedit.use     Modifier une pancarte déjà écrite sur son île
 #    shtweaks.signedit.bypass  Modifier toutes les pancartes, partout
 #    shtweaks.doors.bypass     Ce que le joueur ouvre ne reprend pas son état
@@ -73,6 +78,8 @@
 #  Placeholders :
 #    %shtweaks_ambientsounds_status%  enabled si le joueur entend les sons
 #                       d'ambiance, disabled s'il les a coupés
+#    %shtweaks_refill_status%  enabled si la recharge automatique est active
+#                       pour le joueur, disabled s'il l'a coupée
 # ============================================================================
 
 modules:
@@ -350,6 +357,34 @@ modules:
         position: "10.5/62/10.5"
         world: "world"
         replayEvery: 100-200 # 5-10 secondes
+
+  refill:
+    enabled: true
+    # Quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il tient (main ou seconde main), le
+    # même objet pris dans son inventaire prend sa place, comme si son stack était plus grand. Le stack est pris hors
+    # de la barre d'action, dont les autres cases ne sont jamais vidées, et doit être identique (nom, description,
+    # enchantements...). Un objet lâché ou rangé ne recharge rien, pas plus qu'un clic refusé par le jeu ou par un
+    # plugin (zone protégée, objet qu'un plugin gère lui-même). Les outils, armes et armures ne sont jamais rechargés.
+    # Chaque joueur coupe ou remet la recharge dans /settings (« Recharge automatique ») : son choix est gardé sur lui.
+    # Sa première recharge lui envoie refill.tip (messages.yml), une seule fois.
+    #
+    # Recharge active pour un joueur qui n'a rien choisi dans /settings.
+    default-on: true
+    # Mondes où la recharge marche ; liste vide : tous les mondes.
+    worlds:
+      - world
+    # Objets jamais rechargés.
+    excluded:
+      - SPAWNER
+    # Stack pris quand l'inventaire en a plusieurs : LARGEST (le plus gros), SMALLEST (le plus petit, ce qui vide
+    # d'abord les stacks entamés) ou FIRST (le premier en partant du haut de l'inventaire).
+    stack-choice: LARGEST
+    sound:
+      # Son joué au joueur à chaque recharge (nom Bukkit ou clé Minecraft) ; vide : aucun son.
+      name: ''
+      volume: 0.4
+      # De 0.5 (grave) à 2.0 (aigu).
+      pitch: 1.0
 
   playerinteract:
     enabled: true
