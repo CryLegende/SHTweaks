@@ -381,8 +381,9 @@ modules:
     stack-choice: LARGEST
     sound:
       # Son joué au joueur à chaque recharge (nom Bukkit ou clé Minecraft) ; vide : aucun son.
-      name: ''
-      volume: 0.4
+      # ITEM_BUNDLE_REMOVE_ONE : le bruit d'un objet qu'on sort d'un sac.
+      name: ITEM_BUNDLE_REMOVE_ONE
+      volume: 0.7
       # De 0.5 (grave) à 2.0 (aigu).
       pitch: 1.0
 
