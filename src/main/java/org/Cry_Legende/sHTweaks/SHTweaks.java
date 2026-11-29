@@ -11,6 +11,7 @@ import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
 import org.Cry_Legende.sHTweaks.modules.IslandBypassModule;
+import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
 import org.Cry_Legende.sHTweaks.modules.ItemsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
@@ -84,6 +85,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("islandbypass", IslandBypassModule::new, "SuperiorSkyblock2"),
             new Entry("redstone", RedstoneModule::new, "SuperiorSkyblock2"),
             new Entry("recount", RecountModule::new, "SuperiorSkyblock2"),
+            new Entry("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
             new Entry("collecteurs", CollecteursModule::new, "AdvancedChests"),
             new Entry("ramassage", RamassageModule::new, "AdvancedChests"),
             new Entry("chestshop", ChestShopModule::new, "ChestShop", "AdvancedChests"),
@@ -118,6 +120,13 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     @Override
     public void onEnable() {
+        // Chargement à chaud (plugman load) : les permissions de plugin.yml ne sont pas enregistrées toutes seules
+        PluginManager pm = getServer().getPluginManager();
+        for (org.bukkit.permissions.Permission permission : getPluginMeta().getPermissions()) {
+            if (pm.getPermission(permission.getName()) == null) {
+                pm.addPermission(permission);
+            }
+        }
         saveDefaultConfig();
         File messagesFile = new File(getDataFolder(), "messages.yml");
         if (!messagesFile.exists()) {

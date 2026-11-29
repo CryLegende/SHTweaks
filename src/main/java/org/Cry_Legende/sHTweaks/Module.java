@@ -60,6 +60,12 @@ public abstract class Module implements Listener {
         return plugin.messages().component(id + "." + key, replacements);
     }
 
+    /** Texte brut du message (clé &lt;module&gt;.&lt;nom&gt;), codes couleur gardés, à glisser dans un autre ; "" s'il est vide. */
+    protected final String text(String key, String... replacements) {
+        String text = plugin.messages().text(id + "." + key, replacements);
+        return text == null ? "" : text;
+    }
+
     /** Vrai quand le module démarre à cause de /shtweaks reload, sur un serveur qui tourne. */
     protected final boolean reloading() {
         return plugin.isReloading();

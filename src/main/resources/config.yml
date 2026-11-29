@@ -30,6 +30,9 @@
 #    recount   Recalcule une fois chaque île, quand un de ses membres s'y trouve,
 #              pour remettre ses comptes de blocs (niveau d'île) d'accord avec
 #              ce qui est posé ; les îles faites sont notées dans recount.yml
+#    islandrank  Annonce au joueur, dans le chat, les mouvements utiles de son île
+#              au classement (montée, palier, dépassée dans le top 10), au plus
+#              une fois par heure
 #    collecteurs  Ligne de particules sur les bordures du chunk où un coffre
 #              collecteur AdvancedChests est en marche, à la hauteur du joueur
 #    ramassage  Particule et son de ramassage quand un coffre collecteur
@@ -63,6 +66,8 @@
 #                       automatique d'un joueur connecté (menu /settings).
 #    /shtweaks refill stats  Recharges faites et coût mesuré depuis le démarrage
 #                       du module.
+#    /shtweaks islandrank stats  Annonces de classement faites et coût mesuré
+#                       depuis le démarrage du module.
 #    /kittycannon       Module kittycannon : lance un chat qui explose.
 #
 #  Permissions :
@@ -71,6 +76,7 @@
 #    shtweaks.admin.modules    /shtweaks modules
 #    shtweaks.admin.ambientsounds  /shtweaks ambientsounds
 #    shtweaks.admin.refill     /shtweaks refill
+#    shtweaks.admin.islandrank /shtweaks islandrank
 #    shtweaks.signedit.use     Modifier une pancarte déjà écrite sur son île
 #    shtweaks.signedit.bypass  Modifier toutes les pancartes, partout
 #    shtweaks.doors.bypass     Ce que le joueur ouvre ne reprend pas son état
@@ -208,6 +214,57 @@ modules:
     min-tps: 18
     # Écrire dans la console chaque île dont le niveau change, avec son niveau avant et après.
     log: true
+
+  islandrank:
+    enabled: true
+    # Annonce au joueur, dans le chat, les mouvements utiles de son île au classement. La place est celle du
+    # scoreboard (%superior_island_top_level_position%, classement par niveau de SuperiorSkyblock2).
+    # Chaque joueur connecté est vérifié tous les interval-seconds, comptés depuis sa connexion. Sa place est
+    # comparée à la dernière place qui lui a été annoncée ; la première vérification note la place sans message.
+    # Un message part si cooldown-minutes se sont écoulées depuis la dernière annonce à ce joueur et si l'île :
+    #   - a gagné au moins climb.percent % de sa place annoncée, et au moins climb.min-places places ;
+    #   - entre dans un palier (tiers) : le plus haut atteint est annoncé, « 1er » pour la première ;
+    #   - est dans le top every-place-top et a gagné au moins une place ;
+    #   - était dans le top overtaken-top et a été dépassée : seul cas de baisse annoncé, avec l'île juste devant
+    #     et les niveaux qui manquent pour repasser devant elle.
+    # Une île qui recule beaucoup ailleurs (autant qu'une montée annoncée) repart de sa nouvelle place, sans message.
+    # Chaque membre de l'île est prévenu pour lui-même. Place annoncée et heure de l'annonce sont gardées sur le
+    # joueur et survivent aux redémarrages ; un joueur qui change d'île repart de la place de sa nouvelle île.
+    # Textes : islandrank.* de messages.yml.
+    #
+    # Secondes entre deux vérifications d'un même joueur.
+    interval-seconds: 300
+    # Minutes au moins entre deux annonces à un même joueur.
+    cooldown-minutes: 60
+    climb:
+      # Part de la place annoncée à gagner (4 000e -> 3 000e = 25 %).
+      percent: 25
+      # Places à gagner au minimum.
+      min-places: 5
+    # Paliers : l'île entre dans le top N (1 = la 1er place).
+    tiers:
+      - 1000
+      - 500
+      - 100
+      - 50
+      - 20
+      - 10
+      - 3
+      - 1
+    # Dans ce top, chaque place gagnée est annoncée (0 : jamais).
+    every-place-top: 20
+    # Île qui était dans ce top à la dernière annonce et qui a été dépassée (0 : jamais).
+    overtaken-top: 10
+    # Commande lancée au clic sur le message (vide : pas de clic) ; texte au survol : islandrank.hover.
+    click-command: /is top
+    sound:
+      # Son des montées et des paliers (nom Bukkit ou clé Minecraft ; vide ou none = aucun son), joué au seul
+      # joueur prévenu. Charte des sons : catégorie « info ». Rien pour une île dépassée.
+      name: BLOCK_NOTE_BLOCK_HARP
+      volume: 0.5
+      pitch: 1.2
+    # Écrire chaque annonce dans la console.
+    log: false
 
   collecteurs:
     enabled: true

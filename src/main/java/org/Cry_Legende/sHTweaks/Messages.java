@@ -62,8 +62,8 @@ public final class Messages {
         return text == null ? Component.empty() : LEGACY.deserialize(text);
     }
 
-    /** Texte du message, remplacements faits ; null s'il est vide ou absent. */
-    private String text(String key, String... replacements) {
+    /** Texte du message, remplacements faits, codes couleur gardés ; null s'il est vide ou absent. */
+    public String text(String key, String... replacements) {
         // getString(key) et non getString(key, défaut) : seul le premier reprend le texte du jar
         String text = file.getString(key);
         if (text == null || text.isEmpty()) {

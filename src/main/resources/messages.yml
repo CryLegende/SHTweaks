@@ -77,6 +77,26 @@ refill:
   # /shtweaks refill stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Recharge automatique, &e{stats}&7.'
 
+islandrank:
+  # Île qui monte au classement. {place} : sa place (place ou place-first), {gain} : places gagnées depuis la
+  # dernière annonce. Sert aussi quand l'île prend la 1er place.
+  climb: '&7&l« &a&lÎle &8&l» &7Votre île monte à la &a{place} &7place du classement &8(&a+{gain}&8)&7.'
+  # Île qui entre dans un palier de config.yml (tiers). {top} : le palier
+  tier: '&7&l« &a&lÎle &8&l» &7Votre île entre dans le &atop {top} &7du classement &8(&a+{gain}&8)&7.'
+  # Île du haut du classement dépassée. {island} : l'île juste devant, {place} : place de votre île,
+  # {levels} : levels-one ou levels-many
+  overtaken: '&7&l« &6&lÎle &8&l» &6{island} &7vous a dépassé, vous êtes &6{place}&7. Il vous manque &6{levels} &7pour reprendre la place.'
+  levels-one: '{n} niveau'
+  levels-many: '{n} niveaux'
+  # Écriture d'une place. {n} : le nombre
+  place: '{n}e'
+  place-first: '1er'
+  # Texte au survol des messages, qui ouvrent le classement au clic (config.yml, click-command). Vide : pas de survol.
+  hover: '&7Voir le classement'
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks islandrank stats'
+  # /shtweaks islandrank stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
+  stats: '&7&l« &e&lSH &8&l» &7Annonces de classement, &e{stats}&7.'
+
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'
