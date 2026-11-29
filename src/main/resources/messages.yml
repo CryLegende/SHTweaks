@@ -63,12 +63,12 @@ ambientsounds:
 
 refill:
   # Envoyée une seule fois à chaque joueur, à sa première recharge. Vide : jamais.
-  tip: '&7&l« &e&lSH &8&l» &7Votre stack est fini : le même objet de votre inventaire a pris sa place dans votre main. Pour couper la &erecharge automatique&7, ouvrez &e/settings&7.'
+  tip: '&7&l« &e&lSH &8&l» &7Votre stack était fini, le même objet de votre inventaire a pris sa place dans votre main. Pour couper la &erecharge automatique&7, ouvrez &e/settings&7.'
   # Joueur qui active ou coupe la recharge automatique (menu /settings).
   enabled: '&7&l« &a&lSH &8&l» &7La &arecharge automatique &7est activée.'
   disabled: '&7&l« &a&lSH &8&l» &7La &arecharge automatique &7est désactivée.'
   # /shtweaks refill. {player} : joueur visé
-  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks refill &7<&eon&7|&eoff&7|&etoggle&7> <&ejoueur&7>'
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks refill &7<&eon&7|&eoff&7|&etoggle&7> <&ejoueur&7>'
   player-not-found: '&7&l« &c&lSH &8&l» &c{player} &7est introuvable sur ce serveur.'
   player-enabled: '&7&l« &a&lSH &8&l» &7Recharge automatique &aactivée &7pour &a{player}&7.'
   player-disabled: '&7&l« &a&lSH &8&l» &7Recharge automatique &acoupée &7pour &a{player}&7.'
