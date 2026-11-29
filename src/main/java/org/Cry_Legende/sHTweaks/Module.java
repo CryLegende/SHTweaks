@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -52,6 +53,11 @@ public abstract class Module implements Listener {
     /** Message du module : clé &lt;module&gt;.&lt;nom&gt; de messages.yml. */
     protected final void send(CommandSender to, String key, String... replacements) {
         plugin.messages().send(to, id + "." + key, replacements);
+    }
+
+    /** Message du module mis en forme (clé &lt;module&gt;.&lt;nom&gt;), vide s'il n'y a rien à envoyer : à garder en cache. */
+    protected final Component message(String key, String... replacements) {
+        return plugin.messages().component(id + "." + key, replacements);
     }
 
     /** Vrai quand le module démarre à cause de /shtweaks reload, sur un serveur qui tourne. */

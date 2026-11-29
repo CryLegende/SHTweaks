@@ -68,10 +68,14 @@ refill:
   enabled: '&7&l« &a&lSH &8&l» &7La &arecharge automatique &7est activée.'
   disabled: '&7&l« &a&lSH &8&l» &7La &arecharge automatique &7est désactivée.'
   # /shtweaks refill. {player} : joueur visé
-  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks refill &7<&eon&7|&eoff&7|&etoggle&7> <&ejoueur&7>'
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks refill &7<&eon&7|&eoff&7|&etoggle&7> <&ejoueur&7> ou &e/shtweaks refill stats'
   player-not-found: '&7&l« &c&lSH &8&l» &c{player} &7est introuvable sur ce serveur.'
   player-enabled: '&7&l« &a&lSH &8&l» &7Recharge automatique &aactivée &7pour &a{player}&7.'
   player-disabled: '&7&l« &a&lSH &8&l» &7Recharge automatique &acoupée &7pour &a{player}&7.'
+  # Barre d'action, quand la pile vient d'une autre page de SHInventoryPages. {page} : numéro de la page. Vide : rien.
+  from-page: '&7Repris de votre &epage {page}'
+  # /shtweaks refill stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
+  stats: '&7&l« &e&lSH &8&l» &7Recharge automatique, &e{stats}&7.'
 
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'

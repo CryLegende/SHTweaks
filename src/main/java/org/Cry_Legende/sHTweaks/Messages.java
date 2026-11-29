@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -49,14 +50,28 @@ public final class Messages {
 
     /** Envoie le message « key », chaque paire de « replacements » remplaçant {nom} par sa valeur. */
     public void send(CommandSender to, String key, String... replacements) {
+        String text = text(key, replacements);
+        if (text != null) {
+            to.sendMessage(LEGACY.deserialize(text));
+        }
+    }
+
+    /** Message « key » mis en forme, remplacements faits ; {@link Component#empty()} s'il est vide ou absent. */
+    public Component component(String key, String... replacements) {
+        String text = text(key, replacements);
+        return text == null ? Component.empty() : LEGACY.deserialize(text);
+    }
+
+    /** Texte du message, remplacements faits ; null s'il est vide ou absent. */
+    private String text(String key, String... replacements) {
         // getString(key) et non getString(key, défaut) : seul le premier reprend le texte du jar
         String text = file.getString(key);
         if (text == null || text.isEmpty()) {
-            return;
+            return null;
         }
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             text = text.replace("{" + replacements[i] + "}", replacements[i + 1]);
         }
-        to.sendMessage(LEGACY.deserialize(text));
+        return text;
     }
 }

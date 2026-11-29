@@ -2,6 +2,7 @@ package org.Cry_Legende.sHTweaks.modules;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Equippable;
+import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHTweaks.Module;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -28,6 +29,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
 import java.util.Locale;
@@ -49,11 +52,14 @@ import java.util.stream.Collectors;
  * suivis : ils s'usent sans se consommer, et un objet qui s'équipe d'un clic droit quitte la main sans être utilisé.</p>
  *
  * <p>Le stack de remplacement est pris dans l'inventaire hors barre d'action (cases 9 à 35) : les autres cases de la
- * barre ne sont jamais vidées. Il doit être identique à l'objet utilisé ({@link ItemStack#isSimilar}).</p>
+ * barre ne sont jamais vidées. Il doit être identique à l'objet utilisé ({@link ItemStack#isSimilar}). Avec
+ * SHInventoryPages, quand la page portée n'en a plus, une pile est prise dans les autres pages du joueur
+ * ({@link RefillPages}) et une ligne de la barre d'action dit laquelle.</p>
  *
  * <p>Les écouteurs ne font que noter la case à surveiller, sans lire les données du joueur : un aliment mangé arrive sur
- * le thread de son monde. Le contrôle se fait sur le thread principal, au passage suivant du planificateur Bukkit, une
- * fois l'objet consommé ; DivineMC ne fait pas tourner les mondes pendant ce passage.</p>
+ * le thread de son monde. Une seule tâche, sur le thread principal, contrôle à chaque tick les cases notées, une fois
+ * l'objet consommé ; elle ne fait rien quand aucune case n'est notée. Le planificateur Bukkit passe avant la phase où
+ * DivineMC fait tourner les mondes en parallèle.</p>
  */
 public final class RefillModule extends Module {
 
@@ -82,13 +88,22 @@ public final class RefillModule extends Module {
     private Sound sound;
     private float volume;
     private float pitch;
-    /** Faux une fois le module coupé : un contrôle déjà prévu ne fait plus rien. */
-    private volatile boolean active;
+    /** Prise dans les autres pages de SHInventoryPages ; null sans lui, s'il est trop ancien, ou avec pages: false. */
+    private RefillPages pages;
+    /** Barre d'action refill.from-page déjà mise en forme, par numéro de page (vide : rien à envoyer). */
+    private final Map<Integer, Component> fromPageBars = new ConcurrentHashMap<>();
+    private BukkitTask task;
 
-    // écrits dans la console à l'arrêt du module
+    // Coût mesuré, donné par /shtweaks refill stats et écrit dans la console à l'arrêt du module
+    private long startedAt;
+    private final LongAdder watches = new LongAdder();
+    private final LongAdder watchNanos = new LongAdder();
     private final LongAdder checks = new LongAdder();
+    private final LongAdder checkNanos = new LongAdder();
     private final LongAdder refills = new LongAdder();
-    private final LongAdder nanos = new LongAdder();
+    private final LongAdder pageCalls = new LongAdder();
+    private final LongAdder pageNanos = new LongAdder();
+    private final LongAdder pageRefills = new LongAdder();
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -105,9 +120,17 @@ public final class RefillModule extends Module {
         if (sound == null && soundName != null && !soundName.isBlank()) {
             plugin.getLogger().warning(path("sound.name") + " : son « " + soundName + " » inconnu, aucun son.");
         }
-        volume = (float) Math.max(0.0, config.getDouble("sound.volume", 0.4));
+        volume = (float) Math.max(0.0, config.getDouble("sound.volume", 0.7));
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.0), 0.5, 2.0);
-        active = true;
+        pages = null;
+        if (config.getBoolean("pages", true)) {
+            Plugin inventoryPages = plugin.getServer().getPluginManager().getPlugin("SHInventoryPages");
+            if (inventoryPages != null && inventoryPages.isEnabled()) {
+                pages = RefillPages.create(inventoryPages, plugin.getLogger());
+            }
+        }
+        startedAt = System.nanoTime();
+        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::settleAll, 1L, 1L);
     }
 
     private StackChoice stackChoice(String raw) {
@@ -121,14 +144,31 @@ public final class RefillModule extends Module {
 
     @Override
     protected void unload() {
-        active = false;
-        pending.clear();
-        long checked = checks.sum();
-        if (checked > 0) {
-            plugin.getLogger().info(String.format(Locale.ROOT,
-                    "refill : %d recharge(s) pour %d case(s) contrôlée(s), %.1f µs par contrôle en moyenne.",
-                    refills.sum(), checked, nanos.sum() / 1000.0 / checked));
+        if (task != null) {
+            task.cancel();
+            task = null;
         }
+        pending.clear();
+        if (watches.sum() > 0) {
+            plugin.getLogger().info("refill : " + stats());
+        }
+    }
+
+    /** Résumé des compteurs depuis le démarrage du module. */
+    private String stats() {
+        return String.format(Locale.ROOT,
+                "%d min, %d clics suivis (%.1f µs chacun), %d cases contrôlées (%.1f µs chacune), %d recharges dont %d "
+                        + "depuis une autre page (%d recherches dans les pages, %.1f µs chacune)",
+                (System.nanoTime() - startedAt) / 60_000_000_000L,
+                watches.sum(), average(watchNanos, watches),
+                checks.sum(), average(checkNanos, checks),
+                refills.sum() + pageRefills.sum(), pageRefills.sum(),
+                pageCalls.sum(), average(pageNanos, pageCalls));
+    }
+
+    private static double average(LongAdder nanos, LongAdder count) {
+        long n = count.sum();
+        return n == 0 ? 0.0 : nanos.sum() / 1000.0 / n;
     }
 
     // --- Ce qui peut finir un stack ---
@@ -178,13 +218,16 @@ public final class RefillModule extends Module {
 
     /** Note la case si l'objet tenu est le dernier de son stack et peut être consommé. */
     private void watch(Player player, EquipmentSlot hand, ItemStack item) {
+        // Le plus courant d'abord, sans rien allouer : stack de plus d'un objet, outil, objet exclu
         if (item == null || item.getAmount() != 1 || hand == null || excluded.contains(item.getType())
                 || item.hasData(DataComponentTypes.MAX_DAMAGE)) {
             return;
         }
-        Equippable equippable = item.getData(DataComponentTypes.EQUIPPABLE);
-        if (equippable != null && equippable.swappable()) {
-            return;
+        if (item.hasData(DataComponentTypes.EQUIPPABLE)) {
+            Equippable equippable = item.getData(DataComponentTypes.EQUIPPABLE);
+            if (equippable != null && equippable.swappable()) {
+                return;
+            }
         }
         GameMode mode = player.getGameMode();
         if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR || !inWorld(player)) {
@@ -198,16 +241,11 @@ public final class RefillModule extends Module {
         if (slot < 0) {
             return;
         }
+        long started = System.nanoTime();
         // Copie : l'objet de l'événement suit le stack de la main, vide une fois consommé
-        ItemStack used = item.asOne();
-        UUID id = player.getUniqueId();
-        Map<Integer, ItemStack> fresh = new ConcurrentHashMap<>(2);
-        Map<Integer, ItemStack> slots = pending.putIfAbsent(id, fresh);
-        if (slots == null) {
-            slots = fresh;
-            plugin.getServer().getScheduler().runTask(plugin, () -> settle(player));
-        }
-        slots.put(slot, used);
+        pending.computeIfAbsent(player.getUniqueId(), id -> new ConcurrentHashMap<>(2)).put(slot, item.asOne());
+        watches.increment();
+        watchNanos.add(System.nanoTime() - started);
     }
 
     private boolean inWorld(Player player) {
@@ -215,19 +253,30 @@ public final class RefillModule extends Module {
                 name -> worlds.contains(name.toLowerCase(Locale.ROOT)));
     }
 
-    /** Thread principal : remplit chaque case notée restée vide avec le même objet pris dans l'inventaire. */
-    private void settle(Player player) {
-        Map<Integer, ItemStack> slots = pending.remove(player.getUniqueId());
-        if (slots == null || !active || !player.isOnline()) {
+    /** Tâche de chaque tick : les cases notées depuis le passage précédent. */
+    private void settleAll() {
+        if (pending.isEmpty()) {
             return;
         }
+        for (UUID id : pending.keySet()) {
+            Map<Integer, ItemStack> slots = pending.remove(id);
+            Player player = slots == null ? null : Bukkit.getPlayer(id);
+            if (player != null) {
+                settle(player, slots);
+            }
+        }
+    }
+
+    /** Thread principal : remplit chaque case notée restée vide avec le même objet pris dans l'inventaire. */
+    private void settle(Player player, Map<Integer, ItemStack> slots) {
         long started = System.nanoTime();
         PlayerInventory inventory = player.getInventory();
         // Lu seulement pour une case vidée : le plus souvent l'objet n'a pas été consommé et rien d'autre n'est lu
         Boolean allowed = null;
         for (Map.Entry<Integer, ItemStack> entry : slots.entrySet()) {
             checks.increment();
-            ItemStack now = inventory.getItem(entry.getKey());
+            int slot = entry.getKey();
+            ItemStack now = inventory.getItem(slot);
             if (now != null && !now.isEmpty()) {
                 // L'objet n'a pas été consommé, ou la case est déjà reprise
                 continue;
@@ -239,16 +288,36 @@ public final class RefillModule extends Module {
                 break;
             }
             int from = source(inventory, entry.getValue());
-            if (from < 0) {
-                continue;
+            if (from >= 0) {
+                ItemStack stack = inventory.getItem(from);
+                inventory.setItem(slot, stack);
+                inventory.setItem(from, null);
+                refills.increment();
+                refilled(player);
+            } else if (pages != null) {
+                fromOtherPage(player, inventory, slot, entry.getValue());
             }
-            ItemStack stack = inventory.getItem(from);
-            inventory.setItem(entry.getKey(), stack);
-            inventory.setItem(from, null);
-            refills.increment();
-            refilled(player);
         }
-        nanos.add(System.nanoTime() - started);
+        checkNanos.add(System.nanoTime() - started);
+    }
+
+    /** La page portée n'a plus l'objet : une pile prise dans les autres pages, posée aussitôt dans la case vide. */
+    private void fromOtherPage(Player player, PlayerInventory inventory, int slot, ItemStack wanted) {
+        long started = System.nanoTime();
+        RefillPages.Taken taken = pages.take(player, wanted);
+        pageCalls.increment();
+        pageNanos.add(System.nanoTime() - started);
+        if (taken == null) {
+            return;
+        }
+        // Retirée de sa page : posée tout de suite, la case est vide et rien d'autre ne tourne sur ce thread
+        inventory.setItem(slot, taken.item());
+        pageRefills.increment();
+        refilled(player);
+        Component bar = fromPageBars.computeIfAbsent(taken.page(), page -> message("from-page", "page", String.valueOf(page)));
+        if (!bar.equals(Component.empty())) {
+            player.sendActionBar(bar);
+        }
     }
 
     /** Joueur vivant, en survie ou aventure, dans un monde de la liste, recharge active pour lui. */
@@ -327,6 +396,10 @@ public final class RefillModule extends Module {
     @Override
     protected void command(CommandSender sender, String[] args) {
         String action = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
+        if (action.equals("stats") && args.length == 1) {
+            send(sender, "stats", "stats", stats());
+            return;
+        }
         if (args.length != 2 || !List.of("on", "off", "toggle").contains(action)) {
             send(sender, "usage");
             return;
@@ -346,9 +419,9 @@ public final class RefillModule extends Module {
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            return List.of("on", "off", "toggle");
+            return List.of("on", "off", "toggle", "stats");
         }
-        if (args.length == 2) {
+        if (args.length == 2 && !args[0].equalsIgnoreCase("stats")) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         }
         return List.of();

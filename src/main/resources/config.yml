@@ -61,6 +61,8 @@
 #                       d'ambiance à un joueur connecté.
 #    /shtweaks refill <on|off|toggle> <joueur>  Active ou coupe la recharge
 #                       automatique d'un joueur connecté (menu /settings).
+#    /shtweaks refill stats  Recharges faites et coût mesuré depuis le démarrage
+#                       du module.
 #    /kittycannon       Module kittycannon : lance un chat qui explose.
 #
 #  Permissions :
@@ -367,6 +369,8 @@ modules:
     # plugin (zone protégée, objet qu'un plugin gère lui-même). Les outils, armes et armures ne sont jamais rechargés.
     # Chaque joueur coupe ou remet la recharge dans /settings (« Recharge automatique ») : son choix est gardé sur lui.
     # Sa première recharge lui envoie refill.tip (messages.yml), une seule fois.
+    # Avec SHInventoryPages (2.5.0 ou plus), quand la page portée n'a plus l'objet, une pile est prise dans les autres
+    # pages du joueur, pages réservées sautées, et refill.from-page dit laquelle dans la barre d'action.
     #
     # Recharge active pour un joueur qui n'a rien choisi dans /settings.
     default-on: true
@@ -379,6 +383,8 @@ modules:
     # Stack pris quand l'inventaire en a plusieurs : LARGEST (le plus gros), SMALLEST (le plus petit, ce qui vide
     # d'abord les stacks entamés) ou FIRST (le premier en partant du haut de l'inventaire).
     stack-choice: LARGEST
+    # Prendre la pile dans les autres pages de SHInventoryPages quand la page portée n'a plus l'objet.
+    pages: true
     sound:
       # Son joué au joueur à chaque recharge (nom Bukkit ou clé Minecraft) ; vide : aucun son.
       # ITEM_BUNDLE_REMOVE_ONE : le bruit d'un objet qu'on sort d'un sac.

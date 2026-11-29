@@ -7,7 +7,8 @@ description: Petits réglages de gameplay d'Opale, un module par réglage.
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
 # ChestShop : les écouteurs du module chestshop passent après les siens, à priorité égale.
 # PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
-softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI]
+# SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus).
+softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI, SHInventoryPages]
 
 commands:
   shtweaks:
