@@ -33,6 +33,8 @@
 #    islandrank  Annonce au joueur, dans le chat, les mouvements utiles de son île
 #              au classement (montée, palier, dépassée dans le top 10), au plus
 #              une fois par heure
+#    kothrecord  Record personnel de KoTH (AxKoth, mode score) : une ligne pour
+#              chaque participant à la fin d'un KoTH
 #    collecteurs  Ligne de particules sur les bordures du chunk où un coffre
 #              collecteur AdvancedChests est en marche, à la hauteur du joueur
 #    ramassage  Particule et son de ramassage quand un coffre collecteur
@@ -264,6 +266,19 @@ modules:
       volume: 0.5
       pitch: 1.2
     # Écrire chaque annonce dans la console.
+    log: false
+
+  kothrecord:
+    enabled: true
+    # À la fin d'un KoTH AxKoth en mode score gagné par un joueur connecté, chaque participant connecté qui a marqué
+    # des points lit une ligne sous les annonces d'AxKoth : record battu (avec l'ancien), record pas battu, ou premier
+    # record. Un seul record par joueur, tous KoTH confondus, gardé dans ses données. Un joueur parti avant la fin
+    # n'est pas compté ; un KoTH arrêté sans vainqueur (aucun point, 1er déconnecté) ne donne rien. Aucun son.
+    # Textes : kothrecord.* de messages.yml.
+    #
+    # Ticks entre la fin du KoTH et la ligne : AxKoth annonce le vainqueur puis donne ses récompenses au tick suivant.
+    delay-ticks: 2
+    # Écrire chaque record dans la console.
     log: false
 
   collecteurs:
