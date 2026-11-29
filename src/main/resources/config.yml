@@ -439,8 +439,8 @@ modules:
   refill:
     enabled: true
     # Quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il tient (main ou seconde main), le
-    # même objet pris dans son inventaire prend sa place, comme si son stack était plus grand. Le stack est pris hors
-    # de la barre d'action, dont les autres cases ne sont jamais vidées, et doit être identique (nom, description,
+    # même objet pris dans son inventaire prend sa place, comme si son stack était plus grand. Le stack est cherché
+    # d'abord hors de la barre d'action, puis (hotbar) dans ses autres cases, et doit être identique (nom, description,
     # enchantements...). Un objet lâché ou rangé ne recharge rien, pas plus qu'un clic refusé par le jeu ou par un
     # plugin (zone protégée, objet qu'un plugin gère lui-même). Les outils, armes et armures ne sont jamais rechargés.
     # Chaque joueur coupe ou remet la recharge dans /settings (« Recharge automatique ») : son choix est gardé sur lui.
@@ -459,6 +459,9 @@ modules:
     # Stack pris quand l'inventaire en a plusieurs : LARGEST (le plus gros), SMALLEST (le plus petit, ce qui vide
     # d'abord les stacks entamés) ou FIRST (le premier en partant du haut de l'inventaire).
     stack-choice: LARGEST
+    # Prendre aussi le stack dans les autres cases de la barre d'action quand le reste de l'inventaire n'a plus l'objet
+    # (jamais la case tenue en main). false : la barre d'action n'est jamais vidée.
+    hotbar: true
     # Prendre la pile dans les autres pages de SHInventoryPages quand la page portée n'a plus l'objet.
     pages: true
     sound:

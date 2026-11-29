@@ -51,10 +51,10 @@ import java.util.stream.Collectors;
  * mangé. Un objet lâché ou rangé dans le même tick annule la recharge. Les outils, armes et armures ne sont pas
  * suivis : ils s'usent sans se consommer, et un objet qui s'équipe d'un clic droit quitte la main sans être utilisé.</p>
  *
- * <p>Le stack de remplacement est pris dans l'inventaire hors barre d'action (cases 9 à 35) : les autres cases de la
- * barre ne sont jamais vidées. Il doit être identique à l'objet utilisé ({@link ItemStack#isSimilar}). Avec
- * SHInventoryPages, quand la page portée n'en a plus, une pile est prise dans les autres pages du joueur
- * ({@link RefillPages}) et une ligne de la barre d'action dit laquelle.</p>
+ * <p>Le stack de remplacement est cherché d'abord dans l'inventaire hors barre d'action (cases 9 à 35), puis, avec
+ * hotbar, dans les autres cases de la barre d'action (jamais la case tenue en main). Il doit être identique à l'objet
+ * utilisé ({@link ItemStack#isSimilar}). Avec SHInventoryPages, quand la page portée n'en a plus, une pile est prise
+ * dans les autres pages du joueur ({@link RefillPages}) et une ligne de la barre d'action dit laquelle.</p>
  *
  * <p>Les écouteurs ne font que noter la case à surveiller, sans lire les données du joueur : un aliment mangé arrive sur
  * le thread de son monde. Une seule tâche, sur le thread principal, contrôle à chaque tick les cases notées, une fois
@@ -63,9 +63,12 @@ import java.util.stream.Collectors;
  */
 public final class RefillModule extends Module {
 
-    /** Cases de l'inventaire hors barre d'action, où le stack de remplacement est cherché. */
+    /** Cases de l'inventaire hors barre d'action, où le stack de remplacement est cherché en premier. */
     private static final int FIRST_STORAGE_SLOT = 9;
     private static final int LAST_STORAGE_SLOT = 35;
+    /** Cases de la barre d'action, cherchées ensuite avec hotbar. */
+    private static final int FIRST_HOTBAR_SLOT = 0;
+    private static final int LAST_HOTBAR_SLOT = 8;
     /** Case de la seconde main dans l'inventaire du joueur. */
     private static final int OFF_HAND_SLOT = 40;
 
@@ -85,6 +88,8 @@ public final class RefillModule extends Module {
     private final Map<String, Boolean> worldAllowed = new ConcurrentHashMap<>();
     private Set<Material> excluded;
     private StackChoice stackChoice;
+    /** Chercher aussi dans les autres cases de la barre d'action quand le reste de l'inventaire n'a plus l'objet. */
+    private boolean hotbar;
     private Sound sound;
     private float volume;
     private float pitch;
@@ -115,6 +120,7 @@ public final class RefillModule extends Module {
                 .collect(Collectors.toUnmodifiableSet());
         excluded = Materials.parse(config.getStringList("excluded"), plugin.getLogger(), path("excluded"));
         stackChoice = stackChoice(config.getString("stack-choice", "LARGEST"));
+        hotbar = config.getBoolean("hotbar", true);
         String soundName = config.getString("sound.name", "");
         sound = Sounds.sound(soundName);
         if (sound == null && !Sounds.silent(soundName)) {
@@ -287,7 +293,7 @@ public final class RefillModule extends Module {
             if (!allowed) {
                 break;
             }
-            int from = source(inventory, entry.getValue());
+            int from = source(inventory, entry.getValue(), slot);
             if (from >= 0) {
                 ItemStack stack = inventory.getItem(from);
                 inventory.setItem(slot, stack);
@@ -326,11 +332,27 @@ public final class RefillModule extends Module {
         return !player.isDead() && mode != GameMode.CREATIVE && mode != GameMode.SPECTATOR && inWorld(player) && isOn(player);
     }
 
-    /** Case de l'inventaire (hors barre d'action) qui tient le même objet, selon stack-choice ; -1 s'il n'y en a pas. */
-    private int source(PlayerInventory inventory, ItemStack wanted) {
+    /**
+     * Case qui tient le même objet, selon stack-choice : l'inventaire hors barre d'action d'abord, puis, avec hotbar, les
+     * autres cases de la barre (ni la case à remplir, ni celle tenue en main, que la seconde main ne vide pas) ; -1 s'il
+     * n'y en a pas.
+     */
+    private int source(PlayerInventory inventory, ItemStack wanted, int target) {
+        int from = best(inventory, wanted, FIRST_STORAGE_SLOT, LAST_STORAGE_SLOT, -1, -1);
+        if (from < 0 && hotbar) {
+            from = best(inventory, wanted, FIRST_HOTBAR_SLOT, LAST_HOTBAR_SLOT, target, inventory.getHeldItemSlot());
+        }
+        return from;
+    }
+
+    /** Case de first à last (sauf skipA et skipB) qui tient le même objet, selon stack-choice ; -1 s'il n'y en a pas. */
+    private int best(PlayerInventory inventory, ItemStack wanted, int first, int last, int skipA, int skipB) {
         int best = -1;
         int bestAmount = 0;
-        for (int slot = FIRST_STORAGE_SLOT; slot <= LAST_STORAGE_SLOT; slot++) {
+        for (int slot = first; slot <= last; slot++) {
+            if (slot == skipA || slot == skipB) {
+                continue;
+            }
             ItemStack item = inventory.getItem(slot);
             if (item == null || item.isEmpty() || !item.isSimilar(wanted)) {
                 continue;
