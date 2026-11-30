@@ -1,0 +1,361 @@
+package org.Cry_Legende.sHTweaks.modules;
+
+import net.kyori.adventure.text.Component;
+import org.Cry_Legende.sHTweaks.Module;
+import org.Cry_Legende.sHTweaks.modules.RedstoneBlocks.ChunkRef;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockRedstoneEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.LongAdder;
+
+/**
+ * Freine la redstone trop rapide (horloges, machines à lag). Pendant une période, chaque bloc peut s'allumer un nombre
+ * de fois réglé et chaque chunk laisser passer un total réglé ; au-delà, l'allumage est refusé jusqu'à la période
+ * suivante et le bloc fume. Un bloc refusé que le jeu laisserait bloqué (répéteur alimenté qui reste éteint, horloge
+ * qui perd son impulsion) est relancé au début de la période suivante : l'horloge repart, plus lentement. Si son chunk
+ * se décharge avant, le module redstone le garde et le relance quand l'île est de nouveau active.
+ * <p>
+ * Les allumages arrivent de plusieurs fils à la fois (mondes et régions) : compteurs et listes sont concurrents, et
+ * le changement de période se fait entre deux ticks, sur le fil principal.
+ */
+public final class RedstoneLimitModule extends Module {
+
+    /** Allumages comptés et blocs refusés d'une période ; la suivante repart d'une instance neuve. */
+    private static final class Period {
+        final RedstoneLimits limits = new RedstoneLimits();
+        final Map<ChunkRef, Set<Integer>> refused = new ConcurrentHashMap<>();
+    }
+
+    private volatile Period period = new Period();
+
+    private long periodTicks;
+    private int perBlock;
+    private Map<Material, Integer> perType;
+    private int perChunk;
+    private int maxPush;
+    private Set<String> worlds;
+    private boolean replay;
+    private int replayMaxPerChunk;
+    private Particle particle;
+    private int particleCount;
+    private Sound sound;
+    private float volume;
+    private float pitch;
+    private double notifyRadius;
+    private long notifyCooldownMillis;
+    private BukkitTask task;
+
+    /** Dernier avertissement envoyé à chaque joueur, en millisecondes. */
+    private final Map<UUID, Long> notified = new ConcurrentHashMap<>();
+
+    private final LongAdder counted = new LongAdder();
+    private final LongAdder samples = new LongAdder();
+    private final LongAdder sampleNanos = new LongAdder();
+    private final LongAdder refusals = new LongAdder();
+    private final LongAdder replays = new LongAdder();
+    private final LongAdder replayRounds = new LongAdder();
+    private final LongAdder replayNanos = new LongAdder();
+    private final LongAdder pistons = new LongAdder();
+    private long startedAt;
+
+    @Override
+    protected void load(ConfigurationSection config) {
+        periodTicks = Math.max(1, config.getLong("period-ticks", 60));
+        perBlock = config.getInt("per-block", 2);
+        perType = new EnumMap<>(Material.class);
+        ConfigurationSection types = config.getConfigurationSection("per-block-types");
+        if (types != null) {
+            for (String name : types.getKeys(false)) {
+                Material material = Material.matchMaterial(name.trim().toUpperCase(Locale.ROOT));
+                if (material == null || !material.isBlock()) {
+                    plugin.getLogger().warning(path("per-block-types") + " : bloc inconnu « " + name + " », ignoré.");
+                } else {
+                    perType.put(material, types.getInt(name));
+                }
+            }
+        }
+        perChunk = config.getInt("per-chunk", 1024);
+        maxPush = config.getInt("max-piston-push", 12);
+        worlds = Set.copyOf(config.getStringList("worlds"));
+        replay = config.getBoolean("replay", true);
+        replayMaxPerChunk = Math.max(1, config.getInt("replay-max-per-chunk", 256));
+
+        String particleName = config.getString("smoke.particle", "SMOKE");
+        particle = null;
+        if (!Sounds.silent(particleName)) {
+            try {
+                particle = Particle.valueOf(particleName.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                particle = null;
+            }
+            if (particle == null || particle.getDataType() != Void.class) {
+                plugin.getLogger().warning(path("smoke.particle") + " : « " + particleName
+                        + " » n'est pas une particule sans données, SMOKE utilisée.");
+                particle = Particle.SMOKE;
+            }
+        }
+        particleCount = Math.max(1, config.getInt("smoke.count", 6));
+
+        String soundName = config.getString("sound.name", "");
+        sound = Sounds.sound(soundName);
+        if (sound == null && !Sounds.silent(soundName)) {
+            plugin.getLogger().warning(path("sound.name") + " : son inconnu « " + soundName + " », aucun son.");
+        }
+        volume = (float) config.getDouble("sound.volume", 0.4);
+        pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.0), 0.5, 2.0);
+
+        notifyRadius = Math.max(0, config.getDouble("notify.radius", 16));
+        notifyCooldownMillis = Math.max(0, config.getLong("notify.cooldown-seconds", 300)) * 1000L;
+
+        period = new Period();
+        startedAt = System.nanoTime();
+        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::nextPeriod, periodTicks, periodTicks);
+    }
+
+    @Override
+    protected void unload() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+        // Les blocs refusés de la période en cours ne doivent pas rester bloqués : gardés par le module redstone
+        // (îles, relancés quand l'île est active, même après un redémarrage) ou relancés tout de suite ailleurs
+        Period last = period;
+        period = new Period();
+        if (replay) {
+            RedstoneModule redstone = plugin.activeModule("redstone", RedstoneModule.class);
+            for (Map.Entry<ChunkRef, Set<Integer>> entry : last.refused.entrySet()) {
+                ChunkRef ref = entry.getKey();
+                World world = plugin.getServer().getWorld(ref.world());
+                if (world == null || !world.isChunkLoaded(ref.x(), ref.z())) {
+                    continue;
+                }
+                Chunk chunk = world.getChunkAt(ref.x(), ref.z());
+                if (redstone != null) {
+                    redstone.keep(chunk, entry.getValue());
+                }
+                if (redstone == null || !redstone.handles(world)) {
+                    replayChunk(world, ref, chunk, entry.getValue());
+                }
+            }
+        }
+        notified.clear();
+        if (counted.sum() > 0) {
+            plugin.getLogger().info("redstonelimit : " + stats());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onRedstone(BlockRedstoneEvent event) {
+        // Seuls les allumages (courant qui part de zéro) sont comptés
+        if (event.getOldCurrent() != 0 || event.getNewCurrent() <= 0) {
+            return;
+        }
+        Block block = event.getBlock();
+        World world = block.getWorld();
+        if (!worlds.isEmpty() && !worlds.contains(world.getName())) {
+            return;
+        }
+        counted.increment();
+        // Coût mesuré sur un allumage sur 64, pour ne pas le payer à chacun
+        boolean sample = ThreadLocalRandom.current().nextInt(64) == 0;
+        long started = sample ? System.nanoTime() : 0L;
+        int limit = perType.isEmpty() ? perBlock : perType.getOrDefault(block.getType(), perBlock);
+        Period current = period;
+        if (!current.limits.allow(world.getUID(), block.getX(), block.getY(), block.getZ(), limit, perChunk)) {
+            event.setNewCurrent(0);
+            refuse(current, block);
+        }
+        if (sample) {
+            sampleNanos.add(System.nanoTime() - started);
+            samples.increment();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        if (maxPush < 0 || event.getBlocks().size() <= maxPush) {
+            return;
+        }
+        Block piston = event.getBlock();
+        if (!worlds.isEmpty() && !worlds.contains(piston.getWorld().getName())) {
+            return;
+        }
+        event.setCancelled(true);
+        pistons.increment();
+        smoke(piston);
+    }
+
+    /** Un chunk qui se décharge confie ses blocs refusés au module redstone, qui les écrit avec le chunk. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onChunkUnload(ChunkUnloadEvent event) {
+        Period current = period;
+        if (current.refused.isEmpty()) {
+            return;
+        }
+        Set<Integer> blocks = current.refused.remove(ChunkRef.of(event.getChunk()));
+        if (blocks == null || !replay) {
+            return;
+        }
+        RedstoneModule redstone = plugin.activeModule("redstone", RedstoneModule.class);
+        if (redstone != null) {
+            redstone.keep(event.getChunk(), blocks);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        notified.remove(event.getPlayer().getUniqueId());
+    }
+
+    /** Note le bloc refusé : fumée la première fois de la période, avertissement au premier refus du chunk. */
+    private void refuse(Period current, Block block) {
+        refusals.increment();
+        ChunkRef ref = ChunkRef.of(block);
+        Set<Integer> blocks = current.refused.get(ref);
+        if (blocks == null) {
+            Set<Integer> created = ConcurrentHashMap.newKeySet();
+            blocks = current.refused.putIfAbsent(ref, created);
+            if (blocks == null) {
+                blocks = created;
+                warnNearby(block);
+            }
+        }
+        if (blocks.size() < replayMaxPerChunk && blocks.add(RedstoneBlocks.pack(block))) {
+            smoke(block);
+        }
+    }
+
+    private void smoke(Block block) {
+        World world = block.getWorld();
+        if (particle != null) {
+            world.spawnParticle(particle, block.getX() + 0.5, block.getY() + 0.6, block.getZ() + 0.5, particleCount,
+                    0.2, 0.15, 0.2, 0.01);
+        }
+        if (sound != null) {
+            world.playSound(new Location(world, block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5), sound,
+                    SoundCategory.BLOCKS, volume, pitch);
+        }
+    }
+
+    /** redstonelimit.slowed aux joueurs proches, au plus une fois par délai pour chacun. */
+    private void warnNearby(Block block) {
+        if (notifyRadius <= 0 || text("slowed").isEmpty()) {
+            return;
+        }
+        String seconds = periodTicks % 20 == 0 ? String.valueOf(periodTicks / 20)
+                : String.format(Locale.ROOT, "%.1f", periodTicks / 20.0);
+        Component text = message("slowed", "max", String.valueOf(perBlock + 1), "seconds", seconds);
+        double radiusSquared = notifyRadius * notifyRadius;
+        long now = System.currentTimeMillis();
+        Location at = new Location(block.getWorld(), block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
+        Location where = new Location(null, 0, 0, 0);
+        for (Player player : block.getWorld().getPlayers()) {
+            if (player.getLocation(where).distanceSquared(at) > radiusSquared) {
+                continue;
+            }
+            Long last = notified.get(player.getUniqueId());
+            if (last != null && now - last < notifyCooldownMillis) {
+                continue;
+            }
+            notified.put(player.getUniqueId(), now);
+            player.sendMessage(text);
+        }
+    }
+
+    /** Début d'une période : compteurs remis à zéro, puis relance des blocs refusés pendant celle qui finit. */
+    private void nextPeriod() {
+        Period ended = period;
+        period = new Period();
+        if (!replay || ended.refused.isEmpty()) {
+            return;
+        }
+        long started = System.nanoTime();
+        for (Map.Entry<ChunkRef, Set<Integer>> entry : ended.refused.entrySet()) {
+            ChunkRef ref = entry.getKey();
+            World world = plugin.getServer().getWorld(ref.world());
+            if (world == null || !world.isChunkLoaded(ref.x(), ref.z())) {
+                continue;
+            }
+            Chunk chunk = world.getChunkAt(ref.x(), ref.z());
+            if (!replayChunk(world, ref, chunk, entry.getValue())) {
+                // Chunk en bordure de chargement : ses voisins doivent être là, il attend la période suivante
+                period.refused.computeIfAbsent(ref, r -> ConcurrentHashMap.newKeySet()).addAll(entry.getValue());
+            }
+        }
+        replayRounds.increment();
+        replayNanos.add(System.nanoTime() - started);
+    }
+
+    /** Relance les blocs d'un chunk qui tourne ; false si le chunk ne tourne pas. */
+    private boolean replayChunk(World world, ChunkRef ref, Chunk chunk, Set<Integer> blocks) {
+        Chunk.LoadLevel level = chunk.getLoadLevel();
+        if (level != Chunk.LoadLevel.TICKING && level != Chunk.LoadLevel.ENTITY_TICKING) {
+            return false;
+        }
+        int done = 0;
+        for (Integer packed : blocks) {
+            if (RedstoneBlocks.replay(RedstoneBlocks.unpack(world, ref, packed))) {
+                done++;
+            }
+        }
+        replays.add(done);
+        return true;
+    }
+
+    /** Résumé des compteurs depuis le démarrage du module. */
+    private String stats() {
+        long n = samples.sum();
+        long rounds = replayRounds.sum();
+        return String.format(Locale.ROOT,
+                "%d min, %d allumages comptés (%.2f µs chacun), %d refusés, %d blocs relancés (%.2f ms par relance), "
+                        + "%d poussées de piston refusées",
+                (System.nanoTime() - startedAt) / 60_000_000_000L,
+                counted.sum(), n == 0 ? 0.0 : sampleNanos.sum() / 1000.0 / n,
+                refusals.sum(), replays.sum(), rounds == 0 ? 0.0 : replayNanos.sum() / 1_000_000.0 / rounds,
+                pistons.sum());
+    }
+
+    @Override
+    protected boolean hasCommand() {
+        return true;
+    }
+
+    @Override
+    protected void command(CommandSender sender, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("stats")) {
+            send(sender, "stats", "stats", stats());
+        } else {
+            send(sender, "usage");
+        }
+    }
+
+    @Override
+    protected List<String> complete(CommandSender sender, String[] args) {
+        return args.length == 1 ? List.of("stats") : List.of();
+    }
+}

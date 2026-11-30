@@ -23,6 +23,8 @@
 #    islandbypass  Mode bypass des îles (/is admin bypass) activé à la connexion
 #                  pour ceux qui ont superior.admin.bypass ; le couper tient
 #                  jusqu'au prochain redémarrage
+#    redstonelimit  Freine la redstone trop rapide : allumages limités par bloc et
+#              par chunk, le bloc refusé fume puis repart à la période suivante
 #    redstone  Relance la redstone que SuperiorSkyblock2 a bloquée pendant que
 #              l'île n'avait aucun membre connecté (disable-redstone-offline) :
 #              répéteurs, comparateurs, observateurs, torches, poudre, lampes,
@@ -52,6 +54,18 @@
 #    playerinteract  Shift + clic droit sur un joueur : lance les commandes réglées
 #    entityplace  Une entité posée par un joueur (coussin...) est refusée là où il ne peut pas construire
 #    kittycannon  /kittycannon : un chat qui explose
+#    void      Un joueur qui tombe dans le vide revient au point de retour de son
+#              monde, sans dégâts de chute
+#    anvilcost  Une enclume ne coûte jamais plus de max-cost niveaux : plus de
+#              « Trop cher ! »
+#    invisibleframes  Accroupi + clic droit sur un cadre qui tient un objet : le
+#              cadre devient invisible (et inversement)
+#    spamkick  Plus d'expulsion pour spam (disconnect.spam) : commandes tapées
+#              trop vite, complétions ou recettes en rafale
+#
+#  Sans section dans ce fichier, sellwandconfirm, lavawarn, ambientsounds,
+#  playerinteract, entityplace, kittycannon, redstonelimit, void, anvilcost,
+#  invisibleframes et spamkick tournent quand même, avec leurs réglages par défaut.
 #
 #  Commandes :
 #    /shtweaks reload   Recharge config.yml et messages.yml, relance les modules.
@@ -68,6 +82,10 @@
 #                       du module.
 #    /shtweaks islandrank stats  Annonces de classement faites et coût mesuré
 #                       depuis le démarrage du module.
+#    /shtweaks redstonelimit stats  Allumages de redstone comptés, refusés et
+#                       relancés, et coût mesuré depuis le démarrage du module.
+#    /shtweaks void set  Votre position devient le point de retour du vide du
+#                       monde où vous êtes (écrit dans ce fichier).
 #    /kittycannon       Module kittycannon : lance un chat qui explose.
 #
 #  Permissions :
@@ -77,11 +95,15 @@
 #    shtweaks.admin.ambientsounds  /shtweaks ambientsounds
 #    shtweaks.admin.refill     /shtweaks refill
 #    shtweaks.admin.islandrank /shtweaks islandrank
+#    shtweaks.admin.redstonelimit  /shtweaks redstonelimit
+#    shtweaks.admin.void       /shtweaks void
 #    shtweaks.signedit.use     Modifier une pancarte déjà écrite sur son île
 #    shtweaks.signedit.bypass  Modifier toutes les pancartes, partout
 #    shtweaks.doors.bypass     Ce que le joueur ouvre ne reprend pas son état
 #    shtweaks.playerinteract.use  Shift + clic droit sur un joueur
 #    shtweaks.kittycannon.use     /kittycannon
+#    shtweaks.invisibleframes.use  Rendre un cadre invisible (tous les joueurs
+#                       par défaut)
 #
 #  Placeholders :
 #    %shtweaks_ambientsounds_status%  enabled si le joueur entend les sons
@@ -196,6 +218,51 @@ modules:
 
   islandbypass:
     enabled: true
+
+  redstonelimit:
+    enabled: true
+    # Freine la redstone trop rapide (horloges, machines à lag). Pendant une période, chaque bloc peut s'allumer un
+    # nombre de fois limité et chaque chunk laisser passer un total limité ; un allumage de trop est refusé jusqu'à la
+    # période suivante et le bloc fume. Au début de la période suivante, les blocs refusés repartent : un répéteur
+    # alimenté se rallume, une horloge reprend, plus lentement au lieu de s'arrêter. Un chunk déchargé avant passe
+    # ses blocs au module redstone, qui les relance quand l'île est de nouveau active.
+    # Les joueurs proches sont prévenus par redstonelimit.slowed (messages.yml).
+    #
+    # Durée d'une période, en ticks (20 ticks = 1 seconde).
+    period-ticks: 60
+    # Un bloc qui s'est déjà allumé plus de per-block fois pendant la période est refusé : avec 2, il s'allume 3 fois,
+    # le 4e allumage est refusé. -1 : jamais refusé.
+    per-block: 2
+    # Valeur de per-block propre à certains blocs (nom de bloc).
+    per-block-types:
+      OBSERVER: 3
+    # Un chunk qui a déjà laissé passer plus de per-chunk allumages pendant la période refuse tous les suivants.
+    # -1 : pas de limite par chunk.
+    per-chunk: 1024
+    # Un piston qui pousserait plus de blocs ne bouge pas ; 12 est la limite du jeu (rien n'est refusé), -1 : aucun
+    # contrôle.
+    max-piston-push: 12
+    # Mondes où la limite s'applique ; aucun monde listé : tous les mondes.
+    worlds: []
+    # Relancer au début de la période suivante les blocs refusés (répéteurs, comparateurs, torches, observateurs,
+    # poudre, lampes, rails, portes, trappes, portillons, ampoules) ; false : ils restent comme le jeu les laisse.
+    replay: true
+    # Blocs refusés retenus au maximum par chunk et par période ; au-delà, ni fumée ni relance.
+    replay-max-per-chunk: 256
+    smoke:
+      # Particule sans données montrée une fois par période sur chaque bloc refusé ; vide ou none : aucune.
+      particle: SMOKE
+      count: 6
+    sound:
+      # Son joué au bloc refusé, une fois par période (nom Bukkit ou clé Minecraft) ; vide ou none : aucun.
+      name: none
+      volume: 0.4
+      pitch: 1.0
+    notify:
+      # Joueurs à moins de radius blocs du premier bloc freiné d'un chunk prévenus par redstonelimit.slowed, au plus
+      # une fois toutes les cooldown-seconds secondes chacun. 0 : personne.
+      radius: 16
+      cooldown-seconds: 300
 
   redstone:
     enabled: true
@@ -508,3 +575,53 @@ modules:
       name: ENTITY_GENERIC_EXPLODE
       volume: 0.1
       pitch: 1.6
+
+  void:
+    enabled: true
+    # Un joueur qui tombe sous la hauteur below est ramené au point de retour du monde où il se trouve, sans dégâts
+    # de chute. Seuls les mondes listés sous worlds sont concernés (les îles ont le retour de SuperiorSkyblock2) ; un
+    # joueur en spectateur n'est jamais ramené. Message au joueur ramené : void.rescued (messages.yml).
+    # /shtweaks void set, lancé en jeu, fait de votre position le point de retour du monde où vous êtes.
+    #
+    # Hauteur sous laquelle un joueur est ramené.
+    below: -50
+    # Point de retour de chaque monde : position « x/y/z », yaw et pitch (direction du regard) facultatifs, below
+    # facultatif (hauteur propre au monde). Un point plus bas que la hauteur de retour de son monde est ignoré.
+    worlds:
+      world:
+        position: "0.5/65/0.5"
+        yaw: 90
+    sound:
+      # Son entendu par le joueur ramené (nom Bukkit ou clé Minecraft) ; vide ou none : aucun.
+      name: ENTITY_ENDERMAN_TELEPORT
+      volume: 0.3
+      pitch: 1.0
+
+  anvilcost:
+    enabled: true
+    # Coût maximal, en niveaux d'expérience, d'une opération d'enclume (réparer, combiner, renommer) : une opération
+    # plus chère coûte ce nombre de niveaux au lieu d'afficher « Trop cher ! ». À partir de 40, le jeu affiche quand
+    # même « Trop cher ! », mais l'objet se prend.
+    max-cost: 39
+
+  invisibleframes:
+    enabled: true
+    # Accroupi + clic droit sur un cadre (ou cadre lumineux) qui tient un objet : le cadre devient invisible, l'objet
+    # reste (permission shtweaks.invisibleframes.use, tous les joueurs par défaut). Accroupi + clic droit sur un cadre
+    # invisible, ou un coup dessus, le rend visible sans faire tomber l'objet. Là où le joueur ne peut pas toucher au
+    # cadre (île d'un autre, zone protégée), rien ne change. Barre d'action : invisibleframes.hidden et .shown.
+    particle:
+      # Particule sans données autour du cadre qui change ; vide ou none : aucune.
+      type: FIREWORK
+      count: 8
+    sound:
+      # Son entendu par le joueur (nom Bukkit ou clé Minecraft) ; vide ou none : aucun.
+      name: ENTITY_EXPERIENCE_ORB_PICKUP
+      volume: 0.35
+      pitch: 1.2
+
+  spamkick:
+    enabled: true
+    # Le jeu n'expulse plus un joueur pour spam (« disconnect.spam ») : commandes ou messages tapés trop vite,
+    # complétions (Tab) ou clics du livre de recettes en rafale. Le serveur ignore toujours les complétions et les
+    # recettes en trop, seule l'expulsion est annulée.

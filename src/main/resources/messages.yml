@@ -107,6 +107,33 @@ kothrecord:
   points-one: '{n} point'
   points-many: '{n} points'
 
+redstonelimit:
+  # Joueurs proches d'un chunk dont la redstone vient d'être freinée, au plus une fois par délai (config.yml, notify).
+  # {max} : allumages permis par bloc et par période, {seconds} : durée d'une période. Vide : rien.
+  slowed: '&7&l« &6&lSH &8&l» &7Cette redstone va &6trop vite&7. Chaque bloc s''allume &6{max} fois &7toutes les &6{seconds} secondes&7, la suite fume puis repart un peu après.'
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks redstonelimit stats'
+  # /shtweaks redstonelimit stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
+  stats: '&7&l« &e&lSH &8&l» &7Limite de redstone, &e{stats}&7.'
+
+void:
+  # Joueur ramené au point de retour après une chute dans le vide. Vide : rien.
+  rescued: ''
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks void set &7à l''endroit où ramener ceux qui tombent dans le vide de ce monde.'
+  player-only: '&7&l« &c&lSH &8&l» &7Lancez cette commande &cen jeu&7, à l''endroit du point de retour.'
+  # /shtweaks void set réussi. {world} : monde, {x} {y} {z} : position
+  set: '&7&l« &a&lSH &8&l» &7Les joueurs qui tombent dans le vide de &a{world} &7reviennent maintenant en &a{x} {y} {z}&7.'
+  # Position plus basse que la hauteur de retour du monde. {below} : cette hauteur
+  set-too-low: '&7&l« &c&lSH &8&l» &7Placez-vous au-dessus de la hauteur &c{below}&7, sinon le joueur ramené retomberait.'
+  # config.yml n'a pas pu être écrit. {error} : la raison
+  set-error: '&7&l« &c&lSH &8&l» &7Point de retour non enregistré, &c{error}&7.'
+
+invisibleframes:
+  # Barre d'action du joueur qui rend un cadre invisible, puis visible. Vide : rien.
+  hidden: '&7Cadre &einvisible&7, accroupi + clic droit pour le revoir'
+  shown: '&7Cadre &evisible'
+  # Joueur sans la permission shtweaks.invisibleframes.use qui essaie de rendre un cadre invisible. Vide : rien.
+  no-permission: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas rendre les cadres &cinvisibles&7.'
+
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'

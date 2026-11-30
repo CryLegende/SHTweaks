@@ -33,6 +33,7 @@ Utilisé sur : **Opale**.
 | `signedit` | Modifier une pancarte déjà écrite : VIP, sur son île |
 | `doors` | Portes, trappes et portillons qui reprennent leur état ; doubles portes et trappes voisines ouvertes ensemble |
 | `islandbypass` | Mode bypass des îles activé à la connexion pour ceux qui ont `superior.admin.bypass` ; le couper tient jusqu'au prochain redémarrage |
+| `redstonelimit` | Freine la redstone trop rapide (horloges, machines à lag) : pendant une période (`period-ticks`, 3 s), un bloc qui s'est déjà allumé plus de `per-block` fois (2 ; 3 pour les observateurs, `per-block-types`) est refusé, et un chunk qui a déjà laissé passer plus de `per-chunk` allumages (1 024) refuse tous les suivants ; un piston qui pousserait plus de `max-piston-push` blocs ne bouge pas. Un bloc refusé fume une fois par période et les joueurs proches lisent `redstonelimit.slowed`, au plus une fois toutes les 5 minutes. Au début de la période suivante, les blocs refusés repartent (`replay`, même relance que le module `redstone`) : un répéteur alimenté se rallume au lieu de rester éteint, une horloge reprend, plus lentement au lieu de s'arrêter. Si le chunk se décharge avant, ses blocs passent au module `redstone`, qui les garde avec le chunk et les relance quand l'île est de nouveau active. Les allumages arrivent de plusieurs fils à la fois (mondes et régions) : compteurs concurrents, une instance neuve par période, relance entre deux ticks sur le thread principal. `/shtweaks redstonelimit stats` donne les allumages comptés, refusés, relancés et le coût mesuré |
 | `redstone` | Relance la redstone que SuperiorSkyblock2 a bloquée sur une île sans membre connecté (`disable-redstone-offline`) : sans lui, répéteurs, comparateurs, torches et horloges restent figés au retour du joueur |
 | `sellwandconfirm` | Confirmation avant de vendre le contenu d'un coffre avec la sell wand de WildTools : un premier clic affiche le prix, un second clic sur le même coffre lance la vente |
 | `lavawarn` | Prévient les joueurs proches quand de la lave se transforme en obsidienne (message et son, dans un rayon) |
@@ -41,6 +42,10 @@ Utilisé sur : **Opale**.
 | `playerinteract` | Shift + clic droit sur un joueur : lance les commandes réglées, dans les mondes autorisés et hors des régions WorldGuard interdites |
 | `entityplace` | Une entité posée par un joueur (coussin, et toute entité que WorldGuard ne connaît pas) est refusée là où le drapeau `build` de WorldGuard l'interdit, comme un bloc ; sur une île, elle suit aussi le droit « construire » de SuperiorSkyblock2 (visiteurs refusés). `ignored-entities` liste les entités jamais refusées |
 | `kittycannon` | `/kittycannon` lance un chat qui explose |
+| `void` | Un joueur qui tombe sous la hauteur `below` (-50) est ramené au point de retour du monde où il se trouve (`worlds`), sans dégâts de chute, avec le son « téléportation » de la charte ; un monde peut avoir sa propre hauteur, un joueur en spectateur n'est jamais ramené. `/shtweaks void set`, lancé en jeu, fait de sa position le point de retour du monde et l'écrit dans `config.yml` sans toucher au reste du fichier |
+| `anvilcost` | Une opération d'enclume (réparer, combiner, renommer) ne coûte jamais plus de `max-cost` niveaux (39) et n'affiche plus « Trop cher ! » : la limite de l'enclume est levée à son ouverture, puis le coût calculé par le jeu est ramené à `max-cost` |
+| `invisibleframes` | Accroupi + clic droit sur un cadre (ou cadre lumineux) qui tient un objet : le cadre devient invisible, l'objet reste ; accroupi + clic droit sur un cadre invisible, ou un coup dessus, le rend visible sans faire tomber l'objet. Particules autour du cadre, son « validation » et barre d'action pour le joueur ; ce que les protections refusent (île d'un autre, zone protégée) n'est pas touché |
+| `spamkick` | Le jeu n'expulse plus un joueur pour spam (`disconnect.spam`) : commandes ou messages tapés trop vite, complétions ou clics du livre de recettes en rafale. Les complétions et les recettes en trop restent ignorées par le serveur, seule l'expulsion est annulée |
 | `recount` | Recalcule une fois chaque île (comptes de blocs et niveau remis d'accord avec ce qui est posé), pendant qu'un de ses membres s'y trouve, une île à la fois et jamais quand le serveur rame ; îles faites dans `recount.yml` |
 | `islandrank` | Annonce au joueur, dans le chat, les mouvements utiles de son île au classement, celui du scoreboard (`%superior_island_top_level_position%`, tri par niveau de SuperiorSkyblock2). Chaque joueur connecté est vérifié toutes les 5 minutes (`interval-seconds`, compté depuis sa connexion) et sa place comparée à la dernière qui lui a été annoncée ; la première vérification note la place sans message. Un message part au plus une fois par heure par joueur (`cooldown-minutes`) quand l'île a gagné au moins 25 % de sa place annoncée et au moins 5 places (`climb`), entre dans un palier (`tiers` : top 1 000, 500, 100, 50, 20, 10, 3, 1er), gagne une place dans le top 20 (`every-place-top`), ou, seul cas de baisse, a été dépassée alors qu'elle était dans le top 10 (`overtaken-top`) : le message nomme l'île juste devant et les niveaux qui manquent pour repasser devant. Une île qui recule beaucoup ailleurs repart de sa nouvelle place sans message. Une ligne par annonce, cliquable vers `/is top` (`click-command`, survol `islandrank.hover`), son « info » de la charte pour une montée (`sound`), rien pour une baisse. Chaque membre de l'île est suivi pour lui-même ; place et heure de l'annonce sont gardées sur le joueur (redémarrages compris), un joueur qui change d'île repart de zéro. Une tâche par seconde sur le thread principal vérifie les joueurs dont l'heure est venue |
 | `kothrecord` | Record personnel de KoTH : à la fin d'un KoTH AxKoth en mode score gagné par un joueur connecté, chaque participant connecté qui a marqué lit une ligne sous les annonces d'AxKoth (« Nouveau record ! 17 points en KoTH, contre 12 avant. », « Votre record en KoTH est 17 points. » ou « Votre premier record en KoTH est 17 points. »). Un seul record par joueur, tous KoTH confondus, gardé dans ses données ; un joueur parti avant la fin n'est pas compté, un KoTH arrêté sans vainqueur ne donne rien, aucun son. Les scores sont lus dans `AxKothCapturedEvent`, avant la remise à zéro d'AxKoth, et la ligne part `delay-ticks` plus tard (après les récompenses). L'API d'AxKoth est lue par réflexion : le module se coupe si une version d'AxKoth ne l'a plus |
@@ -48,7 +53,7 @@ Utilisé sur : **Opale**.
 | `ramassage` | Quand un coffre collecteur AdvancedChests prend un objet que le joueur vient de lâcher ou de faire tomber en cassant un bloc, ce joueur voit une petite particule (flamme) et entend un tintement aigu à l'endroit où l'objet serait tombé (devant lui quand il l'a lâché avec la touche de jet) : l'objet n'a jamais existé au sol et n'est pas dans son inventaire, il comprend qu'il est dans le collecteur. Un signal par joueur et par seconde au plus ; rien pour ce qui n'est pas son fait (cactus, mobs, entonnoirs, casse automatique d'un générateur) ni pour un objet qu'un autre plugin range ailleurs (générateur amélioré en récupération automatique ou relié à un coffre). AdvancedChests retire l'objet et annule son apparition : le module écoute `ItemSpawnEvent` (MONITOR) annulé dont l'objet est retiré, et retient l'action du joueur sur son thread le temps de sa propre suite d'événements (`PlayerDropItemEvent`, ou `BlockBreakEvent` puis `BlockDropItemEvent`), jusqu'à l'apparition de ses objets |
 | `chestshop` | Shops ChestShop sur les coffres AdvancedChests : ChestShop lit d'habitude l'inventaire du bloc, qu'AdvancedChests remplit de ficelles, et le shop paraîtrait toujours vide ou plein. Le module lui donne à la place le contenu des pages du coffre (stock, place, achat partiel, achat d'un stack accroupi) et fait prendre au « ? » de la pancarte le premier objet des pages |
 
-Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`.
+Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`, `shtweaks.invisibleframes.use`.
 
 ## Placeholders
 
@@ -72,6 +77,8 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 | `/shtweaks refill <on\|off\|toggle> <joueur>` | — | Module `refill` : active ou coupe la recharge automatique d'un joueur connecté (menu `/settings`). | `shtweaks.admin.refill` |
 | `/shtweaks refill stats` | — | Module `refill` : recharges faites et coût mesuré (µs par clic suivi, par case contrôlée, par recherche dans les pages) depuis le démarrage du module. | `shtweaks.admin.refill` |
 | `/shtweaks islandrank stats` | — | Module `islandrank` : annonces faites (montées, paliers, îles dépassées), celles qui attendaient la fin du délai, et coût mesuré par vérification depuis le démarrage du module. | `shtweaks.admin.islandrank` |
+| `/shtweaks redstonelimit stats` | — | Module `redstonelimit` : allumages comptés, refusés et relancés, et coût mesuré (µs par allumage, ms par relance) depuis le démarrage du module. | `shtweaks.admin.redstonelimit` |
+| `/shtweaks void set` | — | Module `void` : votre position devient le point de retour du vide du monde où vous êtes (écrit dans `config.yml`). | `shtweaks.admin.void` |
 | `/kittycannon` | — | Module `kittycannon` : lance un chat qui explose. | `shtweaks.kittycannon.use` |
 
 `shtweaks.admin` donne toutes les sous-commandes de `/shtweaks`.
@@ -80,17 +87,20 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank). | `op` |
+| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void). | `op` |
 | `shtweaks.admin.reload` | Recharger `config.yml` et `messages.yml` et relancer les modules (`/shtweaks reload`). | `op` |
 | `shtweaks.admin.modules` | Lister les modules et leur état (`/shtweaks modules`). | `op` |
 | `shtweaks.admin.ambientsounds` | Lister les sons d'ambiance, les couper ou les rendre à un joueur (`/shtweaks ambientsounds`). | `op` |
 | `shtweaks.admin.refill` | Activer ou couper la recharge automatique de la main d'un joueur (`/shtweaks refill`). | `op` |
 | `shtweaks.admin.islandrank` | Voir combien d'annonces de classement sont parties et ce qu'elles coûtent (/shtweaks islandrank stats). | `op` |
+| `shtweaks.admin.redstonelimit` | Voir les allumages de redstone comptés, refusés et relancés, et leur coût (`/shtweaks redstonelimit stats`). | `op` |
+| `shtweaks.admin.void` | Placer le point de retour du vide du monde où l'on se trouve (`/shtweaks void set`). | `op` |
 | `shtweaks.signedit.use` | Modifier une pancarte déjà écrite sur son île. | `op` |
 | `shtweaks.signedit.bypass` | Modifier toutes les pancartes, partout. | `op` |
 | `shtweaks.doors.bypass` | Les portes, trappes et portillons ouverts ne reprennent pas leur état. | `op` |
 | `shtweaks.playerinteract.use` | Shift + clic droit sur un autre joueur pour lancer les commandes du module `playerinteract`. | `op` |
 | `shtweaks.kittycannon.use` | Permet d'utiliser la commande `/kittycannon`. | `op` |
+| `shtweaks.invisibleframes.use` | Rendre invisible un cadre qui tient un objet (accroupi + clic droit). | `true` |
 
 ## Configuration
 

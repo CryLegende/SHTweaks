@@ -2,6 +2,7 @@ package org.Cry_Legende.sHTweaks;
 
 import org.Cry_Legende.sHTweaks.modules.AmbientSoundsModule;
 import org.Cry_Legende.sHTweaks.modules.AmethystModule;
+import org.Cry_Legende.sHTweaks.modules.AnvilCostModule;
 import org.Cry_Legende.sHTweaks.modules.AnvilsModule;
 import org.Cry_Legende.sHTweaks.modules.BonemealModule;
 import org.Cry_Legende.sHTweaks.modules.ChestShopModule;
@@ -10,6 +11,7 @@ import org.Cry_Legende.sHTweaks.modules.CropsModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
+import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
 import org.Cry_Legende.sHTweaks.modules.IslandBypassModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
 import org.Cry_Legende.sHTweaks.modules.ItemsModule;
@@ -19,12 +21,15 @@ import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
 import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
 import org.Cry_Legende.sHTweaks.modules.RamassageModule;
 import org.Cry_Legende.sHTweaks.modules.RecountModule;
+import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
 import org.Cry_Legende.sHTweaks.modules.SculkModule;
 import org.Cry_Legende.sHTweaks.modules.SellWandConfirmModule;
 import org.Cry_Legende.sHTweaks.modules.SignEditModule;
 import org.Cry_Legende.sHTweaks.modules.SlimesModule;
+import org.Cry_Legende.sHTweaks.modules.SpamKickModule;
+import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -40,6 +45,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -84,6 +91,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("signedit", SignEditModule::new, "SuperiorSkyblock2"),
             new Entry("doors", DoorsModule::new),
             new Entry("islandbypass", IslandBypassModule::new, "SuperiorSkyblock2"),
+            // Avant redstone : à l'arrêt, ses blocs refusés passent au module redstone, encore actif
+            new Entry("redstonelimit", RedstoneLimitModule::new),
             new Entry("redstone", RedstoneModule::new, "SuperiorSkyblock2"),
             new Entry("recount", RecountModule::new, "SuperiorSkyblock2"),
             new Entry("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
@@ -97,14 +106,19 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("refill", RefillModule::new),
             new Entry("playerinteract", PlayerInteractModule::new, "WorldGuard"),
             new Entry("entityplace", EntityPlaceModule::new, "WorldGuard"),
-            new Entry("kittycannon", KittycannonModule::new));
+            new Entry("kittycannon", KittycannonModule::new),
+            new Entry("void", VoidModule::new),
+            new Entry("anvilcost", AnvilCostModule::new),
+            new Entry("invisibleframes", InvisibleFramesModule::new),
+            new Entry("spamkick", SpamKickModule::new));
 
     /**
      * Modules qui étaient des plugins à part : sans section dans le config.yml du serveur, ils tournent avec les
      * réglages du config.yml du jar, comme le faisait le plugin.
      */
     private static final Set<String> ON_BY_DEFAULT = Set.of(
-            "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace");
+            "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace",
+            "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick");
 
     /**
      * Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une ; chacune a sa permission
@@ -179,6 +193,25 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     public Messages messages() {
         return messages;
+    }
+
+    /** Module actif de ce nom et de ce type, ou null s'il est coupé. */
+    public <T extends Module> T activeModule(String id, Class<T> type) {
+        Module module = active.get(id);
+        return type.isInstance(module) ? type.cast(module) : null;
+    }
+
+    /**
+     * Remplace (ou ajoute) l'entrée « key » de la section « section » de config.yml, le reste du fichier restant tel
+     * qu'il est écrit. Le fichier est réécrit sur place : propriétaire et droits ne changent pas. Ne recharge rien.
+     *
+     * @param body lignes de l'entrée sous sa clé, sans indentation
+     */
+    public void writeConfigEntry(String section, String key, List<String> body)
+            throws IOException, InvalidConfigurationException {
+        Path file = new File(getDataFolder(), "config.yml").toPath();
+        String text = Files.readString(file, StandardCharsets.UTF_8);
+        Files.writeString(file, ConfigEdit.setEntry(text, section, key, body), StandardCharsets.UTF_8);
     }
 
     /** Vrai pendant /shtweaks reload : les modules savent qu'ils redémarrent sur un serveur qui tourne. */
