@@ -61,7 +61,8 @@
 #    invisibleframes  Accroupi + clic droit sur un cadre qui tient un objet : le
 #              cadre devient invisible (et inversement)
 #    spamkick  Plus d'expulsion pour spam (disconnect.spam) : commandes tapées
-#              trop vite, complétions ou recettes en rafale
+#              trop vite, complétions ou recettes en rafale ; au-delà de 20
+#              commandes par seconde, les suivantes sont ignorées un instant
 #
 #  Sans section dans ce fichier, sellwandconfirm, lavawarn, ambientsounds,
 #  playerinteract, entityplace, kittycannon, redstonelimit, void, anvilcost,
@@ -224,9 +225,10 @@ modules:
     # Freine la redstone trop rapide (horloges, machines à lag). Pendant une période, chaque bloc peut s'allumer un
     # nombre de fois limité et chaque chunk laisser passer un total limité ; un allumage de trop est refusé jusqu'à la
     # période suivante et le bloc fume. Au début de la période suivante, les blocs refusés repartent : un répéteur
-    # alimenté se rallume, une horloge reprend, plus lentement au lieu de s'arrêter. Un chunk déchargé avant passe
-    # ses blocs au module redstone, qui les relance quand l'île est de nouveau active.
-    # Les joueurs proches sont prévenus par redstonelimit.slowed (messages.yml).
+    # alimenté se rallume, une horloge reprend, plus lentement au lieu de s'arrêter. Les blocs d'un chunk déchargé
+    # avant sont gardés avec lui et relancés quand il tourne de nouveau (sur une île sans membre connecté, le module
+    # redstone prend le relais). Les joueurs proches sont prévenus par redstonelimit.slowed, ou slowed-chunk quand
+    # c'est le chunk entier qui est saturé (messages.yml).
     #
     # Durée d'une période, en ticks (20 ticks = 1 seconde).
     period-ticks: 60
@@ -249,6 +251,8 @@ modules:
     replay: true
     # Blocs refusés retenus au maximum par chunk et par période ; au-delà, ni fumée ni relance.
     replay-max-per-chunk: 256
+    # Blocs relancés au maximum au début d'une période, tous chunks confondus ; les autres attendent la suivante.
+    replay-max-per-period: 1000
     smoke:
       # Particule sans données montrée une fois par période sur chaque bloc refusé ; vide ou none : aucune.
       particle: SMOKE
@@ -259,8 +263,8 @@ modules:
       volume: 0.4
       pitch: 1.0
     notify:
-      # Joueurs à moins de radius blocs du premier bloc freiné d'un chunk prévenus par redstonelimit.slowed, au plus
-      # une fois toutes les cooldown-seconds secondes chacun. 0 : personne.
+      # Joueurs à moins de radius blocs du premier bloc freiné d'un chunk prévenus (redstonelimit.slowed ou
+      # slowed-chunk), au plus une fois toutes les cooldown-seconds secondes chacun. 0 : personne.
       radius: 16
       cooldown-seconds: 300
 
@@ -600,16 +604,18 @@ modules:
   anvilcost:
     enabled: true
     # Coût maximal, en niveaux d'expérience, d'une opération d'enclume (réparer, combiner, renommer) : une opération
-    # plus chère coûte ce nombre de niveaux au lieu d'afficher « Trop cher ! ». À partir de 40, le jeu affiche quand
-    # même « Trop cher ! », mais l'objet se prend.
+    # plus chère coûte ce nombre de niveaux au lieu d'afficher « Trop cher ! ». Le travail déjà fait gardé sur l'objet,
+    # qui double à chaque passage, ne dépasse pas non plus cette valeur. À partir de 40, le jeu affiche quand même
+    # « Trop cher ! », mais l'objet se prend.
     max-cost: 39
 
   invisibleframes:
     enabled: true
     # Accroupi + clic droit sur un cadre (ou cadre lumineux) qui tient un objet : le cadre devient invisible, l'objet
     # reste (permission shtweaks.invisibleframes.use, tous les joueurs par défaut). Accroupi + clic droit sur un cadre
-    # invisible, ou un coup dessus, le rend visible sans faire tomber l'objet. Là où le joueur ne peut pas toucher au
-    # cadre (île d'un autre, zone protégée), rien ne change. Barre d'action : invisibleframes.hidden et .shown.
+    # invisible, ou un coup dessus (main, flèche ou trident du joueur), le rend visible sans faire tomber l'objet. Là
+    # où le joueur ne peut pas toucher au cadre (île d'un autre, zone protégée) et sur les cadres fixés (Fixed) des
+    # plugins et du staff, rien ne change. Barre d'action : invisibleframes.hidden et .shown.
     particle:
       # Particule sans données autour du cadre qui change ; vide ou none : aucune.
       type: FIREWORK
@@ -624,4 +630,11 @@ modules:
     enabled: true
     # Le jeu n'expulse plus un joueur pour spam (« disconnect.spam ») : commandes ou messages tapés trop vite,
     # complétions (Tab) ou clics du livre de recettes en rafale. Le serveur ignore toujours les complétions et les
-    # recettes en trop, seule l'expulsion est annulée.
+    # recettes en trop. À la place de l'expulsion, un joueur qui envoie plus de commands-per-second commandes par
+    # seconde (command-burst d'un coup) voit les suivantes ignorées le temps de souffler, avec spamkick.too-fast dans
+    # la barre d'action. Une rafale de /sell à la main ou par macro (4 par seconde) passe sans souci.
+    #
+    # Commandes par seconde permises en continu ; 0 : aucune limite.
+    commands-per-second: 20
+    # Commandes permises d'un coup.
+    command-burst: 40

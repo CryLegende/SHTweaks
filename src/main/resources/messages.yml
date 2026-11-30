@@ -111,6 +111,8 @@ redstonelimit:
   # Joueurs proches d'un chunk dont la redstone vient d'être freinée, au plus une fois par délai (config.yml, notify).
   # {max} : allumages permis par bloc et par période, {seconds} : durée d'une période. Vide : rien.
   slowed: '&7&l« &6&lSH &8&l» &7Cette redstone va &6trop vite&7. Chaque bloc s''allume &6{max} fois &7toutes les &6{seconds} secondes&7, la suite fume puis repart un peu après.'
+  # Même chose quand c'est tout le chunk qui a trop d'allumages. {max} : allumages permis au chunk par période.
+  slowed-chunk: '&7&l« &6&lSH &8&l» &7Trop de &6redstone &7dans ce chunk. Il ne laisse passer que &6{max} allumages &7toutes les &6{seconds} secondes&7, la suite fume puis repart un peu après.'
   usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks redstonelimit stats'
   # /shtweaks redstonelimit stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Limite de redstone, &e{stats}&7.'
@@ -133,6 +135,10 @@ invisibleframes:
   shown: '&7Cadre &evisible'
   # Joueur sans la permission shtweaks.invisibleframes.use qui essaie de rendre un cadre invisible. Vide : rien.
   no-permission: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas rendre les cadres &cinvisibles&7.'
+
+spamkick:
+  # Barre d'action d'un joueur qui envoie trop de commandes d'un coup, au plus une fois par seconde. Vide : rien.
+  too-fast: '&cTrop de commandes à la fois, attendez un instant'
 
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'

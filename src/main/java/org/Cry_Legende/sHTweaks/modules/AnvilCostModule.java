@@ -7,12 +7,16 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.Repairable;
 import org.bukkit.inventory.view.AnvilView;
 
 /**
  * Une opération d'enclume (réparer, combiner, renommer) ne coûte jamais plus de max-cost niveaux et n'est jamais
  * « Trop cher ! ». Le jeu vide le résultat avant que les plugins ne le voient quand le coût atteint 40 : la limite
- * de l'enclume est levée dès son ouverture, puis le coût calculé est ramené à max-cost.
+ * de l'enclume est levée dès son ouverture, puis le coût calculé est ramené à max-cost. Le travail déjà fait gardé sur
+ * l'objet (qui double à chaque passage) est lui aussi ramené à max-cost : sans ça, il finirait par déborder et l'objet
+ * redeviendrait « Trop cher ! » pour toujours.
  */
 public final class AnvilCostModule extends Module {
 
@@ -42,8 +46,17 @@ public final class AnvilCostModule extends Module {
             anvil.setMaximumRepairCost(Integer.MAX_VALUE);
         }
         ItemStack result = event.getResult();
-        if (result != null && !result.isEmpty() && anvil.getRepairCost() > maxCost) {
+        if (result == null || result.isEmpty()) {
+            return;
+        }
+        if (anvil.getRepairCost() > maxCost) {
             anvil.setRepairCost(maxCost);
+        }
+        ItemMeta meta = result.getItemMeta();
+        if (meta instanceof Repairable repairable && repairable.getRepairCost() > maxCost) {
+            repairable.setRepairCost(maxCost);
+            result.setItemMeta(meta);
+            event.setResult(result);
         }
     }
 }

@@ -19,7 +19,6 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,8 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * le courant arrive, une horloge perd son impulsion et s'arrête, jusqu'à ce qu'un joueur casse et repose le bloc.
  * <p>
  * Chaque bloc refusé est noté, avec les données du chunk quand celui-ci se décharge (la liste survit aux
- * redémarrages), puis rejoué dès que son île a de nouveau un membre connecté et que son chunk tourne. Le module
- * redstonelimit lui confie aussi les blocs qu'il a refusés dans un chunk qui se décharge avant leur relance.
+ * redémarrages), puis rejoué dès que son île a de nouveau un membre connecté et que son chunk tourne. La relance
+ * elle-même est dans {@link RedstoneBlocks}, partagée avec le module redstonelimit.
  */
 public final class RedstoneModule extends Module {
 
@@ -85,28 +84,6 @@ public final class RedstoneModule extends Module {
             }
         }
         pending.clear();
-    }
-
-    /** Vrai pour le monde des îles, le seul où ce module garde et relance des blocs. */
-    boolean handles(World world) {
-        return grid.isIslandsWorld(world);
-    }
-
-    /**
-     * Garde des blocs refusés d'un chunk d'île qui se décharge : ils sont écrits avec le chunk et relancés quand
-     * l'île sera active. Ailleurs que dans le monde des îles, rien n'est gardé.
-     */
-    void keep(Chunk chunk, Collection<Integer> blocks) {
-        if (blocks.isEmpty() || !grid.isIslandsWorld(chunk.getWorld())) {
-            return;
-        }
-        Set<Integer> kept = pending.computeIfAbsent(ChunkRef.of(chunk), ref -> ConcurrentHashMap.newKeySet());
-        for (Integer packed : blocks) {
-            if (kept.size() >= maxPerChunk) {
-                break;
-            }
-            kept.add(packed);
-        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

@@ -47,6 +47,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -91,9 +92,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("signedit", SignEditModule::new, "SuperiorSkyblock2"),
             new Entry("doors", DoorsModule::new),
             new Entry("islandbypass", IslandBypassModule::new, "SuperiorSkyblock2"),
-            // Avant redstone : à l'arrêt, ses blocs refusés passent au module redstone, encore actif
-            new Entry("redstonelimit", RedstoneLimitModule::new),
             new Entry("redstone", RedstoneModule::new, "SuperiorSkyblock2"),
+            new Entry("redstonelimit", RedstoneLimitModule::new),
             new Entry("recount", RecountModule::new, "SuperiorSkyblock2"),
             new Entry("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
             new Entry("kothrecord", KothRecordModule::new, "AxKoth"),
@@ -195,15 +195,10 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         return messages;
     }
 
-    /** Module actif de ce nom et de ce type, ou null s'il est coupé. */
-    public <T extends Module> T activeModule(String id, Class<T> type) {
-        Module module = active.get(id);
-        return type.isInstance(module) ? type.cast(module) : null;
-    }
-
     /**
      * Remplace (ou ajoute) l'entrée « key » de la section « section » de config.yml, le reste du fichier restant tel
-     * qu'il est écrit. Le fichier est réécrit sur place : propriétaire et droits ne changent pas. Ne recharge rien.
+     * qu'il est écrit. Le nouveau texte est écrit à côté puis mis à la place d'un coup : une écriture interrompue
+     * (disque plein, arrêt brutal) laisse l'ancien fichier entier. Les droits du fichier sont gardés. Ne recharge rien.
      *
      * @param body lignes de l'entrée sous sa clé, sans indentation
      */
@@ -211,7 +206,19 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             throws IOException, InvalidConfigurationException {
         Path file = new File(getDataFolder(), "config.yml").toPath();
         String text = Files.readString(file, StandardCharsets.UTF_8);
-        Files.writeString(file, ConfigEdit.setEntry(text, section, key, body), StandardCharsets.UTF_8);
+        String updated = ConfigEdit.setEntry(text, section, key, body);
+        Path temp = file.resolveSibling("config.yml.ecriture");
+        try {
+            Files.writeString(temp, updated, StandardCharsets.UTF_8);
+            try {
+                Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(file));
+            } catch (UnsupportedOperationException e) {
+                // Système sans droits POSIX (poste Windows) : rien à recopier
+            }
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 
     /** Vrai pendant /shtweaks reload : les modules savent qu'ils redémarrent sur un serveur qui tourne. */

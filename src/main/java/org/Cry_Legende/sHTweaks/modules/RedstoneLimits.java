@@ -11,6 +11,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class RedstoneLimits {
 
+    /** L'allumage passe. */
+    static final int ALLOWED = 0;
+    /** Refusé : le bloc s'est déjà allumé trop de fois pendant la période. */
+    static final int BLOCK = 1;
+    /** Refusé : le chunk a déjà laissé passer trop d'allumages pendant la période. */
+    static final int CHUNK = 2;
+
     private static final class WorldCounts {
         final Map<Long, AtomicInteger> blocks = new ConcurrentHashMap<>();
         final Map<Long, AtomicInteger> chunks = new ConcurrentHashMap<>();
@@ -22,16 +29,21 @@ final class RedstoneLimits {
      * Compte un allumage et dit s'il passe. Un bloc qui s'est déjà allumé plus de blockLimit fois pendant la période
      * est refusé ; un chunk qui a déjà laissé passer plus de chunkLimit allumages refuse tous les suivants.
      * Une limite négative ne refuse jamais.
+     *
+     * @return {@link #ALLOWED}, {@link #BLOCK} ou {@link #CHUNK}
      */
-    boolean allow(UUID world, int x, int y, int z, int blockLimit, int chunkLimit) {
+    int allow(UUID world, int x, int y, int z, int blockLimit, int chunkLimit) {
         if (blockLimit < 0 && chunkLimit < 0) {
-            return true;
+            return ALLOWED;
         }
         WorldCounts counts = worlds.computeIfAbsent(world, id -> new WorldCounts());
         if (blockLimit >= 0 && counter(counts.blocks, blockKey(x, y, z)).getAndIncrement() > blockLimit) {
-            return false;
+            return BLOCK;
         }
-        return chunkLimit < 0 || counter(counts.chunks, chunkKey(x >> 4, z >> 4)).getAndIncrement() <= chunkLimit;
+        if (chunkLimit >= 0 && counter(counts.chunks, chunkKey(x >> 4, z >> 4)).getAndIncrement() > chunkLimit) {
+            return CHUNK;
+        }
+        return ALLOWED;
     }
 
     private static AtomicInteger counter(Map<Long, AtomicInteger> map, long key) {

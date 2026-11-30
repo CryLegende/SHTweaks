@@ -7,8 +7,10 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -19,8 +21,9 @@ import java.util.Locale;
 
 /**
  * Accroupi + clic droit sur un cadre qui tient un objet : le cadre devient invisible, l'objet reste. Accroupi + clic
- * droit sur un cadre invisible, ou un coup dessus, le rend visible sans faire tomber l'objet. Ce que les protections
- * (îles, régions) refusent avant ce module n'est pas touché.
+ * droit sur un cadre invisible, ou un coup dessus (main, flèche ou trident d'un joueur), le rend visible sans faire
+ * tomber l'objet. Ce que les protections (îles, régions) refusent avant ce module n'est pas touché, pas plus que les
+ * cadres fixés (« Fixed ») que posent les plugins et le staff.
  */
 public final class InvisibleFramesModule extends Module {
 
@@ -58,7 +61,8 @@ public final class InvisibleFramesModule extends Module {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof ItemFrame frame)) {
+        if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof ItemFrame frame)
+                || frame.isFixed()) {
             return;
         }
         Player player = event.getPlayer();
@@ -84,8 +88,13 @@ public final class InvisibleFramesModule extends Module {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof ItemFrame frame) || frame.isVisible()
-                || !(event.getDamager() instanceof Player player)) {
+        if (!(event.getEntity() instanceof ItemFrame frame) || frame.isVisible() || frame.isFixed()) {
+            return;
+        }
+        Entity damager = event.getDamager();
+        Player player = damager instanceof Player direct ? direct
+                : damager instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter ? shooter : null;
+        if (player == null) {
             return;
         }
         event.setCancelled(true);

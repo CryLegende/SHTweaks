@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RedstoneLimitsTest {
 
@@ -20,7 +19,7 @@ class RedstoneLimitsTest {
     private static int allowed(RedstoneLimits limits, UUID world, int x, int y, int z, int blockLimit, int chunkLimit, int tries) {
         int passed = 0;
         for (int i = 0; i < tries; i++) {
-            if (limits.allow(world, x, y, z, blockLimit, chunkLimit)) {
+            if (limits.allow(world, x, y, z, blockLimit, chunkLimit) == RedstoneLimits.ALLOWED) {
                 passed++;
             }
         }
@@ -31,6 +30,9 @@ class RedstoneLimitsTest {
     void aBlockSwitchesOnOneTimeMoreThanItsLimit() {
         // per-block 2 : trois allumages passent, le quatrième et les suivants sont refusés
         assertEquals(3, allowed(new RedstoneLimits(), WORLD, 10, 64, -3, 2, 1024, 10));
+        RedstoneLimits limits = new RedstoneLimits();
+        allowed(limits, WORLD, 10, 64, -3, 2, 1024, 3);
+        assertEquals(RedstoneLimits.BLOCK, limits.allow(WORLD, 10, 64, -3, 2, 1024));
         // Observateurs à 3 : quatre allumages
         assertEquals(4, allowed(new RedstoneLimits(), WORLD, 10, 64, -3, 3, 1024, 10));
     }
@@ -47,13 +49,15 @@ class RedstoneLimitsTest {
         int passed = 0;
         // 1 100 blocs différents du même chunk, une fois chacun
         for (int i = 0; i < 1100; i++) {
-            if (limits.allow(WORLD, i % 16, i / 256, (i / 16) % 16, 2, 1024)) {
+            if (limits.allow(WORLD, i % 16, i / 256, (i / 16) % 16, 2, 1024) == RedstoneLimits.ALLOWED) {
                 passed++;
             }
         }
         assertEquals(1025, passed);
+        // Refus dû au chunk, pas au bloc (nouveau bloc du même chunk)
+        assertEquals(RedstoneLimits.CHUNK, limits.allow(WORLD, 15, 15, 15, 2, 1024));
         // Le chunk voisin n'est pas touché
-        assertTrue(limits.allow(WORLD, 16, 0, 0, 2, 1024));
+        assertEquals(RedstoneLimits.ALLOWED, limits.allow(WORLD, 16, 0, 0, 2, 1024));
     }
 
     @Test
@@ -96,7 +100,7 @@ class RedstoneLimitsTest {
                     return;
                 }
                 for (int i = 0; i < 10_000; i++) {
-                    if (limits.allow(WORLD, 3, 3, 3, 2, -1)) {
+                    if (limits.allow(WORLD, 3, 3, 3, 2, -1) == RedstoneLimits.ALLOWED) {
                         passed.incrementAndGet();
                     }
                 }
