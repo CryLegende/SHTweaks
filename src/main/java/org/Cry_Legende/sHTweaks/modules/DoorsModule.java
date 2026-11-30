@@ -6,12 +6,14 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Openable;
 import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Gate;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -21,17 +23,20 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Portes, trappes et portillons reprennent leur état d'origine après un délai dans les mondes configurés.
  * Les deux battants d'une double porte, ou deux trappes identiques côte à côte, s'ouvrent ensemble.
  * L'état du partenaire est relevé avant tous les plugins : si DoorsReloaded le bouge aussi, il lui donne
  * le même état et le partenaire reprend quand même son état d'origine avec le bloc cliqué.
- * Les portes et trappes en fer ne s'ouvrent pas à la main : elles sont ignorées.
+ * Les portes et trappes en fer ne s'ouvrent pas à la main : elles sont ignorées. Un tonneau, ouvrable pour le jeu, n'est
+ * pas concerné.
+ * Les clics de joueurs différents arrivent sur plusieurs fils de région à la fois : le clic relevé est gardé par fil,
+ * les remises en attente dans une table partagée sans risque.
  */
 public final class DoorsModule extends Module {
 
@@ -61,13 +66,15 @@ public final class DoorsModule extends Module {
 
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
-    private final Map<Location, Pending> pending = new HashMap<>();
-    private Snapshot snapshot;
-    private int delayTicks;
-    private Set<String> worlds;
-    private boolean pairDoors;
-    private boolean pairTrapdoors;
-    private boolean pairsOnlyInWorlds;
+    /** Écrite par les clics (fils de région) et par les remises (fil principal). */
+    private final Map<Location, Pending> pending = new ConcurrentHashMap<>();
+    /** Le clic relevé par capture() pour onInteract(), sur le même fil : un seul champ mélangeait les clics de deux joueurs. */
+    private final ThreadLocal<Snapshot> snapshot = new ThreadLocal<>();
+    private volatile int delayTicks;
+    private volatile Set<String> worlds;
+    private volatile boolean pairDoors;
+    private volatile boolean pairTrapdoors;
+    private volatile boolean pairsOnlyInWorlds;
     /** Volume du bruit d'une porte qui reprend son état (0 = silence). */
     private static volatile float soundVolume = 1.0f;
 
@@ -94,30 +101,35 @@ public final class DoorsModule extends Module {
             revert(entry.getKey(), entry.getValue().initial(), false);
         }
         pending.clear();
-        snapshot = null;
+        snapshot.remove();
     }
 
     /** Avant tous les plugins : état du bloc cliqué et de son partenaire, que DoorsReloaded n'a pas encore bougé. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void capture(PlayerInteractEvent event) {
-        snapshot = null;
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
-                || !(event.getClickedBlock().getBlockData() instanceof Openable)) {
+        snapshot.remove();
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) {
             return;
         }
         Block clicked = event.getClickedBlock();
-        if (clicked.getType() == Material.IRON_DOOR || clicked.getType() == Material.IRON_TRAPDOOR) {
+        // le type d'abord : la plupart des clics droits ne visent ni porte, ni trappe, ni portillon
+        Material type = clicked.getType();
+        if (type == Material.IRON_DOOR || type == Material.IRON_TRAPDOOR
+                || !(Tag.DOORS.isTagged(type) || Tag.TRAPDOORS.isTagged(type) || Tag.FENCE_GATES.isTagged(type))) {
+            return;
+        }
+        BlockData data = clicked.getBlockData();
+        if (!(data instanceof Door || data instanceof TrapDoor || data instanceof Gate)) {
             return;
         }
         Block partner = findPartner(clicked);
-        snapshot = new Snapshot(event, clicked, clicked.getBlockData().clone(), partner,
-                partner == null ? null : partner.getBlockData().clone());
+        snapshot.set(new Snapshot(event, clicked, data, partner, partner == null ? null : partner.getBlockData()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
-        Snapshot shot = snapshot;
-        snapshot = null;
+        Snapshot shot = snapshot.get();
+        snapshot.remove();
         if (shot == null || shot.event() != event) {
             return;
         }
