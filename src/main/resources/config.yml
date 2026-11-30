@@ -50,10 +50,8 @@
 #    refill    Recharge de la main : le stack fini est remplacé par le même
 #              objet de l'inventaire ; un joueur la coupe dans /settings
 #    playerinteract  Shift + clic droit sur un joueur : lance les commandes réglées
+#    entityplace  Une entité posée par un joueur (coussin...) est refusée là où il ne peut pas construire
 #    kittycannon  /kittycannon : un chat qui explose
-#
-#  Les cinq derniers viennent d'anciens plugins : sans section dans ce fichier,
-#  ils tournent avec les réglages de la fin de ce fichier.
 #
 #  Commandes :
 #    /shtweaks reload   Recharge config.yml et messages.yml, relance les modules.
@@ -361,8 +359,7 @@ modules:
     # chestshop.* de messages.yml).
 
   # ------------------------------------------------------------------------
-  #  Modules repris d'anciens plugins : sans section ici, ils tournent avec
-  #  les réglages ci-dessous.
+  #  Modules à réglages simples.
   # ------------------------------------------------------------------------
 
   sellwandconfirm:

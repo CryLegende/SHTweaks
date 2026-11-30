@@ -16,59 +16,39 @@
 
 Chaque réglage est un module qui s'active ou se coupe dans `config.yml` et se recharge sans redémarrage.
 
-| Module | Effet | Remplace |
-|---|---|---|
-| `items` | Items au sol insensibles à la lave, au feu et aux explosions, sauf ceux exclus | SHNoLavaBurn |
-| `anvils` | Enclumes qui ne s'usent pas dans certains mondes | SHInfiniteAnvil |
-| `crops` | S'accroupir fait pousser les cultures listées | SHTwerkCrops |
-| `sculk` | Second coup demandé avant de casser un catalyseur de sculk sans Toucher de soie | SHVerifSculk |
-| `amethyst` | Nombre d'éclats lâchés par une grappe d'améthyste, cassée par un joueur, un piston ou un liquide | SHNerfAmethyst |
-| `farmland` | Terres labourées toujours humides dans les mondes choisis : elles ne sèchent pas et ne redeviennent pas de la terre en séchant ou sous un bloc posé dessus ; le piétinement (saut, chute) est empêché pour les joueurs, les mobs ou personne selon `trample` (`PLAYERS` par défaut). Une terre sèche se mouille dès qu'un bloc voisin change ou qu'une voisine essaie de sécher ; une terre déjà humide qui essaie de sécher ne change pas et rien n'est envoyé aux joueurs | SafeFarming |
-| `bonemeal` | La poudre d'os n'a plus d'effet sur les fleurs à deux blocs de haut (tournesol, lilas, rosier, pivoine), qu'un joueur ou un distributeur l'utilise : en vanilla elle fait tomber une copie de la fleur. La poudre d'os n'est pas consommée ; la liste des blocs est réglable | — |
-| `slimes` | Les slimes et cubes de magma nés d'un spawner ne se divisent plus en mourant (`spawn-reasons`, `types` réglables). Avec WildStacker, une pile mourait un slime à la fois et seul le dernier se divisait : le butin restait celui d'un seul slime. Chaque slime meurt maintenant une fois et lâche le butin de `WildStacker/loottables/slime.json`, avec la même chance pour toutes les tailles (un spawner remplit la même pile tant qu'elle vit, sa taille n'est tirée qu'une fois) ; les slimes d'œuf, naturels ou de commande se divisent comme en vanilla | — |
-| `signedit` | Modifier une pancarte déjà écrite : VIP, sur son île | SHSignEdit |
-| `doors` | Portes, trappes et portillons qui reprennent leur état ; doubles portes et trappes voisines ouvertes ensemble | SHInteractReset |
-| `islandbypass` | Mode bypass des îles activé à la connexion pour ceux qui ont `superior.admin.bypass` ; le couper tient jusqu'au prochain redémarrage | — |
-| `redstone` | Relance la redstone que SuperiorSkyblock2 a bloquée sur une île sans membre connecté (`disable-redstone-offline`) : sans lui, répéteurs, comparateurs, torches et horloges restent figés au retour du joueur | — |
-| `sellwandconfirm` | Confirmation avant de vendre le contenu d'un coffre avec la sell wand de WildTools : un premier clic affiche le prix, un second clic sur le même coffre lance la vente | SHWildToolsConfirm |
-| `lavawarn` | Prévient les joueurs proches quand de la lave se transforme en obsidienne (message et son, dans un rayon) | SHLavaWarn |
-| `ambientsounds` | Sons d'ambiance joués à intervalles réguliers ou aléatoires à une position d'un monde, aux seuls joueurs à portée. Une boucle ou une musique (`loop`) est propre à chaque joueur : elle commence quand il arrive à portée et reprend une fois finie. Chaque son suit un curseur des options de son du joueur (`category`), et un joueur peut tout couper (option du menu `/settings`) : son choix est gardé sur lui | SHAmbiantSounds |
-| `refill` | Recharge automatique de la main : quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il tient (main ou seconde main), le même objet pris dans son inventaire prend sa place. Le stack de remplacement est pris hors de la barre d'action (les autres cases de la barre ne sont jamais vidées) et doit être identique (`isSimilar` : nom, description, enchantements...) ; `stack-choice` choisit le plus gros, le plus petit ou le premier. Seul le jeu qui consomme l'objet déclenche la recharge (clic droit dont l'usage n'est pas refusé, clic sur une entité, aliment mangé) : un objet lâché, rangé ou qu'un plugin retire en refusant le clic ne recharge rien, pas plus que les outils, armes et armures. Mondes (`worlds`) et objets exclus (`excluded`) réglables. Chaque joueur la coupe ou la remet dans le menu `/settings` ; son choix est gardé sur lui, `default-on` vaut pour ceux qui n'ont rien choisi. Sa première recharge lui envoie une phrase qui explique la recharge et où la couper (`refill.tip`), chaque recharge joue un son (`sound`, réglable). Avec SHInventoryPages 2.5.0 ou plus (`pages: true`), quand la page portée n'a plus l'objet, une pile est prise dans les autres pages du joueur (pages réservées sautées) et la barre d'action dit laquelle (`refill.from-page`). Les écouteurs notent seulement la case ; une seule tâche par tick, sur le thread principal, contrôle les cases notées et ne fait rien quand il n'y en a pas | — |
-| `playerinteract` | Shift + clic droit sur un joueur : lance les commandes réglées, dans les mondes autorisés et hors des régions WorldGuard interdites | SHPlayerInteract |
-| `kittycannon` | `/kittycannon` lance un chat qui explose | SHKittycannon |
-| `recount` | Recalcule une fois chaque île (comptes de blocs et niveau remis d'accord avec ce qui est posé), pendant qu'un de ses membres s'y trouve, une île à la fois et jamais quand le serveur rame ; îles faites dans `recount.yml` | — |
-| `islandrank` | Annonce au joueur, dans le chat, les mouvements utiles de son île au classement, celui du scoreboard (`%superior_island_top_level_position%`, tri par niveau de SuperiorSkyblock2). Chaque joueur connecté est vérifié toutes les 5 minutes (`interval-seconds`, compté depuis sa connexion) et sa place comparée à la dernière qui lui a été annoncée ; la première vérification note la place sans message. Un message part au plus une fois par heure par joueur (`cooldown-minutes`) quand l'île a gagné au moins 25 % de sa place annoncée et au moins 5 places (`climb`), entre dans un palier (`tiers` : top 1 000, 500, 100, 50, 20, 10, 3, 1er), gagne une place dans le top 20 (`every-place-top`), ou, seul cas de baisse, a été dépassée alors qu'elle était dans le top 10 (`overtaken-top`) : le message nomme l'île juste devant et les niveaux qui manquent pour repasser devant. Une île qui recule beaucoup ailleurs repart de sa nouvelle place sans message. Une ligne par annonce, cliquable vers `/is top` (`click-command`, survol `islandrank.hover`), son « info » de la charte pour une montée (`sound`), rien pour une baisse. Chaque membre de l'île est suivi pour lui-même ; place et heure de l'annonce sont gardées sur le joueur (redémarrages compris), un joueur qui change d'île repart de zéro. Une tâche par seconde sur le thread principal vérifie les joueurs dont l'heure est venue | — |
-| `kothrecord` | Record personnel de KoTH : à la fin d'un KoTH AxKoth en mode score gagné par un joueur connecté, chaque participant connecté qui a marqué lit une ligne sous les annonces d'AxKoth (« Nouveau record ! 17 points en KoTH, contre 12 avant. », « Votre record en KoTH est 17 points. » ou « Votre premier record en KoTH est 17 points. »). Un seul record par joueur, tous KoTH confondus, gardé dans ses données ; un joueur parti avant la fin n'est pas compté, un KoTH arrêté sans vainqueur ne donne rien, aucun son. Les scores sont lus dans `AxKothCapturedEvent`, avant la remise à zéro d'AxKoth, et la ligne part `delay-ticks` plus tard (après les récompenses). L'API d'AxKoth est lue par réflexion : le module se coupe si une version d'AxKoth ne l'a plus | — |
-| `collecteurs` | Ligne de particules discrète sur les bordures du chunk où un coffre collecteur AdvancedChests est en marche (ramassage du chunk activé), à la hauteur du joueur, même s'il est très loin du coffre ; envoyée au seul joueur concerné, sur la partie des bordures proche de lui, sans commande ni permission. L'état est lu en direct dans l'API d'AdvancedChests (par réflexion), les joueurs sont examinés un tick sur `interval-ticks` pour répartir le travail | — |
-| `ramassage` | Quand un coffre collecteur AdvancedChests prend un objet que le joueur vient de lâcher ou de faire tomber en cassant un bloc, ce joueur voit une petite particule (flamme) et entend un tintement aigu à l'endroit où l'objet serait tombé (devant lui quand il l'a lâché avec la touche de jet) : l'objet n'a jamais existé au sol et n'est pas dans son inventaire, il comprend qu'il est dans le collecteur. Un signal par joueur et par seconde au plus ; rien pour ce qui n'est pas son fait (cactus, mobs, entonnoirs, casse automatique d'un générateur) ni pour un objet qu'un autre plugin range ailleurs (générateur amélioré en récupération automatique ou relié à un coffre). AdvancedChests retire l'objet et annule son apparition : le module écoute `ItemSpawnEvent` (MONITOR) annulé dont l'objet est retiré, et retient l'action du joueur sur son thread le temps de sa propre suite d'événements (`PlayerDropItemEvent`, ou `BlockBreakEvent` puis `BlockDropItemEvent`), jusqu'à l'apparition de ses objets | — |
-| `chestshop` | Shops ChestShop sur les coffres AdvancedChests : ChestShop lit d'habitude l'inventaire du bloc, qu'AdvancedChests remplit de ficelles, et le shop était toujours vide ou plein. Le module lui donne à la place le contenu des pages du coffre (stock, place, achat partiel, achat d'un stack accroupi) et fait prendre au « ? » de la pancarte le premier objet des pages | — |
-
-Les cinq derniers modules viennent d'anciens plugins : sans section dans `config.yml`, ils tournent avec les réglages de la fin du fichier du jar.
-
-Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`.
-
-Remplacés par des réglages natifs plutôt que par un module : la tonte des moutons stackés (WildStacker `stack-split.SHEEP_SHEAR: true`, ex-SHNoShearStacked) et le comportement des villageois (Purpur `allow-trading`, `can-breed`, `cure`, ex-SHVillagerNerf).
-
 Utilisé sur : **Opale**.
 
-## Dépendances
+## Modules
 
-Optionnelles : `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus), `SuperiorSkyblock2` (modules `signedit`, `islandbypass`, `redstone`, `recount` et `islandrank`, coupés sans lui), `WildTools` (module `sellwandconfirm`), `WorldGuard` (module `playerinteract`), `AdvancedChests` (modules `collecteurs`, `ramassage` et `chestshop`, coupés sans lui), `ChestShop` (module `chestshop`), `AxKoth` (module `kothrecord`, son API est lue par réflexion), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon`), `PlaceholderAPI` (placeholders).
+| Module | Effet |
+|---|---|
+| `items` | Items au sol insensibles à la lave, au feu et aux explosions, sauf ceux exclus |
+| `anvils` | Enclumes qui ne s'usent pas dans certains mondes |
+| `crops` | S'accroupir fait pousser les cultures listées |
+| `sculk` | Second coup demandé avant de casser un catalyseur de sculk sans Toucher de soie |
+| `amethyst` | Nombre d'éclats lâchés par une grappe d'améthyste, cassée par un joueur, un piston ou un liquide |
+| `farmland` | Terres labourées toujours humides dans les mondes choisis : elles ne sèchent pas et ne redeviennent pas de la terre en séchant ou sous un bloc posé dessus ; le piétinement (saut, chute) est empêché pour les joueurs, les mobs ou personne selon `trample` (`PLAYERS` par défaut). Une terre sèche se mouille dès qu'un bloc voisin change ou qu'une voisine essaie de sécher ; une terre déjà humide qui essaie de sécher ne change pas et rien n'est envoyé aux joueurs |
+| `bonemeal` | La poudre d'os n'a aucun effet sur les fleurs à deux blocs de haut (tournesol, lilas, rosier, pivoine), qu'un joueur ou un distributeur l'utilise : en vanilla elle fait tomber une copie de la fleur. La poudre d'os n'est pas consommée ; la liste des blocs est réglable |
+| `slimes` | Les slimes et cubes de magma nés d'un spawner ne se divisent pas en mourant (`spawn-reasons`, `types` réglables). Avec WildStacker, chaque slime d'une pile meurt une fois et lâche le butin de `WildStacker/loottables/slime.json`, avec la même chance pour toutes les tailles (un spawner remplit la même pile tant qu'elle vit, sa taille n'est tirée qu'une fois) ; les slimes d'œuf, naturels ou de commande se divisent comme en vanilla |
+| `signedit` | Modifier une pancarte déjà écrite : VIP, sur son île |
+| `doors` | Portes, trappes et portillons qui reprennent leur état ; doubles portes et trappes voisines ouvertes ensemble |
+| `islandbypass` | Mode bypass des îles activé à la connexion pour ceux qui ont `superior.admin.bypass` ; le couper tient jusqu'au prochain redémarrage |
+| `redstone` | Relance la redstone que SuperiorSkyblock2 a bloquée sur une île sans membre connecté (`disable-redstone-offline`) : sans lui, répéteurs, comparateurs, torches et horloges restent figés au retour du joueur |
+| `sellwandconfirm` | Confirmation avant de vendre le contenu d'un coffre avec la sell wand de WildTools : un premier clic affiche le prix, un second clic sur le même coffre lance la vente |
+| `lavawarn` | Prévient les joueurs proches quand de la lave se transforme en obsidienne (message et son, dans un rayon) |
+| `ambientsounds` | Sons d'ambiance joués à intervalles réguliers ou aléatoires à une position d'un monde, aux seuls joueurs à portée. Une boucle ou une musique (`loop`) est propre à chaque joueur : elle commence quand il arrive à portée et reprend une fois finie. Chaque son suit un curseur des options de son du joueur (`category`), et un joueur peut tout couper (option du menu `/settings`) : son choix est gardé sur lui |
+| `refill` | Recharge automatique de la main : quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il tient (main ou seconde main), le même objet pris dans son inventaire prend sa place. Le stack de remplacement est pris hors de la barre d'action (les autres cases de la barre ne sont jamais vidées) et doit être identique (`isSimilar` : nom, description, enchantements...) ; `stack-choice` choisit le plus gros, le plus petit ou le premier. Seul le jeu qui consomme l'objet déclenche la recharge (clic droit dont l'usage n'est pas refusé, clic sur une entité, aliment mangé) : un objet lâché, rangé ou qu'un plugin retire en refusant le clic ne recharge rien, pas plus que les outils, armes et armures. Mondes (`worlds`) et objets exclus (`excluded`) réglables. Chaque joueur la coupe ou la remet dans le menu `/settings` ; son choix est gardé sur lui, `default-on` vaut pour ceux qui n'ont rien choisi. Sa première recharge lui envoie une phrase qui explique la recharge et où la couper (`refill.tip`), chaque recharge joue un son (`sound`, réglable). Avec SHInventoryPages 2.5.0 ou plus (`pages: true`), quand la page portée n'a plus l'objet, une pile est prise dans les autres pages du joueur (pages réservées sautées) et la barre d'action dit laquelle (`refill.from-page`). Les écouteurs notent seulement la case ; une seule tâche par tick, sur le thread principal, contrôle les cases notées et ne fait rien quand il n'y en a pas |
+| `playerinteract` | Shift + clic droit sur un joueur : lance les commandes réglées, dans les mondes autorisés et hors des régions WorldGuard interdites |
+| `entityplace` | Une entité posée par un joueur (coussin, et toute entité que WorldGuard ne connaît pas) est refusée là où le drapeau `build` de WorldGuard l'interdit, comme un bloc ; sur une île, elle suit aussi le droit « construire » de SuperiorSkyblock2 (visiteurs refusés). `ignored-entities` liste les entités jamais refusées |
+| `kittycannon` | `/kittycannon` lance un chat qui explose |
+| `recount` | Recalcule une fois chaque île (comptes de blocs et niveau remis d'accord avec ce qui est posé), pendant qu'un de ses membres s'y trouve, une île à la fois et jamais quand le serveur rame ; îles faites dans `recount.yml` |
+| `islandrank` | Annonce au joueur, dans le chat, les mouvements utiles de son île au classement, celui du scoreboard (`%superior_island_top_level_position%`, tri par niveau de SuperiorSkyblock2). Chaque joueur connecté est vérifié toutes les 5 minutes (`interval-seconds`, compté depuis sa connexion) et sa place comparée à la dernière qui lui a été annoncée ; la première vérification note la place sans message. Un message part au plus une fois par heure par joueur (`cooldown-minutes`) quand l'île a gagné au moins 25 % de sa place annoncée et au moins 5 places (`climb`), entre dans un palier (`tiers` : top 1 000, 500, 100, 50, 20, 10, 3, 1er), gagne une place dans le top 20 (`every-place-top`), ou, seul cas de baisse, a été dépassée alors qu'elle était dans le top 10 (`overtaken-top`) : le message nomme l'île juste devant et les niveaux qui manquent pour repasser devant. Une île qui recule beaucoup ailleurs repart de sa nouvelle place sans message. Une ligne par annonce, cliquable vers `/is top` (`click-command`, survol `islandrank.hover`), son « info » de la charte pour une montée (`sound`), rien pour une baisse. Chaque membre de l'île est suivi pour lui-même ; place et heure de l'annonce sont gardées sur le joueur (redémarrages compris), un joueur qui change d'île repart de zéro. Une tâche par seconde sur le thread principal vérifie les joueurs dont l'heure est venue |
+| `kothrecord` | Record personnel de KoTH : à la fin d'un KoTH AxKoth en mode score gagné par un joueur connecté, chaque participant connecté qui a marqué lit une ligne sous les annonces d'AxKoth (« Nouveau record ! 17 points en KoTH, contre 12 avant. », « Votre record en KoTH est 17 points. » ou « Votre premier record en KoTH est 17 points. »). Un seul record par joueur, tous KoTH confondus, gardé dans ses données ; un joueur parti avant la fin n'est pas compté, un KoTH arrêté sans vainqueur ne donne rien, aucun son. Les scores sont lus dans `AxKothCapturedEvent`, avant la remise à zéro d'AxKoth, et la ligne part `delay-ticks` plus tard (après les récompenses). L'API d'AxKoth est lue par réflexion : le module se coupe si une version d'AxKoth ne l'a plus |
+| `collecteurs` | Ligne de particules discrète sur les bordures du chunk où un coffre collecteur AdvancedChests est en marche (ramassage du chunk activé), à la hauteur du joueur, même s'il est très loin du coffre ; envoyée au seul joueur concerné, sur la partie des bordures proche de lui, sans commande ni permission. L'état est lu en direct dans l'API d'AdvancedChests (par réflexion), les joueurs sont examinés un tick sur `interval-ticks` pour répartir le travail |
+| `ramassage` | Quand un coffre collecteur AdvancedChests prend un objet que le joueur vient de lâcher ou de faire tomber en cassant un bloc, ce joueur voit une petite particule (flamme) et entend un tintement aigu à l'endroit où l'objet serait tombé (devant lui quand il l'a lâché avec la touche de jet) : l'objet n'a jamais existé au sol et n'est pas dans son inventaire, il comprend qu'il est dans le collecteur. Un signal par joueur et par seconde au plus ; rien pour ce qui n'est pas son fait (cactus, mobs, entonnoirs, casse automatique d'un générateur) ni pour un objet qu'un autre plugin range ailleurs (générateur amélioré en récupération automatique ou relié à un coffre). AdvancedChests retire l'objet et annule son apparition : le module écoute `ItemSpawnEvent` (MONITOR) annulé dont l'objet est retiré, et retient l'action du joueur sur son thread le temps de sa propre suite d'événements (`PlayerDropItemEvent`, ou `BlockBreakEvent` puis `BlockDropItemEvent`), jusqu'à l'apparition de ses objets |
+| `chestshop` | Shops ChestShop sur les coffres AdvancedChests : ChestShop lit d'habitude l'inventaire du bloc, qu'AdvancedChests remplit de ficelles, et le shop paraîtrait toujours vide ou plein. Le module lui donne à la place le contenu des pages du coffre (stock, place, achat partiel, achat d'un stack accroupi) et fait prendre au « ? » de la pancarte le premier objet des pages |
 
-## Commandes
-
-| Commande | Permission | Effet |
-|---|---|---|
-| `/shtweaks reload` | `shtweaks.admin.reload` (op) | Recharge les fichiers et relance les modules ; un fichier illisible ne change rien |
-| `/shtweaks modules` | `shtweaks.admin.modules` (op) | Liste les modules et leur état |
-| `/shtweaks ambientsounds list` | `shtweaks.admin.ambientsounds` (op) | Module `ambientsounds` : les sons, les plus proches d'abord, et combien de joueurs les entendent |
-| `/shtweaks ambientsounds <on\|off\|toggle> <joueur>` | `shtweaks.admin.ambientsounds` (op) | Module `ambientsounds` : rend ou coupe les sons d'ambiance à un joueur connecté |
-| `/shtweaks refill <on\|off\|toggle> <joueur>` | `shtweaks.admin.refill` (op) | Module `refill` : active ou coupe la recharge automatique d'un joueur connecté (menu `/settings`) |
-| `/shtweaks refill stats` | `shtweaks.admin.refill` (op) | Module `refill` : recharges faites et coût mesuré (µs par clic suivi, par case contrôlée, par recherche dans les pages) depuis le démarrage du module |
-| `/shtweaks islandrank stats` | `shtweaks.admin.islandrank` (op) | Module `islandrank` : annonces faites (montées, paliers, îles dépassées), celles qui attendaient la fin du délai, et coût mesuré par vérification depuis le démarrage du module |
-| `/kittycannon` | `shtweaks.kittycannon.use` (op) | Module `kittycannon` : lance un chat qui explose |
-
-`shtweaks.admin` donne toutes les sous-commandes de `/shtweaks`.
+Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`.
 
 ## Placeholders
 
@@ -77,9 +57,44 @@ Optionnelles : `SHInventoryPages` (module `refill` : pile prise dans les autres 
 | `%shtweaks_ambientsounds_status%` | `enabled` si le joueur entend les sons d'ambiance, `disabled` s'il les a coupés |
 | `%shtweaks_refill_status%` | `enabled` si la recharge automatique est active pour le joueur, `disabled` s'il l'a coupée |
 
+## Dépendances
+
+- Optionnelles : `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus), `SuperiorSkyblock2` (modules `signedit`, `islandbypass`, `redstone`, `recount` et `islandrank`, coupés sans lui), `WildTools` (module `sellwandconfirm`), `WorldGuard` (modules `playerinteract` et `entityplace`), `AdvancedChests` (modules `collecteurs`, `ramassage` et `chestshop`, coupés sans lui), `ChestShop` (module `chestshop`), `AxKoth` (module `kothrecord`, son API est lue par réflexion), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon`), `PlaceholderAPI` (placeholders).
+
+## Commandes
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shtweaks reload` | — | Recharge les fichiers et relance les modules ; un fichier illisible ne change rien. | `shtweaks.admin.reload` |
+| `/shtweaks modules` | — | Liste les modules et leur état. | `shtweaks.admin.modules` |
+| `/shtweaks ambientsounds list` | — | Module `ambientsounds` : les sons, les plus proches d'abord, et combien de joueurs les entendent. | `shtweaks.admin.ambientsounds` |
+| `/shtweaks ambientsounds <on\|off\|toggle> <joueur>` | — | Module `ambientsounds` : rend ou coupe les sons d'ambiance à un joueur connecté. | `shtweaks.admin.ambientsounds` |
+| `/shtweaks refill <on\|off\|toggle> <joueur>` | — | Module `refill` : active ou coupe la recharge automatique d'un joueur connecté (menu `/settings`). | `shtweaks.admin.refill` |
+| `/shtweaks refill stats` | — | Module `refill` : recharges faites et coût mesuré (µs par clic suivi, par case contrôlée, par recherche dans les pages) depuis le démarrage du module. | `shtweaks.admin.refill` |
+| `/shtweaks islandrank stats` | — | Module `islandrank` : annonces faites (montées, paliers, îles dépassées), celles qui attendaient la fin du délai, et coût mesuré par vérification depuis le démarrage du module. | `shtweaks.admin.islandrank` |
+| `/kittycannon` | — | Module `kittycannon` : lance un chat qui explose. | `shtweaks.kittycannon.use` |
+
+`shtweaks.admin` donne toutes les sous-commandes de `/shtweaks`.
+
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank). | `op` |
+| `shtweaks.admin.reload` | Recharger `config.yml` et `messages.yml` et relancer les modules (`/shtweaks reload`). | `op` |
+| `shtweaks.admin.modules` | Lister les modules et leur état (`/shtweaks modules`). | `op` |
+| `shtweaks.admin.ambientsounds` | Lister les sons d'ambiance, les couper ou les rendre à un joueur (`/shtweaks ambientsounds`). | `op` |
+| `shtweaks.admin.refill` | Activer ou couper la recharge automatique de la main d'un joueur (`/shtweaks refill`). | `op` |
+| `shtweaks.admin.islandrank` | Voir combien d'annonces de classement sont parties et ce qu'elles coûtent (/shtweaks islandrank stats). | `op` |
+| `shtweaks.signedit.use` | Modifier une pancarte déjà écrite sur son île. | `op` |
+| `shtweaks.signedit.bypass` | Modifier toutes les pancartes, partout. | `op` |
+| `shtweaks.doors.bypass` | Les portes, trappes et portillons ouverts ne reprennent pas leur état. | `op` |
+| `shtweaks.playerinteract.use` | Shift + clic droit sur un autre joueur pour lancer les commandes du module `playerinteract`. | `op` |
+| `shtweaks.kittycannon.use` | Permet d'utiliser la commande `/kittycannon`. | `op` |
+
 ## Configuration
 
-Cliquez sur un fichier pour l'ouvrir :
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
 
 <pre>
 plugins/SHTweaks/
