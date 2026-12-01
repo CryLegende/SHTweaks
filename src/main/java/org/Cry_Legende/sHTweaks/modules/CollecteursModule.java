@@ -68,7 +68,7 @@ public final class CollecteursModule extends Module {
             link = CollectorLink.connect(advancedChests, plugin.getLogger());
         } catch (ReflectiveOperationException | LinkageError e) {
             plugin.getLogger().severe("Module collecteurs coupé : API d'AdvancedChests différente de celle attendue ("
-                    + advancedChests.getDescription().getVersion() + ") : " + e);
+                    + advancedChests.getPluginMeta().getVersion() + ") : " + e);
             return;
         }
         tick = 0;
@@ -176,7 +176,7 @@ public final class CollecteursModule extends Module {
         float size = (float) clamp(config.getDouble("particle.size", 0.8), 0.1, 4.0);
         String name = config.getString("particle.type", "DUST");
         try {
-            particle = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
+            particle = Sounds.particle(name);
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning(path("particle.type") + " : particule « " + name + " » inconnue, DUST utilisé.");
             particle = Particle.DUST;

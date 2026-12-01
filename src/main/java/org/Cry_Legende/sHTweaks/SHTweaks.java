@@ -158,7 +158,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             config = bundledConfig();
         }
         try {
-            messages = Messages.load(this, messagesFile);
+            messages = Messages.of(FichierConfig.charger(this, "messages.yml"));
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().severe("messages.yml illisible, textes du jar utilisés : " + firstLine(e));
             messages = Messages.bundled(this);
@@ -234,16 +234,41 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
     }
 
-    /** config.yml du serveur, lu sans rien avaler : une erreur de syntaxe est relancée. */
+    /**
+     * config.yml du serveur, lu sans rien avaler : une erreur de syntaxe est relancée. Les options nouvelles du jar y
+     * sont ajoutées, sauf dans les sections de contenu et sauf la section d'un module que le fichier n'a pas : un
+     * module sans section reste coupé (ou tourne avec les réglages du jar s'il était un plugin à part).
+     */
     private YamlConfiguration readConfig() throws IOException, InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(new File(getDataFolder(), "config.yml"));
-        yaml.setDefaults(bundledConfig());
-        return yaml;
+        return FichierConfig.charger(this, "config.yml", contentSections());
+    }
+
+    private String[] contentSections() {
+        List<String> sections = new ArrayList<>(List.of(
+                "modules.ambientsounds.sounds", "modules.void.worlds", "modules.redstonelimit.per-block-types"));
+        File file = new File(getDataFolder(), "config.yml");
+        ConfigurationSection bundled = bundledConfig().getConfigurationSection("modules");
+        if (file.exists() && bundled != null) {
+            YamlConfiguration server = new YamlConfiguration();
+            try {
+                server.load(file);
+            } catch (IOException | InvalidConfigurationException e) {
+                // L'erreur remonte avec la vraie lecture
+                return sections.toArray(String[]::new);
+            }
+            for (String id : bundled.getKeys(false)) {
+                if (!server.contains("modules." + id, true) && !ON_BY_DEFAULT.contains(id)) {
+                    sections.add("modules." + id);
+                }
+            }
+        }
+        return sections.toArray(String[]::new);
     }
 
     private static String firstLine(Exception e) {
         String text = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        // Le nom du fichier est déjà donné à part
+        text = text.replaceFirst("^(config|messages)\\.yml : ", "");
         int end = text.indexOf('\n');
         return (end < 0 ? text : text.substring(0, end)).replace("&", "").trim();
     }
@@ -308,7 +333,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         }
         Messages newMessages;
         try {
-            newMessages = Messages.load(this, messagesFile);
+            newMessages = Messages.of(FichierConfig.charger(this, "messages.yml"));
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().warning("messages.yml illisible, configuration inchangée : " + firstLine(e));
             messages.send(sender, "command.reload-error", "file", "messages.yml", "error", firstLine(e));

@@ -131,7 +131,7 @@ public final class RamassageModule extends Module {
             link = CollectorLink.connect(advancedChests, plugin.getLogger());
         } catch (ReflectiveOperationException | LinkageError e) {
             throw new IllegalStateException("API d'AdvancedChests différente de celle attendue ("
-                    + advancedChests.getDescription().getVersion() + ") : " + e, e);
+                    + advancedChests.getPluginMeta().getVersion() + ") : " + e, e);
         }
     }
 
@@ -279,7 +279,7 @@ public final class RamassageModule extends Module {
     /** Particule sans données ; FLAME si le nom est inconnu ou si le type demande des données. */
     private void readParticle(String name) {
         try {
-            particle = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
+            particle = Sounds.particle(name);
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning(path("particle.type") + " : particule « " + name + " » inconnue, FLAME utilisée.");
             particle = Particle.FLAME;

@@ -1,10 +1,8 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
+import org.Cry_Legende.sHTweaks.NomsJeu;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
-
-import java.util.Locale;
 
 /** Lecture des sons de config.yml. */
 final class Sounds {
@@ -20,15 +18,19 @@ final class Sounds {
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup), null si inconnu. */
     static Sound sound(String raw) {
         if (silent(raw)) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
+        return NomsJeu.son(raw, null, null);
+    }
+
+    /**
+     * Particule lue en config : identifiant (minecraft:smoke, smoke) ou ancien nom (SMOKE).
+     *
+     * @throws IllegalArgumentException si le jeu ne la connaît pas
+     */
+    static Particle particle(String raw) {
+        Particle particle = NomsJeu.particule(raw, null, null);
+        if (particle == null) {
+            throw new IllegalArgumentException(raw);
         }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+        return particle;
     }
 }

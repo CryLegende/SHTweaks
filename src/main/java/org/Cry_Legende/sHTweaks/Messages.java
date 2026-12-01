@@ -35,6 +35,11 @@ public final class Messages {
         return new Messages(yaml);
     }
 
+    /** messages.yml déjà lu, avec les textes du jar en valeurs par défaut. */
+    static Messages of(YamlConfiguration yaml) {
+        return new Messages(yaml);
+    }
+
     /** Les textes livrés dans le jar, seuls. */
     static Messages bundled(Plugin plugin) {
         YamlConfiguration yaml = bundledYaml(plugin);

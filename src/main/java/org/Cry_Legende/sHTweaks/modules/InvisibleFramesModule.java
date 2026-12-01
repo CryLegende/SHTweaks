@@ -39,7 +39,7 @@ public final class InvisibleFramesModule extends Module {
         particle = null;
         if (!Sounds.silent(particleName)) {
             try {
-                particle = Particle.valueOf(particleName.trim().toUpperCase(Locale.ROOT));
+                particle = Sounds.particle(particleName);
             } catch (IllegalArgumentException e) {
                 particle = null;
             }

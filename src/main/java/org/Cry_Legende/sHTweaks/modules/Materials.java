@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks.modules;
 
+import org.Cry_Legende.sHTweaks.NomsJeu;
 import org.bukkit.Material;
 
 import java.util.EnumSet;
@@ -17,7 +18,7 @@ final class Materials {
     static Set<Material> parse(List<String> names, Logger logger, String path) {
         Set<Material> materials = EnumSet.noneOf(Material.class);
         for (String name : names) {
-            Material material = Material.matchMaterial(name.trim().toUpperCase(Locale.ROOT));
+            Material material = NomsJeu.materiau(name, null, null);
             if (material == null) {
                 logger.warning(path + " : matériau inconnu « " + name + " », ignoré.");
             } else {

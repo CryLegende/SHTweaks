@@ -52,7 +52,7 @@ public final class KittycannonModule extends Module implements CommandExecutor {
         String name = config.getString(section + ".name", defaultName);
         Sound sound = Sounds.sound(name);
         if (sound == null && !Sounds.silent(name)) {
-            plugin.getLogger().warning(path(section + ".name") + " : son inconnu « " + name + " », " + fallback.name() + " utilisé.");
+            plugin.getLogger().warning(path(section + ".name") + " : son inconnu « " + name + " », " + defaultName + " utilisé.");
             return fallback;
         }
         return sound;

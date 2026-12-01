@@ -99,7 +99,7 @@ public final class RedstoneLimitModule extends Module {
         ConfigurationSection types = config.getConfigurationSection("per-block-types");
         if (types != null) {
             for (String name : types.getKeys(false)) {
-                Material material = Material.matchMaterial(name.trim().toUpperCase(Locale.ROOT));
+                Material material = org.Cry_Legende.sHTweaks.NomsJeu.materiau(name, null, null);
                 if (material == null || !material.isBlock()) {
                     plugin.getLogger().warning(path("per-block-types") + " : bloc inconnu « " + name + " », ignoré.");
                 } else {
@@ -118,7 +118,7 @@ public final class RedstoneLimitModule extends Module {
         particle = null;
         if (!Sounds.silent(particleName)) {
             try {
-                particle = Particle.valueOf(particleName.trim().toUpperCase(Locale.ROOT));
+                particle = Sounds.particle(particleName);
             } catch (IllegalArgumentException e) {
                 particle = null;
             }
