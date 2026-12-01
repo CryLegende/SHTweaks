@@ -77,6 +77,19 @@ refill:
   # /shtweaks refill stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Recharge automatique, &e{stats}&7.'
 
+condense:
+  # /condense allpages. {items} : objets compactés, {blocks} : blocs obtenus, {pages} : pages où quelque chose a été
+  # compacté, inventaire porté compris
+  done: '&7&l« &a&lSH &8&l» &7Vous avez compacté &a{items} &7objet(s) en &a{blocks} &7bloc(s) dans &a{pages} &7page(s).'
+  nothing: '&7&l« &e&lSH &8&l» &7Aucun objet à compacter dans vos pages d''inventaire.'
+  cooldown: '&7&l« &6&lSH &8&l» &7Patientez un instant avant de &6compacter &7à nouveau.'
+  # Pages pas encore chargées (connexion, changement de serveur).
+  loading: '&7&l« &e&lSH &8&l» &7Vos pages d''inventaire sont en cours de &echargement&7, réessayez dans un instant.'
+  # Pages fermées ici (monde interdit, parcours, arène).
+  unavailable: '&7&l« &c&lSH &8&l» &7Vos pages d''inventaire ne sont pas &caccessibles &7ici.'
+  # Erreur pendant le compactage (détail dans la console).
+  error: '&7&l« &c&lSH &8&l» &7Le compactage a été &cinterrompu&7, prévenez le staff.'
+
 islandrank:
   # Île qui monte au classement. {place} : sa place (place ou place-first), {gain} : places gagnées depuis la
   # dernière annonce. Sert aussi quand l'île prend la 1er place.

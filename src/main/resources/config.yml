@@ -51,6 +51,8 @@
 #              peut les couper (/shtweaks ambientsounds)
 #    refill    Recharge de la main : le stack fini est remplacé par le même
 #              objet de l'inventaire ; un joueur la coupe dans /settings
+#    condense  /condense allpages : /condense (Essentials) compacte aussi
+#              chacune des autres pages d'inventaire (SHInventoryPages)
 #    playerinteract  Shift + clic droit sur un joueur : lance les commandes réglées
 #    entityplace  Une entité posée par un joueur (coussin...) est refusée là où il ne peut pas construire
 #    kittycannon  /kittycannon : un chat qui explose
@@ -105,6 +107,8 @@
 #    shtweaks.kittycannon.use     /kittycannon
 #    shtweaks.invisibleframes.use  Rendre un cadre invisible (tous les joueurs
 #                       par défaut)
+#    shtweaks.condense.allpages  /condense allpages, avec la permission de
+#                       /condense (tous les joueurs par défaut)
 #
 #  Placeholders :
 #    %shtweaks_ambientsounds_status%  enabled si le joueur entend les sons
@@ -539,6 +543,25 @@ modules:
       volume: 0.7
       # De 0.5 (grave) à 2.0 (aigu).
       pitch: 1.0
+
+  condense:
+    enabled: true
+    # /condense allpages compacte l'inventaire porté et chacune des autres pages d'inventaire du joueur, avec les
+    # règles de /condense : un objet devient un bloc quand une recette de 4 ou 9 exemplaires le donne et que le bloc se
+    # redéfait en ces objets (lingots, pépites, diamants, émeraudes, lapis, redstone, charbon, blé, slime...). Un objet
+    # renommé ou modifié par un plugin n'est jamais compacté. Chaque page est compactée chez elle : ses blocs et le
+    # reste restent dans la même page. Dans l'inventaire porté, la main secondaire compte, l'armure jamais. Une copie
+    # de toutes les pages est gardée dans l'historique de SHInventoryPages juste avant (/ship history <joueur>).
+    # Un seul message résume le tout (condense.done). Tout le reste de la commande reste à son plugin.
+    #
+    # Commande complétée ; ses alias suivent.
+    command: condense
+    # Mot qui lance le compactage de toutes les pages.
+    argument: allpages
+    # Permission demandée en plus de shtweaks.condense.allpages, celle de la commande ; vide : aucune.
+    permission: essentials.condense
+    # Délai minimal entre deux compactages de toutes les pages d'un même joueur (ticks, 20 = 1 s).
+    cooldown-ticks: 40
 
   playerinteract:
     enabled: true

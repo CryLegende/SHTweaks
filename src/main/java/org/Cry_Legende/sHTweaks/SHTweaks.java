@@ -7,6 +7,7 @@ import org.Cry_Legende.sHTweaks.modules.AnvilsModule;
 import org.Cry_Legende.sHTweaks.modules.BonemealModule;
 import org.Cry_Legende.sHTweaks.modules.ChestShopModule;
 import org.Cry_Legende.sHTweaks.modules.CollecteursModule;
+import org.Cry_Legende.sHTweaks.modules.CondenseModule;
 import org.Cry_Legende.sHTweaks.modules.CropsModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
@@ -104,6 +105,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("lavawarn", LavaWarnModule::new),
             new Entry("ambientsounds", AmbientSoundsModule::new),
             new Entry("refill", RefillModule::new),
+            new Entry("condense", CondenseModule::new, "SHInventoryPages"),
             new Entry("playerinteract", PlayerInteractModule::new, "WorldGuard"),
             new Entry("entityplace", EntityPlaceModule::new, "WorldGuard"),
             new Entry("kittycannon", KittycannonModule::new),
