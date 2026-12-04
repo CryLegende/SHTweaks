@@ -19,6 +19,7 @@ import org.Cry_Legende.sHTweaks.modules.ItemsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
 import org.Cry_Legende.sHTweaks.modules.KothRecordModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
+import org.Cry_Legende.sHTweaks.modules.PetsModule;
 import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
 import org.Cry_Legende.sHTweaks.modules.RamassageModule;
 import org.Cry_Legende.sHTweaks.modules.RecountModule;
@@ -112,7 +113,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("void", VoidModule::new),
             new Entry("anvilcost", AnvilCostModule::new),
             new Entry("invisibleframes", InvisibleFramesModule::new),
-            new Entry("spamkick", SpamKickModule::new));
+            new Entry("spamkick", SpamKickModule::new),
+            new Entry("pets", PetsModule::new));
 
     /**
      * Modules qui étaient des plugins à part : sans section dans le config.yml du serveur, ils tournent avec les
@@ -120,7 +122,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
      */
     private static final Set<String> ON_BY_DEFAULT = Set.of(
             "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace",
-            "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick");
+            "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick", "pets");
 
     /**
      * Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une ; chacune a sa permission

@@ -65,10 +65,13 @@
 #    spamkick  Plus d'expulsion pour spam (disconnect.spam) : commandes tapées
 #              trop vite, complétions ou recettes en rafale ; au-delà de 20
 #              commandes par seconde, les suivantes sont ignorées un instant
+#    pets      Un joueur ne blesse pas son propre animal apprivoisé, ni de la
+#              main ni avec ses projectiles
 #
 #  Sans section dans ce fichier, sellwandconfirm, lavawarn, ambientsounds,
 #  playerinteract, entityplace, kittycannon, redstonelimit, void, anvilcost,
-#  invisibleframes et spamkick tournent quand même, avec leurs réglages par défaut.
+#  invisibleframes, spamkick et pets tournent quand même, avec leurs réglages par
+#  défaut.
 #
 #  Commandes :
 #    /shtweaks reload   Recharge config.yml et messages.yml, relance les modules.
@@ -661,3 +664,14 @@ modules:
     commands-per-second: 20
     # Commandes permises d'un coup.
     command-burst: 40
+
+  pets:
+    enabled: true
+    # Un joueur ne blesse pas son propre animal apprivoisé (loup, chat, perroquet, cheval, lama...) : ni de la main,
+    # ni avec un projectile qu'il a tiré quand projectiles vaut true. La flèche qui touche l'animal disparaît, un
+    # trident revient comme d'habitude. Les coups des autres joueurs et des mobs ne changent pas.
+    #
+    # Mondes où le module agit ; vide : tous.
+    worlds: []
+    # Arrête aussi les projectiles du propriétaire (flèches, trident, boules de neige, potions jetées...).
+    projectiles: true
