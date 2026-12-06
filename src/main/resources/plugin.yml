@@ -1,7 +1,7 @@
 name: SHTweaks
 version: '${project.version}'
 main: org.Cry_Legende.sHTweaks.SHTweaks
-api-version: '1.20'
+api-version: '1.21'
 author: Cry_Legende
 description: Petits réglages de gameplay d'Opale, un module par réglage.
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
