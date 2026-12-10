@@ -20,10 +20,6 @@ signedit:
   vip-required: '&7&l« &c&lSH &8&l» &7Grade &cVIP &7requis pour modifier les pancartes.'
   not-your-island: '&7&l« &c&lSH &8&l» &7Vous devez être sur &cvotre île &7pour modifier les pancartes.'
 
-islandbypass:
-  # Mode bypass activé à la connexion.
-  enabled: '&7&l« &e&lSH &8&l» &7Mode bypass &aACTIVÉ &7automatiquement. &e/is admin bypass &7pour le couper.'
-
 chestshop:
   # Shop sur un coffre AdvancedChests pas encore chargé : son chargement vient d'être demandé.
   loading: '&7&l« &e&lSH &8&l» &7Le coffre de ce shop &echarge&7, réessayez dans un instant.'

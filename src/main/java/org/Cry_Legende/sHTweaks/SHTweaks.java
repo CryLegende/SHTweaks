@@ -13,7 +13,6 @@ import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
 import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
-import org.Cry_Legende.sHTweaks.modules.IslandBypassModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
 import org.Cry_Legende.sHTweaks.modules.ItemsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
@@ -93,7 +92,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("slimes", SlimesModule::new),
             new Entry("signedit", SignEditModule::new, "SuperiorSkyblock2"),
             new Entry("doors", DoorsModule::new),
-            new Entry("islandbypass", IslandBypassModule::new, "SuperiorSkyblock2"),
             new Entry("redstone", RedstoneModule::new, "SuperiorSkyblock2"),
             new Entry("redstonelimit", RedstoneLimitModule::new),
             new Entry("recount", RecountModule::new, "SuperiorSkyblock2"),

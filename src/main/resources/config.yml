@@ -20,9 +20,6 @@
 #    slimes    Les slimes nés d'un spawner ne se divisent plus en mourant
 #    signedit  Modifier une pancarte déjà écrite : VIP, sur son île
 #    doors    Portes, trappes et portillons qui reprennent leur état ; doubles portes
-#    islandbypass  Mode bypass des îles (/is admin bypass) activé à la connexion
-#                  pour ceux qui ont superior.admin.bypass ; le couper tient
-#                  jusqu'au prochain redémarrage
 #    redstonelimit  Freine la redstone trop rapide : allumages limités par bloc et
 #              par chunk, le bloc refusé fume puis repart à la période suivante
 #    redstone  Relance la redstone que SuperiorSkyblock2 a bloquée pendant que
@@ -223,9 +220,6 @@ modules:
     sound:
       # Volume du bruit de la porte, de la trappe ou du portillon qui reprend son état (0 = silence).
       volume: 1.0
-
-  islandbypass:
-    enabled: true
 
   redstonelimit:
     enabled: true
