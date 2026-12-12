@@ -14,7 +14,7 @@ softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChest
 commands:
   shtweaks:
     description: Administration de SHTweaks.
-    usage: /<command> <reload|modules|ambientsounds|refill|islandrank|redstonelimit|void>
+    usage: /<command> <reload|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon
@@ -22,7 +22,7 @@ commands:
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk).
     default: op
     children:
       shtweaks.admin.reload: true
@@ -32,6 +32,7 @@ permissions:
       shtweaks.admin.islandrank: true
       shtweaks.admin.redstonelimit: true
       shtweaks.admin.void: true
+      shtweaks.admin.spawnersafk: true
   shtweaks.admin.reload:
     description: Recharger config.yml et messages.yml et relancer les modules (/shtweaks reload).
     default: op
@@ -53,6 +54,12 @@ permissions:
   shtweaks.admin.void:
     description: Placer le point de retour du vide du monde où l'on se trouve (/shtweaks void set).
     default: op
+  shtweaks.admin.spawnersafk:
+    description: Voir les joueurs AFK qui ne font plus apparaître de monstres (/shtweaks spawnersafk status).
+    default: op
+  shtweaks.spawnersafk.bypass:
+    description: Un joueur AFK qui l'a compte quand même pour les apparitions de monstres (module spawnersafk).
+    default: false
   shtweaks.signedit.use:
     description: Modifier une pancarte déjà écrite sur son île.
     default: op

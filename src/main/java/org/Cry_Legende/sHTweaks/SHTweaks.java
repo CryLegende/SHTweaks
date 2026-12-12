@@ -28,6 +28,7 @@ import org.Cry_Legende.sHTweaks.modules.SculkModule;
 import org.Cry_Legende.sHTweaks.modules.SellWandConfirmModule;
 import org.Cry_Legende.sHTweaks.modules.SignEditModule;
 import org.Cry_Legende.sHTweaks.modules.SlimesModule;
+import org.Cry_Legende.sHTweaks.modules.SpawnersAfkModule;
 import org.Cry_Legende.sHTweaks.modules.SpamKickModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
@@ -110,7 +111,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("anvilcost", AnvilCostModule::new),
             new Entry("invisibleframes", InvisibleFramesModule::new),
             new Entry("spamkick", SpamKickModule::new),
-            new Entry("pets", PetsModule::new));
+            new Entry("pets", PetsModule::new),
+            new Entry("spawnersafk", SpawnersAfkModule::new, "Essentials"));
 
     /**
      * Modules qui étaient des plugins à part : sans section dans le config.yml du serveur, ils tournent avec les
@@ -118,7 +120,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
      */
     private static final Set<String> ON_BY_DEFAULT = Set.of(
             "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace",
-            "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick", "pets");
+            "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick", "pets", "spawnersafk");
 
     /**
      * Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une ; chacune a sa permission

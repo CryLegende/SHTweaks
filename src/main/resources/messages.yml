@@ -139,6 +139,11 @@ spamkick:
   # Barre d'action d'un joueur qui envoie trop de commandes d'un coup, au plus une fois par seconde. Vide : rien.
   too-fast: '&cTrop de commandes à la fois, attendez un instant'
 
+spawnersafk:
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks spawnersafk status'
+  # /shtweaks spawnersafk status. {count} : joueurs AFK qui ne comptent plus pour les apparitions, {players} : leurs pseudos (20 au plus)
+  status: '&7&l« &e&lSH &8&l» &e{count} &7joueur(s) AFK ne font plus apparaître de monstres : &e{players}&7.'
+
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'
