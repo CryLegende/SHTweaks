@@ -32,8 +32,6 @@
 #    islandrank  Annonce au joueur, dans le chat, les mouvements utiles de son île
 #              au classement (montée, palier, dépassée dans le top 10), au plus
 #              une fois par heure
-#    kothrecord  Record personnel de KoTH (AxKoth, mode score) : une ligne pour
-#              chaque participant à la fin d'un KoTH
 #    collecteurs  Ligne de particules sur les bordures du chunk où un coffre
 #              collecteur AdvancedChests est en marche, à la hauteur du joueur
 #    ramassage  Particule et son de ramassage quand un coffre collecteur
@@ -220,6 +218,25 @@ modules:
     sound:
       # Volume du bruit de la porte, de la trappe ou du portillon qui reprend son état (0 = silence).
       volume: 1.0
+    # Clic gauche sur une porte, une trappe ou un portillon : un bruit de « toc » entendu autour (rien ne s'ouvre).
+    # Pas en créatif ni en spectateur, au plus un toc par joueur toutes les cooldown-ms millisecondes.
+    knock:
+      enabled: true
+      blocks:
+        doors: true
+        trapdoors: true
+        gates: true
+      # true : seulement la main vide ; true pour require-sneak : seulement accroupi.
+      require-empty-hand: false
+      require-sneak: false
+      cooldown-ms: 250
+      # Sons (nom du jeu, ancien ou clé minecraft:...) pour le bois et pour le fer ; vide ou none = aucun son.
+      sound-wood: ITEM_SHIELD_BLOCK
+      sound-iron: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
+      volume: 1.0
+      pitch: 1.0
+      # Catégorie du son dans les réglages du joueur (BLOCKS, AMBIENT, PLAYERS...).
+      sound-category: BLOCKS
 
   redstonelimit:
     enabled: true
@@ -336,19 +353,6 @@ modules:
       volume: 0.5
       pitch: 1.2
     # Écrire chaque annonce dans la console.
-    log: false
-
-  kothrecord:
-    enabled: true
-    # À la fin d'un KoTH AxKoth en mode score gagné par un joueur connecté, chaque participant connecté qui a marqué
-    # des points lit une ligne sous les annonces d'AxKoth : record battu (avec l'ancien), record pas battu, ou premier
-    # record. Un seul record par joueur, tous KoTH confondus, gardé dans ses données. Un joueur parti avant la fin
-    # n'est pas compté ; un KoTH arrêté sans vainqueur (aucun point, 1er déconnecté) ne donne rien. Aucun son.
-    # Textes : kothrecord.* de messages.yml.
-    #
-    # Ticks entre la fin du KoTH et la ligne : AxKoth annonce le vainqueur puis donne ses récompenses au tick suivant.
-    delay-ticks: 2
-    # Écrire chaque record dans la console.
     log: false
 
   collecteurs:

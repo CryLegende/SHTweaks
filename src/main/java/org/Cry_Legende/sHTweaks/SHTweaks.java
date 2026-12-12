@@ -16,7 +16,6 @@ import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
 import org.Cry_Legende.sHTweaks.modules.ItemsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
-import org.Cry_Legende.sHTweaks.modules.KothRecordModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
 import org.Cry_Legende.sHTweaks.modules.PetsModule;
 import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
@@ -96,7 +95,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("redstonelimit", RedstoneLimitModule::new),
             new Entry("recount", RecountModule::new, "SuperiorSkyblock2"),
             new Entry("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
-            new Entry("kothrecord", KothRecordModule::new, "AxKoth"),
             new Entry("collecteurs", CollecteursModule::new, "AdvancedChests"),
             new Entry("ramassage", RamassageModule::new, "AdvancedChests"),
             new Entry("chestshop", ChestShopModule::new, "ChestShop", "AdvancedChests"),

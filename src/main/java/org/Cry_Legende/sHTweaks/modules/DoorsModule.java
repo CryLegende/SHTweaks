@@ -31,8 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Portes, trappes et portillons reprennent leur état d'origine après un délai dans les mondes configurés.
  * Les deux battants d'une double porte, ou deux trappes identiques côte à côte, s'ouvrent ensemble.
- * L'état du partenaire est relevé avant tous les plugins : si DoorsReloaded le bouge aussi, il lui donne
+ * L'état du partenaire est relevé avant tous les plugins : si un autre plugin le bouge aussi, il lui donne
  * le même état et le partenaire reprend quand même son état d'origine avec le bloc cliqué.
+ * Un clic gauche sur une porte, une trappe ou un portillon fait un bruit de « toc » (bois ou fer), entendu autour.
  * Les portes et trappes en fer ne s'ouvrent pas à la main : elles sont ignorées. Un tonneau, ouvrable pour le jeu, n'est
  * pas concerné.
  * Les clics de joueurs différents arrivent sur plusieurs fils de région à la fois : le clic relevé est gardé par fil,
@@ -77,6 +78,16 @@ public final class DoorsModule extends Module {
     private volatile boolean pairsOnlyInWorlds;
     /** Volume du bruit d'une porte qui reprend son état (0 = silence). */
     private static volatile float soundVolume = 1.0f;
+    /** Réglages du « toc » : un objet remplacé d'un bloc au rechargement. */
+    private volatile Knock knock = Knock.OFF;
+    /** Dernier toc de chaque joueur (anti-spam), écrit depuis plusieurs fils de région. */
+    private final Map<java.util.UUID, Long> lastKnock = new ConcurrentHashMap<>();
+
+    /** Toc : blocs concernés, conditions et sons (null = pas de son pour ce matériau). */
+    private record Knock(boolean enabled, boolean doors, boolean trapdoors, boolean gates, boolean emptyHand, boolean sneak,
+                         long cooldownMs, Sound wood, Sound iron, float volume, float pitch, SoundCategory category) {
+        static final Knock OFF = new Knock(false, false, false, false, false, false, 0, null, null, 0f, 1f, SoundCategory.BLOCKS);
+    }
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -91,6 +102,39 @@ public final class DoorsModule extends Module {
         pairTrapdoors = config.getBoolean("pairs.trapdoors", true);
         pairsOnlyInWorlds = config.getBoolean("pairs.only-in-worlds", false);
         soundVolume = (float) Math.max(0.0, config.getDouble("sound.volume", 1.0));
+        knock = loadKnock(config.getConfigurationSection("knock"));
+    }
+
+    /** Réglages du toc (section knock) ; une section absente coupe le toc. */
+    private Knock loadKnock(ConfigurationSection c) {
+        if (c == null || !c.getBoolean("enabled", true)) {
+            return Knock.OFF;
+        }
+        Sound wood = soundOf(c, "sound-wood", "ITEM_SHIELD_BLOCK");
+        Sound iron = soundOf(c, "sound-iron", "ENTITY_ZOMBIE_ATTACK_IRON_DOOR");
+        SoundCategory category = SoundCategory.BLOCKS;
+        String rawCategory = c.getString("sound-category", "BLOCKS");
+        try {
+            category = SoundCategory.valueOf(rawCategory.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            plugin.getLogger().warning(path("knock.sound-category") + " inconnu (" + rawCategory + "), BLOCKS utilisé.");
+        }
+        return new Knock(true, c.getBoolean("blocks.doors", true), c.getBoolean("blocks.trapdoors", true),
+                c.getBoolean("blocks.gates", true), c.getBoolean("require-empty-hand", false),
+                c.getBoolean("require-sneak", false), Math.max(0, c.getLong("cooldown-ms", 250)), wood, iron,
+                (float) Math.max(0.0, c.getDouble("volume", 1.0)), (float) Math.max(0.0, c.getDouble("pitch", 1.0)), category);
+    }
+
+    private Sound soundOf(ConfigurationSection c, String key, String fallback) {
+        String raw = c.getString(key, fallback);
+        if (Sounds.silent(raw)) {
+            return null;
+        }
+        Sound sound = Sounds.sound(raw);
+        if (sound == null) {
+            plugin.getLogger().warning(path("knock." + key) + " : son inconnu (" + raw + "), aucun son.");
+        }
+        return sound;
     }
 
     /** Remet tout de suite les blocs en attente : une porte ouverte juste avant l'arrêt resterait ouverte. */
@@ -102,6 +146,49 @@ public final class DoorsModule extends Module {
         }
         pending.clear();
         snapshot.remove();
+        lastKnock.clear();
+    }
+
+    /** Clic gauche sur une porte, une trappe ou un portillon : un « toc » entendu autour, sans rien ouvrir. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onKnock(PlayerInteractEvent event) {
+        Knock k = knock;
+        if (!k.enabled() || event.getAction() != Action.LEFT_CLICK_BLOCK || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND
+                || event.getClickedBlock() == null) {
+            return;
+        }
+        Block block = event.getClickedBlock();
+        Material type = block.getType();
+        boolean door = Tag.DOORS.isTagged(type);
+        boolean trapdoor = !door && Tag.TRAPDOORS.isTagged(type);
+        boolean gate = !door && !trapdoor && Tag.FENCE_GATES.isTagged(type);
+        if (!(door && k.doors() || trapdoor && k.trapdoors() || gate && k.gates())) {
+            return;
+        }
+        Player player = event.getPlayer();
+        org.bukkit.GameMode mode = player.getGameMode();
+        if (mode == org.bukkit.GameMode.CREATIVE || mode == org.bukkit.GameMode.SPECTATOR
+                || k.sneak() && !player.isSneaking()
+                || k.emptyHand() && !player.getInventory().getItemInMainHand().isEmpty()) {
+            return;
+        }
+        boolean iron = type == Material.IRON_DOOR || type == Material.IRON_TRAPDOOR;
+        Sound sound = iron ? k.iron() : k.wood();
+        if (sound == null || k.volume() <= 0f) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long last = lastKnock.get(player.getUniqueId());
+        if (last != null && now - last < k.cooldownMs()) {
+            return;
+        }
+        lastKnock.put(player.getUniqueId(), now);
+        block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), sound, k.category(), k.volume(), k.pitch());
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        lastKnock.remove(event.getPlayer().getUniqueId());
     }
 
     /** Avant tous les plugins : état du bloc cliqué et de son partenaire, que DoorsReloaded n'a pas encore bougé. */

@@ -9,8 +9,7 @@ description: Petits réglages de gameplay d'Opale, un module par réglage.
 # PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
 # SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus) ; le module
 # condense compacte toutes ses pages (/condense allpages).
-# AxKoth : module kothrecord, record personnel de KoTH.
-softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI, SHInventoryPages, AxKoth]
+softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI, SHInventoryPages]
 
 commands:
   shtweaks:

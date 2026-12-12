@@ -106,16 +106,6 @@ islandrank:
   # /shtweaks islandrank stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Annonces de classement, &e{stats}&7.'
 
-kothrecord:
-  # Ligne sous les annonces de fin d'un KoTH, pour chaque participant connecté qui a marqué. Accent &c comme les
-  # annonces d'AxKoth. {points} : points de ce KoTH (points-one ou points-many), {previous} : ancien record,
-  # {record} : record gardé (points-one ou points-many)
-  beaten: '&6&lNouveau record ! &c{points} &7en KoTH, contre &c{previous} &7avant.'
-  kept: '&7Votre record en KoTH est &c{record}&7.'
-  first: '&7Votre premier record en KoTH est &c{points}&7.'
-  points-one: '{n} point'
-  points-many: '{n} points'
-
 redstonelimit:
   # Joueurs proches d'un chunk dont la redstone vient d'être freinée, au plus une fois par délai (config.yml, notify).
   # {max} : allumages permis par bloc et par période, {seconds} : durée d'une période. Vide : rien.
