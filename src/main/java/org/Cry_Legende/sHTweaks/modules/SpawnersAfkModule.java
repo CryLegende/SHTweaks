@@ -29,8 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * moins de la portée réelle de ce spawner. La portée n'est plus une valeur à tenir d'accord avec les améliorations
  * d'île : elle suit celle du spawner, 16, 20, 24 ou 32 blocs, sans scan ni calcul à chaque apparition.
  * <p>
- * Remplace NoSpawnerForAfk (cube de {@code check-range} blocs autour du spawner, une recherche de joueurs à chaque
- * apparition, et sans effet sur les apparitions que WildStacker fond dans une pile voisine).
+ * Aucune recherche de joueurs à chaque apparition et aucun rayon à régler ; le spawner s'arrête aussi quand
+ * WildStacker fond l'apparition dans une pile voisine.
  * <p>
  * Les changements d'état AFK arrivent de plusieurs fils (régions) : la liste des joueurs coupés est concurrente et
  * l'indicateur du joueur est un simple booléen que le serveur relit à chaque tick de spawner.
