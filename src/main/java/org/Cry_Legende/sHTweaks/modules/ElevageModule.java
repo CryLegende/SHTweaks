@@ -84,7 +84,6 @@ public final class ElevageModule extends Module {
 
     /** Un cycle en cours : les clichés arrivent de plusieurs fils. */
     private static final class Cycle {
-        final List<Snap> snaps = Collections.synchronizedList(new ArrayList<>());
         final Map<String, List<Snap>> byWorld = new ConcurrentHashMap<>();
         final Set<UUID> seen = ConcurrentHashMap.newKeySet();
         final AtomicInteger pending = new AtomicInteger(1);
