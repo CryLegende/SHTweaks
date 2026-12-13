@@ -368,6 +368,9 @@ public final class ElevageModule extends Module {
 
     /** Hors de tout fil de jeu : les groupes, puis ce qu'il faut poser ou tuer. */
     private void analyse(Cycle cycle, Settings s) {
+        if (!plugin.isEnabled()) {
+            return;
+        }
         long start = System.nanoTime();
         int total = 0;
         int groupsHit = 0;
