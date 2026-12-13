@@ -16,14 +16,12 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.SignChangeEvent;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
  * Pancartes dans les mondes configurés : une pancarte vierge s'écrit librement ; une pancarte déjà écrite
  * ne se modifie qu'avec shtweaks.signedit.use, sur une île dont on est membre.
  * Ailleurs, seule shtweaks.signedit.bypass permet d'éditer ; elle lève aussi toutes les règles.
- * Choisir au clic l'objet d'un shop ChestShop « ? » n'est pas une édition : tout joueur le peut sur son île.
  */
 public final class SignEditModule extends Module {
 
@@ -37,13 +35,10 @@ public final class SignEditModule extends Module {
         worlds = new HashSet<>(config.getStringList("worlds"));
     }
 
-    /**
-     * LOWEST : le refus passe avant ChestShop (SignCreate NORMAL), qui prélève le prix de création d'un shop
-     * dès son PreShopCreationEvent ; refuser après lui faisait payer une boutique jamais écrite.
-     */
+    /** LOWEST : le refus passe avant tout autre plugin, avant qu'un d'eux ne fasse payer ce qu'une pancarte écrite crée. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSignChange(SignChangeEvent event) {
-        String refusal = refusal(event.getPlayer(), event.getBlock(), isShopItemFill(event));
+        String refusal = refusal(event.getPlayer(), event.getBlock());
         if (refusal != null) {
             event.setCancelled(true);
             notify(event.getPlayer(), refusal);
@@ -57,7 +52,7 @@ public final class SignEditModule extends Module {
         if (event.getCause() == PlayerOpenSignEvent.Cause.PLUGIN) {
             return;
         }
-        String refusal = refusal(event.getPlayer(), event.getSign().getBlock(), false);
+        String refusal = refusal(event.getPlayer(), event.getSign().getBlock());
         if (refusal != null) {
             event.setCancelled(true);
             notify(event.getPlayer(), refusal);
@@ -70,8 +65,8 @@ public final class SignEditModule extends Module {
         }
     }
 
-    /** null si l'édition est autorisée, sinon la raison du refus. shopItemFill : voir {@link #isShopItemFill}. */
-    private String refusal(Player player, Block block, boolean shopItemFill) {
+    /** null si l'édition est autorisée, sinon la raison du refus. */
+    private String refusal(Player player, Block block) {
         if (has(player, "bypass")) {
             return null;
         }
@@ -82,32 +77,10 @@ public final class SignEditModule extends Module {
         if (island != null && !island.isMember(SuperiorSkyblockAPI.getPlayer(player))) {
             return "not-your-island";
         }
-        if (shopItemFill || isBlank(block)) {
+        if (isBlank(block)) {
             return null;
         }
         return has(player, "use") ? null : "vip-required";
-    }
-
-    /**
-     * Objet d'un shop ChestShop choisi au clic : sur une pancarte dont la ligne 4 vaut « ? », le propriétaire clique
-     * un objet en main et ChestShop lance lui-même un SignChangeEvent qui ne change que la ligne 4. Ce n'est pas
-     * une saisie de texte : le joueur ne peut envoyer de texte qu'après l'ouverture de l'éditeur, que
-     * {@link #onOpenSign} refuse déjà ; ChestShop vérifie ensuite lui-même le propriétaire.
-     */
-    private static boolean isShopItemFill(SignChangeEvent event) {
-        if (event.getSide() != Side.FRONT || !(event.getBlock().getState(false) instanceof Sign sign)) {
-            return false;
-        }
-        List<Component> current = sign.getSide(Side.FRONT).lines();
-        if (!plain(current.get(3)).equals("?")) {
-            return false;
-        }
-        for (int i = 0; i < 3; i++) {
-            if (!plain(current.get(i)).equals(plain(event.line(i)))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static String plain(Component line) {

@@ -5,7 +5,6 @@ import org.Cry_Legende.sHTweaks.modules.AmethystModule;
 import org.Cry_Legende.sHTweaks.modules.AnvilCostModule;
 import org.Cry_Legende.sHTweaks.modules.AnvilsModule;
 import org.Cry_Legende.sHTweaks.modules.BonemealModule;
-import org.Cry_Legende.sHTweaks.modules.ChestShopModule;
 import org.Cry_Legende.sHTweaks.modules.CollecteursModule;
 import org.Cry_Legende.sHTweaks.modules.CondenseModule;
 import org.Cry_Legende.sHTweaks.modules.CropsModule;
@@ -28,7 +27,6 @@ import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
 import org.Cry_Legende.sHTweaks.modules.SculkModule;
-import org.Cry_Legende.sHTweaks.modules.SellWandConfirmModule;
 import org.Cry_Legende.sHTweaks.modules.SignEditModule;
 import org.Cry_Legende.sHTweaks.modules.SlimesModule;
 import org.Cry_Legende.sHTweaks.modules.SpawnersAfkModule;
@@ -101,8 +99,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
             new Entry("collecteurs", CollecteursModule::new, "AdvancedChests"),
             new Entry("ramassage", RamassageModule::new, "AdvancedChests"),
-            new Entry("chestshop", ChestShopModule::new, "ChestShop", "AdvancedChests"),
-            new Entry("sellwandconfirm", SellWandConfirmModule::new, "WildTools"),
             new Entry("lavawarn", LavaWarnModule::new),
             new Entry("ambientsounds", AmbientSoundsModule::new),
             new Entry("refill", RefillModule::new),
@@ -125,7 +121,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
      * réglages du config.yml du jar, comme le faisait le plugin.
      */
     private static final Set<String> ON_BY_DEFAULT = Set.of(
-            "sellwandconfirm", "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace",
+            "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace",
             "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick", "pets", "spawnersafk");
 
     /**
