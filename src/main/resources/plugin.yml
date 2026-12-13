@@ -6,10 +6,11 @@ author: Cry_Legende
 description: Petits réglages de gameplay d'Opale, un module par réglage.
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
 # ChestShop : les écouteurs du module chestshop passent après les siens, à priorité égale.
+# packetevents : texte flottant du module mobmoney, envoyé par paquets au seul joueur qui gagne (sans lui, pas de texte).
 # PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
 # SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus) ; le module
 # condense compacte toutes ses pages (/condense allpages).
-softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI, SHInventoryPages]
+softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChests, ChestShop, PlaceholderAPI, SHInventoryPages, packetevents]
 
 commands:
   shtweaks:
@@ -66,6 +67,9 @@ permissions:
   shtweaks.signedit.bypass:
     description: Modifier toutes les pancartes, partout.
     default: op
+  shtweaks.mobmoney.earn:
+    description: Gagner de l'argent en tuant des mobs (module mobmoney). Retirer la permission coupe le gain d'un joueur.
+    default: true
   shtweaks.doors.bypass:
     description: Les portes, trappes et portillons ouverts ne reprennent pas leur état.
     default: op

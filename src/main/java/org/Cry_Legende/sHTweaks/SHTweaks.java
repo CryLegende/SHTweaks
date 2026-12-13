@@ -10,6 +10,7 @@ import org.Cry_Legende.sHTweaks.modules.CollecteursModule;
 import org.Cry_Legende.sHTweaks.modules.CondenseModule;
 import org.Cry_Legende.sHTweaks.modules.CropsModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
+import org.Cry_Legende.sHTweaks.modules.MobMoneyModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
 import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
@@ -112,7 +113,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             new Entry("invisibleframes", InvisibleFramesModule::new),
             new Entry("spamkick", SpamKickModule::new),
             new Entry("pets", PetsModule::new),
-            new Entry("spawnersafk", SpawnersAfkModule::new, "Essentials"));
+            new Entry("spawnersafk", SpawnersAfkModule::new, "Essentials"),
+            new Entry("mobmoney", MobMoneyModule::new, "Essentials"));
 
     /**
      * Modules qui étaient des plugins à part : sans section dans le config.yml du serveur, ils tournent avec les
@@ -245,7 +247,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     private String[] contentSections() {
         List<String> sections = new ArrayList<>(List.of(
-                "modules.ambientsounds.sounds", "modules.void.worlds", "modules.redstonelimit.per-block-types"));
+                "modules.ambientsounds.sounds", "modules.void.worlds", "modules.redstonelimit.per-block-types",
+                "modules.mobmoney.mobs"));
         File file = new File(getDataFolder(), "config.yml");
         ConfigurationSection bundled = bundledConfig().getConfigurationSection("modules");
         if (file.exists() && bundled != null) {

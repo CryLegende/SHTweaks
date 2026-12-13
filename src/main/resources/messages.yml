@@ -144,6 +144,10 @@ spawnersafk:
   # /shtweaks spawnersafk status. {count} : joueurs AFK qui ne comptent plus pour les apparitions, {players} : leurs pseudos (20 au plus)
   status: '&7&l« &e&lSH &8&l» &e{count} &7joueur(s) AFK ne font plus apparaître de monstres : &e{players}&7.'
 
+mobmoney:
+  # Texte flottant au-dessus du joueur qui gagne de l'argent en tuant un mob (pas de commande : c'est un texte dans le monde). {amount} : le total affiché, deux décimales
+  text: '&a+{amount} SHCoins'
+
 kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'

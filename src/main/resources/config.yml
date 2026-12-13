@@ -64,6 +64,8 @@
 #              main ni avec ses projectiles
 #    spawnersafk  Un joueur AFK (Essentials) ne fait plus apparaître de monstres :
 #              ses spawners s'arrêtent, à la portée réelle de chaque spawner
+#    mobmoney  Un joueur qui tue un mob reçoit quelques SHCoins, avec un texte
+#              flottant que lui seul voit (PacketEvents)
 #
 #  Sans section dans ce fichier, sellwandconfirm, lavawarn, ambientsounds,
 #  playerinteract, entityplace, kittycannon, redstonelimit, void, anvilcost,
@@ -688,3 +690,66 @@ modules:
     worlds: []
     # Permission shtweaks.spawnersafk.bypass : un joueur AFK qui l'a compte quand même. À donner à qui doit garder ses
     # spawners en marche loin du clavier.
+
+  mobmoney:
+    enabled: true
+    # Un joueur qui tue un mob de la table reçoit un montant tiré entre min et max, avec la chance indiquée, directement
+    # sur son compte (économie d'Essentials) : rien ne tombe au sol. Il faut un joueur pour tueur. Le texte flottant
+    # (messages.yml, mobmoney.text), le son et la particule ne sont montrés qu'à ce joueur. SHMoney range le gain dans sa
+    # source « mobs » (sources.yml : regles-par-classe, classe org.Cry_Legende.sHTweaks.modules.MobMoney).
+    # Permission shtweaks.mobmoney.earn (vraie par défaut) : la retirer coupe le gain d'un joueur.
+    #
+    # Mondes où les mobs ne rapportent rien.
+    disabled-worlds: []
+    # Origines de mob qui ne rapportent rien (SpawnReason : SLIME_SPLIT, BREEDING, CUSTOM...). Naturels, de spawner et
+    # d'œuf rapportent ; SLIME_SPLIT : les petits slimes nés d'une division.
+    excluded-spawn-reasons:
+      - SLIME_SPLIT
+    # Les bébés rapportent-ils ?
+    babies: true
+    # Gagner en mode créatif ?
+    creative: true
+    # Bonus par niveau de Butin de l'arme tenue, en pourcent du montant tiré (10 : +10 % par niveau). 0 : aucun.
+    looting-percent: 10
+    sound:
+      enabled: true
+      # Nom du son (clé minecraft) joué au joueur qui gagne ; volume 1.0 = plein.
+      name: entity.item.pickup
+      volume: 0.5
+      pitch: 1.0
+    particle:
+      enabled: true
+      type: HAPPY_VILLAGER
+      count: 5
+      # Hauteur, au-dessus des pieds du joueur.
+      height: 3
+    floating-text:
+      # Sans PacketEvents, le gain arrive sans texte.
+      enabled: true
+      # Le texte apparaît devant le joueur, à cette distance (blocs) et à cette hauteur (blocs, depuis ses pieds).
+      distance: 4
+      height: 1.0
+      # Il monte pendant son affichage.
+      rise: true
+      seconds: 2
+      # Les gains qui arrivent pendant qu'un texte est affiché s'y ajoutent au lieu d'en faire un autre.
+      combine: true
+    # La table : un bloc par type de mob (nom du jeu, EntityType), montant tiré entre min et max, chance en pourcent.
+    # Un mob absent de la table ne rapporte rien. Exemple, à remplacer par les valeurs du serveur.
+    mobs:
+      COW:
+        min: 0.5
+        max: 1
+        chance: 50
+      ZOMBIE:
+        min: 0.5
+        max: 2
+        chance: 50
+      SKELETON:
+        min: 0.5
+        max: 2
+        chance: 50
+      IRON_GOLEM:
+        min: 3
+        max: 5
+        chance: 100
