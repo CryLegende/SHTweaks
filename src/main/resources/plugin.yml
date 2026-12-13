@@ -15,7 +15,7 @@ softdepend: [SuperiorSkyblock2, WildTools, WorldGuard, Essentials, AdvancedChest
 commands:
   shtweaks:
     description: Administration de SHTweaks.
-    usage: /<command> <reload|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk>
+    usage: /<command> <reload|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk|elevage>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon
@@ -23,7 +23,7 @@ commands:
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, elevage).
     default: op
     children:
       shtweaks.admin.reload: true
@@ -34,6 +34,7 @@ permissions:
       shtweaks.admin.redstonelimit: true
       shtweaks.admin.void: true
       shtweaks.admin.spawnersafk: true
+      shtweaks.admin.elevage: true
   shtweaks.admin.reload:
     description: Recharger config.yml et messages.yml et relancer les modules (/shtweaks reload).
     default: op
@@ -58,6 +59,12 @@ permissions:
   shtweaks.admin.spawnersafk:
     description: Voir les joueurs AFK qui ne font plus apparaître de monstres (/shtweaks spawnersafk status).
     default: op
+  shtweaks.admin.elevage:
+    description: Voir les mesures du module élevage (/shtweaks elevage stats).
+    default: op
+  shtweaks.eggs.bypass:
+    description: Un œuf lancé fait éclore une poule partout (module eggs). Personne par défaut.
+    default: false
   shtweaks.spawnersafk.bypass:
     description: Un joueur AFK qui l'a compte quand même pour les apparitions de monstres (module spawnersafk).
     default: false

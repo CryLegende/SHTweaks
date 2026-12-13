@@ -144,6 +144,17 @@ spawnersafk:
   # /shtweaks spawnersafk status. {count} : joueurs AFK qui ne comptent plus pour les apparitions, {players} : leurs pseudos (20 au plus)
   status: '&7&l« &e&lSH &8&l» &e{count} &7joueur(s) AFK ne font plus apparaître de monstres : &e{players}&7.'
 
+elevage:
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks elevage stats'
+  # Joueur qui essaie de faire se reproduire un animal d'un groupe trop grand (au plus une fois toutes les 0,5 s). Vide : rien.
+  breeding-disabled: '&7&l« &c&lSH &8&l» &7Reproduction bloquée, trop d''animaux au même endroit. Limite de &c20 animaux&7 sur &c5 blocs&7 (&c10 villageois&7 sur &c40 blocs&7). Éloignez-en quelques-uns.'
+  # /shtweaks elevage stats : le dernier cycle, puis le total. {wall} : durée du cycle, {region} : temps passé sur les fils de région (somme), {analysis} : regroupement hors des fils de jeu
+  stats: '&7&l« &e&lSH &8&l» &7Dernier cycle : &e{scanned} &7animaux dans &e{chunks} &7chunks, &e{wall} ms &7en tout (régions &e{region} ms&7, regroupement &e{analysis} ms&7). Moyenne sur &e{cycles} &7cycles : régions &e{avgregion} ms&7, regroupement &e{avganalysis} ms&7. Depuis le démarrage : &e{groups} &7groupes, &e{applied} &7animaux touchés (&e{goals} &7déplacements au hasard retirés), &e{killed} &7tués.'
+
+eggs:
+  # Joueur dont l'œuf ne fera pas éclore de poule (hors de son île, ou monde de la liste). Vide : rien.
+  blocked: '&7&l« &c&lSH &8&l» &cVous ne pouvez pas utiliser un oeuf de poule ici.'
+
 mobmoney:
   # Texte flottant au-dessus du joueur qui gagne de l'argent en tuant un mob (pas de commande : c'est un texte dans le monde). {amount} : le total affiché, deux décimales
   text: '&a+{amount} SHCoins'

@@ -66,6 +66,11 @@
 #              ses spawners s'arrêtent, à la portée réelle de chaque spawner
 #    mobmoney  Un joueur qui tue un mob reçoit quelques SHCoins, avec un texte
 #              flottant que lui seul voit (PacketEvents)
+#    elevage   Trop d'animaux ou de villageois au même endroit : plus de
+#              déplacements au hasard ni de collisions, reproduction bloquée,
+#              ou surplus tué, selon la taille du groupe
+#    eggs      Un œuf lancé ne fait pas éclore de poule hors de son île (ni sur
+#              l'île voisine), ni dans les mondes de la liste
 #
 #  Sans section dans ce fichier, sellwandconfirm, lavawarn, ambientsounds,
 #  playerinteract, entityplace, kittycannon, redstonelimit, void, anvilcost,
@@ -91,6 +96,8 @@
 #                       relancés, et coût mesuré depuis le démarrage du module.
 #    /shtweaks void set  Votre position devient le point de retour du vide du
 #                       monde où vous êtes (écrit dans ce fichier).
+#    /shtweaks elevage stats  Dernier cycle et moyenne : animaux vus, temps passé
+#                       sur les fils de région et hors des fils de jeu.
 #    /kittycannon       Module kittycannon : lance un chat qui explose.
 #
 #  Permissions :
@@ -102,6 +109,8 @@
 #    shtweaks.admin.islandrank /shtweaks islandrank
 #    shtweaks.admin.redstonelimit  /shtweaks redstonelimit
 #    shtweaks.admin.void       /shtweaks void
+#    shtweaks.admin.elevage    /shtweaks elevage
+#    shtweaks.eggs.bypass      Un œuf lancé fait éclore une poule partout
 #    shtweaks.signedit.use     Modifier une pancarte déjà écrite sur son île
 #    shtweaks.signedit.bypass  Modifier toutes les pancartes, partout
 #    shtweaks.doors.bypass     Ce que le joueur ouvre ne reprend pas son état
@@ -753,3 +762,106 @@ modules:
         min: 3
         max: 5
         chance: 100
+
+  elevage:
+    enabled: true
+    # Tous les cycle-ticks (600 = 30 s), les animaux proches sont regroupés : un animal fait partie d'un groupe dès qu'un
+    # membre est à moins de « distance » blocs de lui (la plus grande des trois différences de coordonnées), et le
+    # groupe peut courir sur des centaines de blocs. Chaque chunk est lu par le fil de région qui le possède.
+    # Ce que fait un profil quand un groupe atteint « count » animaux (les exclus comptent mais ne sont pas touchés) :
+    #   remove-random-movement  l'animal ne se déplace plus au hasard
+    #   disable-collisions      l'animal ne pousse plus les autres
+    #   disable-breeding        l'animal ne se reproduit plus (message elevage.breeding-disabled)
+    #   kill                    le surplus est tué, les plus jeunes d'abord, jusqu'à count - 1 restants
+    # Quand le groupe se défait, ce qui a été retiré est rendu. « pure : true » : un groupe par espèce.
+    # « types » : category:animal (tous les animaux) ou des types du jeu (VILLAGER...). distance : same-chunk = un
+    # groupe par chunk.
+    # Permissions : aucune (le module ne touche que des animaux). /shtweaks elevage stats : coût mesuré.
+    cycle-ticks: 600
+    # Profils appliqués par monde : default pour tous, ou le nom d'un monde pour le remplacer (liste vide : aucun).
+    # Les profils qui tuent passent avant les autres.
+    worlds:
+      default:
+        - soft-nerf
+        - soft-limit
+        - villageois
+        - trim
+        - trim-sparse
+    profiles:
+      # Plus de déplacements au hasard ni de collisions dans une ferme d'animaux
+      soft-nerf:
+        types:
+          - category:animal
+        count: 15
+        distance: 5
+        actions:
+          - remove-random-movement
+          - disable-collisions
+      # Reproduction bloquée à partir de 20 animaux de la même espèce
+      soft-limit:
+        types:
+          - category:animal
+        count: 20
+        distance: 5
+        pure: true
+        actions:
+          - disable-breeding
+      # Reproduction bloquée à partir de 10 villageois
+      villageois:
+        types:
+          - VILLAGER
+        count: 10
+        distance: 40
+        actions:
+          - disable-breeding
+      # Pas plus de 30 animaux de la même espèce serrés (le 31e et les suivants sont tués)
+      trim:
+        types:
+          - category:animal
+        count: 31
+        distance: 5
+        pure: true
+        actions:
+          - kill
+      # Pas plus de 109 animaux de la même espèce même éparpillés (à moins de 160 blocs les uns des autres)
+      trim-sparse:
+        types:
+          - category:animal
+        count: 110
+        distance: 160
+        pure: true
+        actions:
+          - kill
+    # Jamais touchés (ils comptent quand même dans la taille du groupe)
+    exclusions:
+      tamed: true
+      named: true
+      love-mode: true
+      leashed: true
+      mounted: true
+      # Plus jeunes que ça (ticks) : jamais touchés. 0 : aucun délai.
+      younger-than: 0
+      # Types du jeu jamais touchés (VILLAGER pour épargner les villageois...). Le module ne regarde que les animaux et
+      # les types des profils : bateaux, wagonnets et tridents n'ont rien à exclure.
+      types: []
+      # Mobs portant une de ces métadonnées (PNJ Citizens, vendeurs Shopkeepers...)
+      metadata:
+        - NPC
+        - shopkeeper
+    # Classes d'objectifs du serveur (net.minecraft.world.entity.ai.goal) retirées par remove-random-movement.
+    random-movement-goals:
+      - RandomStrollGoal
+      - RandomSwimmingGoal
+
+  eggs:
+    enabled: true
+    # Un œuf lancé ne fait pas éclore de poule : hors de l'île dont le lanceur est membre (il se tient sur l'île d'un
+    # autre ou hors de toute île, ou l'œuf tombe sur l'île voisine), et dans les mondes de la liste. Le lanceur reçoit
+    # le message eggs.blocked. Permission shtweaks.eggs.bypass : l'œuf éclôt partout.
+    # Sans SuperiorSkyblock2, seule la liste de mondes compte.
+    require-own-island: true
+    # Mondes où les œufs ne font jamais éclore de poule (majuscules sans importance).
+    worlds:
+      - spawn
+      - arene
+      - minijeux
