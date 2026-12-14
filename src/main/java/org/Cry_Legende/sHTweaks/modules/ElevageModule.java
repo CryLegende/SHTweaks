@@ -78,8 +78,8 @@ public final class ElevageModule extends Module {
             Set<EntityType> types, List<String> metadata, int youngerThan) {
     }
 
-    private record Settings(int cycleTicks, Map<String, List<Profile>> perWorld, List<Profile> all, Exclusions exclusions,
-            List<String> goalNames) {
+    private record Settings(int cycleTicks, int spreadTicks, Map<String, List<Profile>> perWorld, List<Profile> all,
+            Exclusions exclusions, List<String> goalNames) {
     }
 
     /** Un cycle en cours : les clichés arrivent de plusieurs fils. */
@@ -193,7 +193,10 @@ public final class ElevageModule extends Module {
                 ex == null || ex.getBoolean("love-mode", true), ex == null || ex.getBoolean("leashed", true),
                 ex == null || ex.getBoolean("mounted", true), ex == null ? Set.of() : entityTypes(ex.getStringList("types"), path("exclusions.types")),
                 ex == null ? List.of() : List.copyOf(ex.getStringList("metadata")), ex == null ? 0 : ex.getInt("younger-than"));
-        return new Settings(Math.max(20, config.getInt("cycle-ticks", 600)), perWorld, List.copyOf(all), exclusions,
+        int cycleTicks = Math.max(20, config.getInt("cycle-ticks", 600));
+        // Lecture des chunks étalée sur spread-ticks : jamais plus que la moitié d'un cycle
+        int spreadTicks = Math.max(1, Math.min(cycleTicks / 2, config.getInt("spread-ticks", 20)));
+        return new Settings(cycleTicks, spreadTicks, perWorld, List.copyOf(all), exclusions,
                 config.getStringList("random-movement-goals"));
     }
 
@@ -278,10 +281,12 @@ public final class ElevageModule extends Module {
             cycle.byWorld.put(world.getName(), bucket);
             for (Chunk chunk : loaded) {
                 cycle.pending.incrementAndGet();
+                // Étalé sur spread-ticks : sur un serveur à un seul fil, tous les chunks dans le même tick feraient un pic
+                long delay = 1 + (chunks % s.spreadTicks());
                 chunks++;
                 try {
-                    plugin.getServer().getRegionScheduler().execute(plugin, world, chunk.getX(), chunk.getZ(),
-                            () -> collect(cycle, chunk, bucket, s));
+                    plugin.getServer().getRegionScheduler().runDelayed(plugin, world, chunk.getX(), chunk.getZ(),
+                            t -> collect(cycle, chunk, bucket, s), delay);
                 } catch (RuntimeException e) {
                     cycle.pending.decrementAndGet();
                 }

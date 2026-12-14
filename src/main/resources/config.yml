@@ -761,6 +761,8 @@ modules:
     # groupe par chunk.
     # Permissions : aucune (le module ne touche que des animaux). /shtweaks elevage stats : coût mesuré.
     cycle-ticks: 600
+    # Lecture des chunks étalée sur ce nombre de ticks (un morceau par tick) : pas de pic au début de chaque cycle.
+    spread-ticks: 20
     # Profils appliqués par monde : default pour tous, ou le nom d'un monde pour le remplacer (liste vide : aucun).
     # Les profils qui tuent passent avant les autres.
     worlds:
