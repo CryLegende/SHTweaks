@@ -53,6 +53,26 @@ public final class EssentialsWorldGuard {
         if (!sessions.registerHandler(factory, null)) {
             plugin.getLogger().warning("essentials : WorldGuard a refusé le gestionnaire de zones, entrée et sortie des régions non détectées.");
             factory = null;
+            return;
+        }
+        // Rechargement à chaud : les sessions des joueurs déjà connectés ont été créées sans ce gestionnaire (WorldGuard ne
+        // le donne qu'aux sessions nouvelles) ; il leur est ajouté ici, sinon leurs entrées et sorties de zone passent
+        // inaperçues jusqu'à leur prochaine connexion.
+        int ajoutes = 0;
+        try {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                Session session = sessions.getIfPresent(com.sk89q.worldguard.bukkit.WorldGuardPlugin.inst().wrapPlayer(online));
+                if (session != null && session.getHandler(Crossing.class) == null) {
+                    session.register(factory.create(session));
+                    ajoutes++;
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("essentials : gestionnaire de zones non ajouté aux joueurs déjà connectés (" + e
+                    + ") : leurs zones reprennent à leur prochaine connexion.");
+        }
+        if (ajoutes > 0) {
+            plugin.getLogger().info("essentials : gestionnaire de zones ajouté aux sessions de " + ajoutes + " joueur(s) déjà connecté(s).");
         }
     }
 
