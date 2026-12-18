@@ -16,7 +16,7 @@
 
 Chaque réglage est un module, avec son fichier `modules/<module>.yml` : son en-tête dit ce qu'il fait, ses commandes et ses permissions, `enabled` l'active ou le coupe. `/shtweaks reload` relit tous les fichiers, `/shtweaks reload <module>` un seul ; un fichier illisible laisse son module tourner avec ses réglages d'avant et la commande nomme le fichier et la ligne fautive. Une option apportée par une nouvelle version s'ajoute seule au fichier du module, avec son commentaire.
 
-Utilisé sur : **Opale**.
+Utilisé sur : **Opale · Lobby**.
 
 ## Modules
 
@@ -28,8 +28,16 @@ Utilisé sur : **Opale**.
 | `lavawarn` | Prévient les joueurs proches quand de la lave se transforme en obsidienne (message et son, dans un rayon) |
 | `ambientsounds` | Sons d'ambiance joués à intervalles réguliers ou aléatoires à une position d'un monde, aux seuls joueurs à portée. Une boucle ou une musique (`loop`) est propre à chaque joueur : elle commence quand il arrive à portée et reprend une fois finie. Chaque son suit un curseur des options de son du joueur (`category`), et un joueur peut tout couper (option du menu `/settings`) : son choix est gardé sur lui |
 | `refill` | Recharge automatique de la main : quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il tient (main ou seconde main), le même objet pris dans son inventaire prend sa place. Le stack de remplacement est pris hors de la barre d'action (les autres cases de la barre ne sont jamais vidées) et doit être identique (`isSimilar` : nom, description, enchantements...) ; `stack-choice` choisit le plus gros, le plus petit ou le premier. Seul le jeu qui consomme l'objet déclenche la recharge (clic droit dont l'usage n'est pas refusé, clic sur une entité, aliment mangé) : un objet lâché, rangé ou qu'un plugin retire en refusant le clic ne recharge rien, pas plus que les outils, armes et armures. Mondes (`worlds`) et objets exclus (`excluded`) réglables. Chaque joueur la coupe ou la remet dans le menu `/settings` ; son choix est gardé sur lui, `default-on` vaut pour ceux qui n'ont rien choisi. Sa première recharge lui envoie une phrase qui explique la recharge et où la couper (`refill.tip`), chaque recharge joue un son (`sound`, réglable). Avec SHInventoryPages 2.5.0 ou plus (`pages: true`), quand la page portée n'a plus l'objet, une pile est prise dans les autres pages du joueur (pages réservées sautées) et la barre d'action dit laquelle (`refill.from-page`). Les écouteurs notent seulement la case ; une seule tâche par tick, sur le thread principal, contrôle les cases notées et ne fait rien quand il n'y en a pas |
-| `condense` | `/condense allpages` : la commande `/condense` (Essentials) compacte l'inventaire porté puis chacune des autres pages d'inventaire de SHInventoryPages, avec les règles de `/condense` sans argument : un objet devient un bloc quand une recette carrée ou sans forme de 4 ou 9 exemplaires de cet objet seul le donne et que le bloc se redéfait en ces objets (lingots, pépites, diamants, émeraudes, lapis, redstone, charbon, blé, slime...), un bloc obtenu qui se compacte à son tour l'est aussi (pépites, lingots, blocs). Un objet renommé ou modifié par un plugin n'est jamais compacté. Chaque page est compactée chez elle : ses blocs et le reste restent dans la même page, et un compactage dont les blocs ne tiennent pas est réduit. Dans l'inventaire porté, la main secondaire compte, l'armure jamais. SHInventoryPages garde une copie de toutes les pages dans son historique juste avant. Un seul message résume le tout. Le module se place devant l'exécuteur de la commande (`command`, ses alias suivent) et lui laisse tout le reste ; `argument`, `permission` (celle de la commande, demandée en plus de `shtweaks.condense.allpages`) et `cooldown-ticks` réglables. Les recettes du serveur sont lues en un seul passage au premier compactage |
-| `playerinteract` | Shift + clic droit sur un joueur : lance les commandes réglées, dans les mondes autorisés et hors des régions WorldGuard interdites |
+| `condense` | `/shtweaks raccourcis mode <joueur> [menu\|teleportation\|rien\|suivant]` | — | Module `raccourcis` : montre ou change le mode de la touche F d'un joueur connecté. | `shtweaks.admin.raccourcis` |
+| `/shtweaks jumppads <create\|delete\|set\|info\|list\|stats>` | — | Module `jumppads` : crée, supprime, règle et liste les plaques de saut. | `shtweaks.admin.jumppads` |
+| `/autotool` | `/shautotooltoggle`, `/autotooltoggle`, `/shatt` | Module `autotool` : active ou désactive l'AutoTool pour soi. | — |
+| `/shtweaks autotool stats` | — | Module `autotool` : clics et coups examinés et coût mesuré. | `shtweaks.admin.autotool` |
+| `/shtweaks customcrafting list` | — | Module `customcrafting` : recettes personnalisées, crafts bloqués, recettes vanilla retirées et problèmes. | `shtweaks.admin.customcrafting` |
+| `/shtweaks islandqueue list` | — | Module `islandqueue` : la file d'attente, l'intervalle et le temps avant le prochain créneau. | `shtweaks.admin.islandqueue` |
+| `/snow` | `/snow toggle` | Module `snow` : active ou coupe la neige pour soi. | `shtweaks.snow.toggle` |
+| `/shtweaks snow stats` | — | Module `snow` : vagues envoyées et coût mesuré. | `shtweaks.admin.snow` |
+| `/shtweaks appletree <saveitem\|list\|remove>` | — | Module `appletree` : enregistre l'objet tenu en main comme drop, liste ou retire les drops. | `shtweaks.admin.appletree` |
+| `/condense allpages` : la commande `/condense` (Essentials) compacte l'inventaire porté puis chacune des autres pages d'inventaire de SHInventoryPages, avec les règles de `/condense` sans argument : un objet devient un bloc quand une recette carrée ou sans forme de 4 ou 9 exemplaires de cet objet seul le donne et que le bloc se redéfait en ces objets (lingots, pépites, diamants, émeraudes, lapis, redstone, charbon, blé, slime...), un bloc obtenu qui se compacte à son tour l'est aussi (pépites, lingots, blocs). Un objet renommé ou modifié par un plugin n'est jamais compacté. Chaque page est compactée chez elle : ses blocs et le reste restent dans la même page, et un compactage dont les blocs ne tiennent pas est réduit. Dans l'inventaire porté, la main secondaire compte, l'armure jamais. SHInventoryPages garde une copie de toutes les pages dans son historique juste avant. Un seul message résume le tout. Le module se place devant l'exécuteur de la commande (`command`, ses alias suivent) et lui laisse tout le reste ; `argument`, `permission` (celle de la commande, demandée en plus de `shtweaks.condense.allpages`) et `cooldown-ticks` réglables. Les recettes du serveur sont lues en un seul passage au premier compactage |
 | `kittycannon` | `/kittycannon` lance un chat qui explose |
 | `void` | Un joueur qui tombe sous la hauteur `below` (-50) est ramené au point de retour du monde où il se trouve (`worlds`), sans dégâts de chute, avec le son « téléportation » de la charte ; un monde peut avoir sa propre hauteur, un joueur en spectateur n'est jamais ramené. `/shtweaks void set`, lancé en jeu, fait de sa position le point de retour du monde et l'écrit dans `modules/void.yml` sans toucher au reste du fichier |
 | `mobmoney` | Un joueur qui tue un mob reçoit quelques SHCoins, directement sur son compte (économie d'Essentials), avec un texte flottant que lui seul voit (messages.yml `mobmoney.text`), un son et une particule pour lui seul. La table `mobs` donne par type de mob un montant tiré entre `min` et `max` et une `chance` en pourcent ; un mob absent ne rapporte rien. Il faut un joueur pour tueur. Réglables : mondes coupés (`disabled-worlds`), origines coupées (`excluded-spawn-reasons`, `SLIME_SPLIT` par défaut), bébés, créatif, bonus de Butin par niveau (`looting-percent`), son, particule, texte flottant (distance, hauteur, durée, regroupement). Le texte est envoyé par paquets (PacketEvents) : le serveur ne tient aucune entité ; sans PacketEvents, le gain arrive sans texte. SHMoney le range dans sa source « mobs » (`regles-par-classe` de son `sources.yml`, classe `org.Cry_Legende.sHTweaks.modules.MobMoney`). La permission `shtweaks.mobmoney.earn` (vraie par défaut) peut être retirée à un joueur |
@@ -37,9 +45,16 @@ Utilisé sur : **Opale**.
 | `recount` | Recalcule une fois chaque île (comptes de blocs et niveau remis d'accord avec ce qui est posé), pendant qu'un de ses membres s'y trouve, une île à la fois et jamais quand le serveur rame ; îles faites dans `recount.yml` |
 | `islandrank` | Annonce au joueur, dans le chat, les mouvements utiles de son île au classement, celui du scoreboard (`%superior_island_top_level_position%`, tri par niveau de SuperiorSkyblock2). Chaque joueur connecté est vérifié toutes les 5 minutes (`interval-seconds`, compté depuis sa connexion) et sa place comparée à la dernière qui lui a été annoncée ; la première vérification note la place sans message. Un message part au plus une fois par heure par joueur (`cooldown-minutes`) quand l'île a gagné au moins 25 % de sa place annoncée et au moins 5 places (`climb`), entre dans un palier (`tiers` : top 1 000, 500, 100, 50, 20, 10, 3, 1er), gagne une place dans le top 20 (`every-place-top`), ou, seul cas de baisse, a été dépassée alors qu'elle était dans le top 10 (`overtaken-top`) : le message nomme l'île juste devant et les niveaux qui manquent pour repasser devant. Une île qui recule beaucoup ailleurs repart de sa nouvelle place sans message. Une ligne par annonce, cliquable vers `/is top` (`click-command`, survol `islandrank.hover`), son « info » de la charte pour une montée (`sound`), rien pour une baisse. Chaque membre de l'île est suivi pour lui-même ; place et heure de l'annonce sont gardées sur le joueur (redémarrages compris), un joueur qui change d'île repart de zéro. Une tâche par seconde sur le thread principal vérifie les joueurs dont l'heure est venue |
 | `cropsloots` | Récolte de l'île : une culture mûre récoltée par un joueur (sans Toucher de soie ; pastèque ou citrouille tenant à sa tige ; cactus, canne à sucre et kelp avec un délai par bloc, `special-cooldown`) a une chance de faire apparaître une orbe d'expérience (`chance-exp`, `exp`) et une chance de donner un loot (`chance-item`), tiré selon les poids `drops` de la culture parmi les objets rangés dans `cropsloots/loots.yml` (à poids égaux sans `drops`). Le loot tombe au sol avec le message `cropsloots.loot-found`. Les cultures sont lues une fois au démarrage du module : un bloc cassé qui n'est pas une culture coûte une recherche dans une table. Journal SHLogs (dossier `logs.folder`) : un résumé par joueur toutes les 10 minutes dans `recoltes`, une ligne par loot dans `loots`. Les objets se gèrent en jeu : `/shtweaks cropsloots add|remove|list|give` (ou `/shcropsloots ...`) |
+| `raccourcis` | Deux raccourcis du joueur. La touche F (échange des mains) lance les commandes de la première action dont la permission, le monde et la région WorldGuard conviennent, et annule l'échange ; trois modes au choix de chaque joueur (menu rapide, téléportation, rien = touche normale). Le shift + clic droit sur un autre joueur lance des commandes réglées, dans les mondes autorisés et hors des régions interdites |
+| `jumppads` | Plaques de saut : une plaque de pression ou un bloc de slime lance le joueur qui marche dessus (puissance, angle, direction, permission et particule par plaque), `/shtweaks jumppads create`, `delete`, `set`, `info`, `list` |
+| `autotool` | Change d'outil pour le plus adapté de la barre d'action quand le joueur clique sur un bloc ou frappe une entité ; `/autotool` le coupe pour soi |
+| `customcrafting` | Recettes vanilla retirées, crafts bloqués (le résultat affiche un objet explicatif), recettes SkyHand et livre de recettes |
+| `islandqueue` | File d'attente de création d'îles SuperiorSkyblock2 : une création par créneau, les autres joueurs attendent leur tour |
+| `snow` | Flocons de neige autour des joueurs des mondes choisis, à ciel ouvert seulement ; `/snow` la coupe pour soi |
+| `appletree` | Drops en plus (pomme, pomme dorée, fèves de cacao...) quand des feuilles naturelles disparaissent ou sont cassées. Code de Topicfly (SHAppleTree), repris avec son paquet `fr.topicfly.SHAppleTree` |
 | `essentials` | Les petites fonctions de base, une section chacune dans `modules/essentials.yml` (zones, blocs temporaires, écran de chargement, garde-fous, objets d'avant 1.20.5, objets au sol, enclumes, cultures, animaux, pancartes... voir plus bas) |
 
-Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`, `shtweaks.invisibleframes.use`, `shtweaks.condense.allpages`.
+Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.jumppads.use`, `shtweaks.jumppads.bypass.maxpower`, `shtweaks.snow.toggle`, `shtweaks.kittycannon.use`, `shtweaks.invisibleframes.use`, `shtweaks.condense.allpages`.
 
 ## Module essentials : les petites fonctions de base
 
@@ -75,10 +90,13 @@ Les fonctions ultra basiques, avec très peu d'options, qui ne méritent ni un p
 |---|---|
 | `%shtweaks_ambientsounds_status%` | `enabled` si le joueur entend les sons d'ambiance, `disabled` s'il les a coupés |
 | `%shtweaks_refill_status%` | `enabled` si la recharge automatique est active pour le joueur, `disabled` s'il l'a coupée |
+| `%shtweaks_raccourcis_mode%` | `menu`, `teleportation` ou `rien` : le mode de la touche F du joueur |
+| `%shtweaks_raccourcis_is_enabled%` | `false` quand la touche F est coupée pour le joueur (mode `rien`) |
+| `%shtweaks_autotool_status%` | Texte de `placeholders` du module `autotool` selon l'état du joueur (`enabled` ou `disabled`) |
 
 ## Dépendances
 
-- Optionnelles : `SHLogs` (journal du module `cropsloots`), `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus ; module `condense`, coupé sans lui), `SuperiorSkyblock2` (modules `redstone`, `recount` et `islandrank`, fonction `signedit` d'essentials, coupés sans lui), `WorldGuard` (module `playerinteract` ; module `essentials` : entrée et sortie des régions des zones, fonctions `tempblocks` et `entityplace`, sans lui seules les zones `__global__` marchent), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon` ; le module `condense` complète son `/condense` ; fonction `spawnersafk`), `PacketEvents` (texte flottant du module `mobmoney` ; fonction `loadingscreen`, coupée sans lui), `PlaceholderAPI` (placeholders).
+- Optionnelles : `SHLogs` (journal du module `cropsloots`), `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus ; module `condense`, coupé sans lui), `ViaVersion` (module `raccourcis` : le menu rapide n'est pas proposé aux clients d'avant 1.21.6), `SuperiorSkyblock2` (modules `redstone`, `recount`, `islandrank` et `islandqueue`, fonction `signedit` d'essentials, coupés sans lui), `WorldGuard` (module `raccourcis` : régions des actions et shift + clic droit ; module `essentials` : entrée et sortie des régions des zones, fonctions `tempblocks` et `entityplace`, sans lui seules les zones `__global__` marchent), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon` ; le module `condense` complète son `/condense` ; fonction `spawnersafk`), `PacketEvents` (texte flottant du module `mobmoney` ; fonction `loadingscreen`, coupée sans lui), `PlaceholderAPI` (placeholders).
 
 ## Commandes
 
@@ -114,7 +132,7 @@ Les fonctions ultra basiques, avec très peu d'options, qui ne méritent ni un p
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, spawnersafk, elevage, void, cropsloots, essentials). | `op` |
+| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, spawnersafk, elevage, void, cropsloots, essentials, raccourcis, jumppads, autotool, customcrafting, islandqueue, snow, appletree). | `op` |
 | `shtweaks.admin.reload` | Relire les fichiers et relancer les modules, tous ou un seul (`/shtweaks reload [module]`). | `op` |
 | `shtweaks.admin.modules` | Lister les modules et leur état (`/shtweaks modules`). | `op` |
 | `shtweaks.admin.ambientsounds` | Lister les sons d'ambiance, les couper ou les rendre à un joueur (`/shtweaks ambientsounds`). | `op` |
@@ -132,7 +150,17 @@ Les fonctions ultra basiques, avec très peu d'options, qui ne méritent ni un p
 | `shtweaks.signedit.use` | Modifier une pancarte déjà écrite sur son île. | `op` |
 | `shtweaks.signedit.bypass` | Modifier toutes les pancartes, partout. | `op` |
 | `shtweaks.doors.bypass` | Les portes, trappes et portillons ouverts ne reprennent pas leur état. | `op` |
-| `shtweaks.playerinteract.use` | Shift + clic droit sur un autre joueur pour lancer les commandes du module `playerinteract`. | `op` |
+| `shtweaks.admin.raccourcis` | Changer le mode de la touche F d'un joueur (`/shtweaks raccourcis mode`). | `op` |
+| `shtweaks.admin.jumppads` | Gérer les plaques de saut. | `op` |
+| `shtweaks.admin.autotool` | Voir les mesures de l'AutoTool. | `op` |
+| `shtweaks.admin.customcrafting` | Lister les recettes personnalisées. | `op` |
+| `shtweaks.admin.islandqueue` | Voir la file d'attente de création d'îles. | `op` |
+| `shtweaks.admin.snow` | Voir les mesures de la neige. | `op` |
+| `shtweaks.admin.appletree` | Gérer les drops des feuilles. | `op` |
+| `shtweaks.jumppads.use` | Être lancé par une plaque de saut. | tous |
+| `shtweaks.jumppads.bypass.maxpower` | Dépasser la puissance maximale d'une plaque. | `op` |
+| `shtweaks.snow.toggle` | Utiliser `/snow`. | tous |
+| `shtweaks.playerinteract.use` | Shift + clic droit sur un autre joueur pour lancer les commandes du module `raccourcis`. | `op` |
 | `shtweaks.kittycannon.use` | Permet d'utiliser la commande `/kittycannon`. | `op` |
 | `shtweaks.invisibleframes.use` | Rendre invisible un cadre qui tient un objet (accroupi + clic droit). | `true` |
 | `shtweaks.condense.allpages` | `/condense allpages`, avec la permission de `/condense` (module `condense`). | `true` |
@@ -147,21 +175,30 @@ plugins/SHTweaks/
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>     messages du chat, une section par module
 ├── modules/
 │   ├── <a href="src/main/resources/modules/ambientsounds.yml">ambientsounds.yml</a>
+│   ├── <a href="src/main/resources/modules/appletree.yml">appletree.yml</a>
+│   ├── <a href="src/main/resources/modules/autotool.yml">autotool.yml</a>
 │   ├── <a href="src/main/resources/modules/condense.yml">condense.yml</a>
 │   ├── <a href="src/main/resources/modules/cropsloots.yml">cropsloots.yml</a>
+│   ├── <a href="src/main/resources/modules/customcrafting.yml">customcrafting.yml</a>
 │   ├── <a href="src/main/resources/modules/doors.yml">doors.yml</a>
 │   ├── <a href="src/main/resources/modules/elevage.yml">elevage.yml</a>
 │   ├── <a href="src/main/resources/modules/essentials.yml">essentials.yml</a>   une section par fonction (zones, tempblocks, loadingscreen, gardefous, legacyitems, items, anvils...)
+│   ├── <a href="src/main/resources/modules/islandqueue.yml">islandqueue.yml</a>
 │   ├── <a href="src/main/resources/modules/islandrank.yml">islandrank.yml</a>
+│   ├── <a href="src/main/resources/modules/jumppads.yml">jumppads.yml</a>
 │   ├── <a href="src/main/resources/modules/kittycannon.yml">kittycannon.yml</a>
 │   ├── <a href="src/main/resources/modules/lavawarn.yml">lavawarn.yml</a>
 │   ├── <a href="src/main/resources/modules/mobmoney.yml">mobmoney.yml</a>
-│   ├── <a href="src/main/resources/modules/playerinteract.yml">playerinteract.yml</a>
+│   ├── <a href="src/main/resources/modules/raccourcis.yml">raccourcis.yml</a>
 │   ├── <a href="src/main/resources/modules/recount.yml">recount.yml</a>
 │   ├── <a href="src/main/resources/modules/redstone.yml">redstone.yml</a>
 │   ├── <a href="src/main/resources/modules/redstonelimit.yml">redstonelimit.yml</a>
 │   ├── <a href="src/main/resources/modules/refill.yml">refill.yml</a>
+│   ├── <a href="src/main/resources/modules/snow.yml">snow.yml</a>
 │   └── <a href="src/main/resources/modules/void.yml">void.yml</a>
+├── autotool/disabled_players.txt   joueurs qui ont coupé l'AutoTool (écrit par le plugin)
+├── jumppads/pads.yml               plaques de saut (écrit par les commandes)
+├── raccourcis/data.yml             joueurs qui ont coupé la touche F (écrit par le plugin)
 ├── recount.yml      îles déjà recalculées (module recount, écrit par le plugin)
 ├── tempblocks.yml   blocs temporaires en attente (fonction tempblocks, écrit par le plugin)
 ├── reparations.yml  catalogue des objets d'avant 1.20.5 à réparer (fonction legacyitems, lu seul)
@@ -183,6 +220,6 @@ Le jar est généré dans `target/`.
 
 <div align="center">
 
-<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Tous droits réservés</sub>
+<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Module <code>appletree</code> : code de <b>Topicfly</b> (SHAppleTree) · Tous droits réservés</sub>
 
 </div>

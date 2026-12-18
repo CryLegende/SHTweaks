@@ -1,0 +1,72 @@
+# ============================================================================
+#  SHTweaks · module appletree
+# ============================================================================
+#  Ajoute des drops quand des feuilles d'arbres naturelles disparaissent ou
+#  sont cassées par un joueur. Les feuilles posées par un joueur ne donnent
+#  rien, ni les feuilles cassées en créatif. Ces drops s'ajoutent à ceux du
+#  jeu (pousse, bâton, pomme).
+#  Code de Topicfly (SHAppleTree), repris dans SHTweaks.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  appletree relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes (console comprise sauf saveitem) :
+#    /shtweaks appletree saveitem <decay|break> <nom> [%]
+#      Enregistre l'item tenu en main comme drop (nom, description et quantité
+#      comprises) avec sa chance en pourcentage (1 par défaut).
+#    /shtweaks appletree list
+#      Liste les drops en place, par origine.
+#    /shtweaks appletree remove <decay|break> <nom>
+#      Retire un drop de ce fichier.
+#
+#  Permissions :
+#    shtweaks.admin.appletree
+#      Les commandes /shtweaks appletree (op)
+# ============================================================================
+
+enabled: false
+
+# Écrit dans la console chaque drop généré.
+debug: false
+
+# Dossier de SHLogs où saveitem et remove écrivent leur journal (fichier drops). Sans SHLogs : la console.
+logs-folder: SHAppleTree
+
+worlds:
+  # whitelist : seuls les mondes de la liste sont concernés. blacklist : tous les mondes sauf ceux de la liste.
+  mode: whitelist
+  # Noms des mondes, majuscules comprises.
+  list:
+    - SuperiorWorld
+
+drops:
+  # Disparition naturelle des feuilles (feuilles qui meurent loin d'un tronc).
+  decay:
+    enabled: true
+    # Chaque entrée a un nom libre, une chance en pourcentage par feuille et soit un matériau, soit un item
+    # complet enregistré avec /shtweaks appletree saveitem.
+    items:
+      apple:
+        material: apple
+        chance: 2.0
+      golden-apple:
+        material: golden_apple
+        chance: 0.2
+      cocoa-beans:
+        material: cocoa_beans
+        chance: 0.4
+
+  # Feuilles cassées par un joueur.
+  break:
+    enabled: true
+    items:
+      apple:
+        material: apple
+        chance: 1.0
+      golden-apple:
+        material: golden_apple
+        chance: 0.2
+      cocoa-beans:
+        material: cocoa_beans
+        chance: 0.3

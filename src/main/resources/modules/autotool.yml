@@ -1,0 +1,71 @@
+# ============================================================================
+#  SHTweaks · module autotool
+# ============================================================================
+#  Change automatiquement d'outil pour le plus adapté dans la hotbar quand le
+#  joueur clique sur un bloc ou frappe une entité. Chaque joueur peut le
+#  désactiver pour lui ; son choix est gardé dans autotool/disabled_players.txt
+#  (dossier de SHTweaks).
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  autotool relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive. La liste des joueurs
+#  qui l'ont désactivé n'est jamais relue.
+#
+#  Commandes :
+#    /autotool
+#      Active ou désactive l'AutoTool pour soi (aussi /shautotooltoggle,
+#      /autotooltoggle, /shatt).
+#    /shtweaks autotool stats
+#      Clics et coups examinés et coût mesuré depuis le démarrage du module.
+#
+#  Permissions :
+#    shtweaks.admin.autotool
+#      /shtweaks autotool stats (op)
+#    /autotool n'a pas de permission : tout joueur peut l'utiliser.
+#
+#  Placeholder :
+#    %shtweaks_autotool_status%
+#      Texte de 'placeholders' selon l'état du joueur.
+# ============================================================================
+
+enabled: false
+
+# Restrictions de monde.
+worlds:
+  # Mode de fonctionnement de la liste des mondes.
+  # 'blacklist': Le module est désactivé dans les mondes listés ci-dessous.
+  # 'whitelist': Le module n'est activé QUE dans les mondes listés ci-dessous.
+  mode: whitelist
+
+  # Liste des noms de mondes concernés par le mode ci-dessus.
+  # Les noms doivent correspondre exactement aux noms des dossiers de vos mondes.
+  # Exemple :
+  # list:
+  #   - 'world_creative'
+  #   - 'monde_minijeux'
+  list:
+  - world
+
+# Le changement d'outil automatique ne se déclenchera pas si vous cliquez
+# sur l'un de ces blocs. Utile pour éviter de casser des blocs fragiles
+# comme la farmland en changeant d'outil pour une pelle.
+# Utilisez les noms de matériaux de Spigot (ex: FARMLAND, WHEAT, CARROTS).
+block-blacklist:
+- FARMLAND
+- WHEAT
+- POTATOES
+- CARROTS
+
+options:
+  # Si 'true', l'auto-tool ne s'activera pas si le joueur a une hache en or
+  # (GOLDEN_AXE) dans sa main principale. Très utile pour la compatibilité
+  # avec la 'wand' de WorldEdit.
+  disable-if-holding-golden-axe: true
+  # Objet de la baguette WorldEdit (wand-item dans la config de WorldEdit) : l'AutoTool ne le choisit jamais,
+  # et l'option ci-dessus vaut pour cet objet.
+  wand-item: GOLDEN_AXE
+
+# Texte du placeholder %shtweaks_autotool_status%.
+placeholders:
+  status_enabled: enabled
+  status_disabled: disabled

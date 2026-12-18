@@ -2,17 +2,20 @@ name: SHTweaks
 version: '${project.version}'
 main: org.Cry_Legende.sHTweaks.SHTweaks
 api-version: '1.21'
-author: Cry_Legende
-description: Petits réglages de gameplay d'Opale, un module par réglage.
+authors:
+  - Cry_Legende
+  - Topicfly
+description: Petits réglages de gameplay d'Opale, un module par réglage (le module appletree est le code de Topicfly).
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
 # packetevents : texte flottant du module mobmoney, envoyé par paquets au seul joueur qui gagne (sans lui, pas de texte) ;
 # fonction loadingscreen du module essentials.
-# WorldGuard : entrée et sortie des régions du module essentials (zones, tempblocks, entityplace), région du module playerinteract.
+# WorldGuard : entrée et sortie des régions du module essentials (zones, tempblocks, entityplace), régions du module raccourcis (touche F et shift + clic droit).
 # PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
 # SHLogs : journal du module cropsloots (sans lui, rien n'est écrit).
 # SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus) ; le module
 # condense compacte toutes ses pages (/condense allpages).
-softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs]
+# ViaVersion : le module raccourcis garde la téléportation aux clients sans dialogues.
+softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion]
 
 commands:
   shtweaks:
@@ -24,10 +27,14 @@ commands:
     description: Lance un chat qui explose.
     usage: /kittycannon
     permission: shtweaks.kittycannon.use
+  autotool:
+    description: Active ou désactive l'AutoTool pour vous (module autotool).
+    usage: /autotool
+    aliases: [shautotooltoggle, autotooltoggle, shatt]
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, elevage, cropsloots, essentials).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, elevage, cropsloots, essentials, raccourcis, jumppads, autotool, customcrafting, islandqueue, snow, appletree).
     default: op
     children:
       shtweaks.admin.reload: true
@@ -41,6 +48,13 @@ permissions:
       shtweaks.admin.elevage: true
       shtweaks.admin.cropsloots: true
       shtweaks.admin.essentials: true
+      shtweaks.admin.raccourcis: true
+      shtweaks.admin.jumppads: true
+      shtweaks.admin.autotool: true
+      shtweaks.admin.customcrafting: true
+      shtweaks.admin.islandqueue: true
+      shtweaks.admin.snow: true
+      shtweaks.admin.appletree: true
   shtweaks.admin.reload:
     description: Relire les fichiers et relancer les modules, tous ou un seul (/shtweaks reload [module]).
     default: op
@@ -74,6 +88,36 @@ permissions:
   shtweaks.admin.essentials:
     description: Voir les zones du module essentials et ce qu'elles coûtent (/shtweaks essentials stats).
     default: op
+  shtweaks.admin.raccourcis:
+    description: Voir ou changer le mode de la touche F d'un joueur (/shtweaks raccourcis mode).
+    default: op
+  shtweaks.admin.jumppads:
+    description: Gérer les plaques de saut (/shtweaks jumppads create, delete, set, info, list, stats).
+    default: op
+  shtweaks.admin.autotool:
+    description: Voir les mesures de l'AutoTool (/shtweaks autotool stats).
+    default: op
+  shtweaks.admin.customcrafting:
+    description: Lister les recettes personnalisées (/shtweaks customcrafting list).
+    default: op
+  shtweaks.admin.islandqueue:
+    description: Voir la file d'attente de création d'îles (/shtweaks islandqueue list).
+    default: op
+  shtweaks.admin.snow:
+    description: Voir les mesures de la neige (/shtweaks snow stats).
+    default: op
+  shtweaks.admin.appletree:
+    description: Gérer les drops des feuilles (/shtweaks appletree saveitem, list, remove).
+    default: op
+  shtweaks.jumppads.use:
+    description: Être lancé par une plaque de saut (module jumppads).
+    default: true
+  shtweaks.jumppads.bypass.maxpower:
+    description: Dépasser la puissance maximale d'une plaque de saut à la création et à la modification (module jumppads).
+    default: op
+  shtweaks.snow.toggle:
+    description: Utiliser /snow pour activer ou couper la neige (module snow).
+    default: true
   shtweaks.eggs.bypass:
     description: Un œuf lancé fait éclore une poule partout (module eggs). Personne par défaut.
     default: false
@@ -93,7 +137,7 @@ permissions:
     description: Les portes, trappes et portillons ouverts ne reprennent pas leur état.
     default: op
   shtweaks.playerinteract.use:
-    description: Shift + clic droit sur un autre joueur pour lancer les commandes du module playerinteract.
+    description: Shift + clic droit sur un autre joueur pour lancer les commandes du module raccourcis.
     default: op
   shtweaks.kittycannon.use:
     description: Permet d'utiliser la commande /kittycannon.

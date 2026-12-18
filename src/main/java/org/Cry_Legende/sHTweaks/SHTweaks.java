@@ -1,22 +1,28 @@
 package org.Cry_Legende.sHTweaks;
 
 import org.Cry_Legende.sHTweaks.modules.AmbientSoundsModule;
+import org.Cry_Legende.sHTweaks.modules.AppleTreeModule;
+import org.Cry_Legende.sHTweaks.modules.AutoToolModule;
 import org.Cry_Legende.sHTweaks.modules.CondenseModule;
 import org.Cry_Legende.sHTweaks.modules.CropsLootsModule;
+import org.Cry_Legende.sHTweaks.modules.CustomCraftingModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.ElevageModule;
 import org.Cry_Legende.sHTweaks.modules.EssentialsLegacyItems;
 import org.Cry_Legende.sHTweaks.modules.EssentialsModule;
 import org.Cry_Legende.sHTweaks.modules.EssentialsWorldGuard;
+import org.Cry_Legende.sHTweaks.modules.IslandQueueModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
+import org.Cry_Legende.sHTweaks.modules.JumpPadsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
 import org.Cry_Legende.sHTweaks.modules.MobMoneyModule;
-import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
+import org.Cry_Legende.sHTweaks.modules.RaccourcisModule;
 import org.Cry_Legende.sHTweaks.modules.RecountModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
+import org.Cry_Legende.sHTweaks.modules.SnowModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -59,14 +65,23 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("ambientsounds", () -> new AmbientSoundsModule()).contents("sounds"),
             ModuleType.of("refill", () -> new RefillModule()),
             ModuleType.of("condense", () -> new CondenseModule(), "SHInventoryPages"),
-            ModuleType.of("playerinteract", () -> new PlayerInteractModule(), "WorldGuard"),
             ModuleType.of("kittycannon", () -> new KittycannonModule()),
             ModuleType.of("void", () -> new VoidModule()).contents("worlds"),
             ModuleType.of("mobmoney", () -> new MobMoneyModule(), "Essentials").contents("mobs"),
             ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds", "exclusions"),
             ModuleType.of(RepriseCropsLoots.MODULE, () -> new CropsLootsModule()).contents("crops")
                     .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER),
-            ModuleType.of("essentials", () -> new EssentialsModule()).contents(MigrationEssentials.CONTENTS.toArray(String[]::new)));
+            ModuleType.of("essentials", () -> new EssentialsModule()).contents(MigrationEssentials.CONTENTS.toArray(String[]::new)),
+            // Modules classiques qui ont repris le travail d'un plugin : tant qu'il est installé, le module reste coupé
+            ModuleType.of("raccourcis", () -> new RaccourcisModule()).contents("touche-f.actions").retires("SHFKey"),
+            ModuleType.of("jumppads", () -> new JumpPadsModule()).retires("SHJumpPads"),
+            ModuleType.of("autotool", () -> new AutoToolModule()).contents("worlds.list", "block-blacklist")
+                    .retires("SHAutoTool"),
+            ModuleType.of("customcrafting", () -> new CustomCraftingModule())
+                    .contents("recettes-desactivees", "crafts-bloques", "recettes").retires("SHCustomCrafting"),
+            ModuleType.of("islandqueue", () -> new IslandQueueModule(), "SuperiorSkyblock2").retires("SHIslandQueue"),
+            ModuleType.of("snow", () -> new SnowModule()).contents("worlds").retires("SHSnow"),
+            ModuleType.of("appletree", () -> new AppleTreeModule()).contents("drops.*.items").retires("SHAppleTree"));
 
     /** Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une. */
     private static final List<String> SUBCOMMANDS = List.of("reload", "modules");
@@ -134,6 +149,20 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             }
         }
         boolean takenOver = pm.getPlugin(RepriseCropsLoots.OLD_FOLDER) != null || RepriseCropsLoots.run(this);
+        // Un module qui reprend un ancien plugin : sa reprise est faite avant qu'il démarre, et ratée il reste coupé
+        Map<String, Reprise.Spec> failed = new LinkedHashMap<>();
+        for (Reprise.Spec spec : RepriseSpecs.ALL) {
+            if (pm.getPlugin(spec.folder()) != null) {
+                continue;
+            }
+            if (legacy != null && spec.module().equals("raccourcis")) {
+                getLogger().severe("raccourcis : reprise impossible tant que config.yml n'est pas rangé dans modules/ ; "
+                        + "le module reste coupé.");
+                failed.put(spec.module(), spec);
+            } else if (!Reprise.run(Reprise.Context.of(this), spec)) {
+                failed.put(spec.module(), spec);
+            }
+        }
         readCommon();
         try {
             messages = Messages.of(FichierConfig.charger(this, "messages.yml"));
@@ -141,6 +170,9 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             getLogger().severe("messages.yml illisible, textes du jar utilisés : " + firstLine(e));
             messages = Messages.bundled(this);
         }
+        // /snow par l'interface de commandes de Paper, comme /snow de WorldEdit avec lequel elle doit cohabiter
+        getLifecycleManager().registerEventHandler(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS,
+                event -> SnowCommand.register(this, event.registrar()));
         PluginCommand command = getCommand("shtweaks");
         if (command != null) {
             command.setExecutor(this);
@@ -153,6 +185,10 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         for (ModuleType type : TYPES) {
             if (!takenOver && type.id().equals(RepriseCropsLoots.MODULE)) {
                 stopped.put(type.id(), new String[]{"command.module-error", "file", "plugins/" + RepriseCropsLoots.OLD_FOLDER});
+                continue;
+            }
+            if (failed.containsKey(type.id())) {
+                stopped.put(type.id(), new String[]{"command.module-error", "file", "plugins/" + failed.get(type.id()).folder()});
                 continue;
             }
             try {
@@ -207,6 +243,11 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         return messages;
     }
 
+    /** Le module actif de ce nom, ou null s'il est coupé. */
+    public Module activeModule(String id) {
+        return active.get(id);
+    }
+
     /** Vrai pendant /shtweaks reload : les modules savent qu'ils redémarrent sur un serveur qui tourne. */
     public boolean isReloading() {
         return reloading;
@@ -229,10 +270,20 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         }
     }
 
+    /** Retire l'entrée « key » de la section « section » du fichier d'un module (voir {@link #writeModuleEntry}). */
+    public void removeModuleEntry(String module, String section, String key)
+            throws IOException, InvalidConfigurationException {
+        if (legacy != null) {
+            writeEntry(new File(getDataFolder(), "config.yml").toPath(), "modules." + module + "." + section, key, null);
+        } else {
+            writeEntry(new File(getDataFolder(), ModuleFiles.fileName(module)).toPath(), section, key, null);
+        }
+    }
+
     private static void writeEntry(Path file, String section, String key, List<String> body)
             throws IOException, InvalidConfigurationException {
         String text = Files.readString(file, StandardCharsets.UTF_8);
-        String updated = ConfigEdit.setEntry(text, section, key, body);
+        String updated = body == null ? ConfigEdit.removeEntry(text, section, key) : ConfigEdit.setEntry(text, section, key, body);
         Path temp = file.resolveSibling(file.getFileName() + ".ecriture");
         try {
             Files.writeString(temp, updated, StandardCharsets.UTF_8);
@@ -435,7 +486,9 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     /** /shtweaks reload &lt;module&gt; : relit le seul fichier du module, qui garde ses réglages s'il est illisible. */
     public void reloadModule(CommandSender sender, String id) {
         // Une fonction d'essentials (ancien module ou plugin) : c'est essentials qui se relit
-        ModuleType type = type(EssentialsModule.featureNames().contains(id) ? "essentials" : id);
+        // playerinteract est devenu le shift + clic droit du module raccourcis
+        ModuleType type = type(EssentialsModule.featureNames().contains(id) ? "essentials"
+                : id.equals("playerinteract") ? "raccourcis" : id);
         id = type == null ? id : type.id();
         if (type == null) {
             messages.send(sender, "command.unknown-module", "module", id);

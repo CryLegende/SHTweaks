@@ -213,6 +213,138 @@ cropsloots:
   # {stats} : cultures traitées, loots, coût moyen
   stats: '&7&l« &e&lSH &8&l» &7Récolte : &e{stats}&7.'
 
+raccourcis:
+  # /shtweaks raccourcis mode. {subs} : sous-commandes, {player} : joueur visé, {mode} : nom du mode
+  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks raccourcis mode &7<&ejoueur&7> [&emenu&7|&eteleportation&7|&erien&7|&esuivant&7].'
+  player-not-found: '&7&l« &c&lSH &8&l» &cJoueur introuvable.'
+  mode-actuel: '&7&l« &e&lSH &8&l» &7Touche F de &e{player} &7: &e{mode}&7.'
+  mode-change: '&7&l« &a&lSH &8&l» &7Touche F de &e{player} &7: &a{mode}&7.'
+  mode-nom-menu: 'menu rapide'
+  mode-nom-teleportation: 'téléportation directe'
+  mode-nom-rien: 'rien (échange de main normal)'
+  # Envoyées une seule fois à chaque joueur, la première fois que la touche F lance une action. Vide : jamais.
+  # astuce : mode téléportation ; astuce-menu : mode menu rapide (le menu le dit déjà dans son texte).
+  astuce: '&7&l« &e&lSH &8&l» &7La touche de deuxième main &8(F) &7vous téléporte entre votre île et le spawn. Pour la changer ou la couper, ouvrez &e/settings&7.'
+  astuce-menu: ''
+
+jumppads:
+  # Variables entre {...} selon le message.
+  player-only: '&7&l« &c&lSH &8&l» &7Commande réservée aux &cjoueurs&7.'
+  # {subs} : les sous-commandes de /shtweaks jumppads, séparées par usage-separator
+  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks jumppads &7<&e{subs}&7>.'
+  usage-separator: '&7|&e'
+  not-a-pad: '&7&l« &c&lSH &8&l» &7Le bloc visé n''est &cpas une plaque de saut&7.'
+  invalid-target: '&7&l« &c&lSH &8&l» &7Une plaque de saut se pose sur une &cplaque de pression &7ou un &cbloc de slime&7.'
+  already-exists: '&7&l« &c&lSH &8&l» &7Il y a déjà une plaque de saut &cici&7.'
+  invalid-number: '&7&l« &c&lSH &8&l» &c{value} &7n''est pas un nombre valide.'
+  max-power: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas dépasser une puissance de &c{max}&7.'
+  created: '&7&l« &a&lSH &8&l» &7Plaque de saut &acréée &7(puissance &a{power}&7, angle &a{angle}°&7).'
+  deleted: '&7&l« &a&lSH &8&l» &7Plaque de saut &asupprimée&7.'
+  broken: '&7&l« &6&lSH &8&l» &7Plaque de saut &csupprimée &7(bloc cassé).'
+  set: '&7&l« &a&lSH &8&l» &7Valeur &a{key} &7définie sur &a{value}&7.'
+  set-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks jumppads set <power|angle|direction|particle|permission> <valeur|none>&7.'
+  list-header: '&7&l« &e&lSH &8&l» &7Plaques de saut (&e{count}&7) :'
+  list-line: '&8• &7{world} &e{x} {y} {z} &8(&7puissance {power}, angle {angle}°&8)'
+  info: '&7&l« &e&lSH &8&l» &7Plaque &e{world} {x} {y} {z}&7 : bloc &e{plate}&7, puissance &e{power}&7, angle &e{angle}°&7, direction &e{direction}&7, particule &e{particle}&7.'
+  # {direction} de info quand la plaque suit la marche du joueur, {particle} quand elle garde la traînée du fichier du module
+  info-direction-auto: 'auto'
+  info-particle-default: 'défaut'
+  # /shtweaks jumppads stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
+  stats: '&7&l« &e&lSH &8&l» &7Plaques de saut : &e{stats}&7.'
+
+autotool:
+  # /autotool
+  toggle-enabled: '&7&l« &a&lSH &8&l» &fVous avez activé l''auto-tool'
+  toggle-disabled: '&7&l« &c&lSH &8&l» &fVous avez désactivé l''auto-tool'
+  player-only: '&7&l« &c&lSH &8&l» &7Cette commande ne peut être utilisée que par un &cjoueur&7.'
+  # /shtweaks autotool. {stats} : compteurs et coût mesuré depuis le démarrage du module
+  admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks autotool &7<&estats&7>.'
+  stats: '&7&l« &e&lSH &8&l» &7AutoTool : &e{stats}&7.'
+
+customcrafting:
+  # Variables entre {...} selon le message.
+  craft-blocked: '&7&l« &e&lSH &8&l» &7Ce craft est &cdésactivé&7.'
+  # /shtweaks customcrafting list. {count} : nombre de recettes, {names} : liste de noms, {id} {detail} : recette et son résumé
+  usage: '&7&l« &6&lSH &8&l» &7Utilisation : &6/shtweaks customcrafting list'
+  list-header: '&7&l« &6&lSH &8&l» &6{count} &7recette(s) personnalisée(s) :'
+  list-recipe: '&8• &f{id} &7({detail})'
+  # Ajouté à la fin de {detail} quand la recette est dans le livre des joueurs.
+  list-book: ', livre'
+  list-blocked: '&7&l« &6&lSH &8&l» &7Crafts bloqués : &6{count} &7({names})'
+  # Mis à la place de {names} de list-blocked quand aucun craft n'est bloqué.
+  list-none: '-'
+  list-vanilla: '&7&l« &6&lSH &8&l» &7Recettes vanilla retirées : &6{count}'
+  list-unknown: '&7&l« &e&lSH &8&l» &7Introuvables dans recettes-desactivees : &e{names}&7.'
+  list-restart: '&7&l« &e&lSH &8&l» &7Recettes vanilla impossibles à rétablir à chaud (redémarrage nécessaire) : &e{names}&7.'
+  # Problèmes du fichier du module, écrits dans la console et donnés dans {detail} de list-problem.
+  list-problem: '&8• &e{detail}'
+  problem-blocked-invalid: 'Craft bloqué {id} : bloc invalide.'
+  problem-recipe-invalid: 'Recette {id} : bloc invalide.'
+  problem-unknown-result: 'Recette {id} : résultat inconnu.'
+  problem-missing-shape: 'Recette {id} : forme ou ingrédients manquants.'
+  problem-invalid-ingredient: 'Recette {id} : ingrédient {ingredient} invalide.'
+  problem-unknown-ingredient: 'Recette {id} : ingrédient {ingredient} inconnu.'
+  problem-refused: 'Recette {id} refusée par le serveur (doublon ?).'
+
+islandqueue:
+  # Placeholders : {time} (secondes d'attente), {position} (rang dans la file), {player} (pseudo), {interval} (secondes),
+  # {slot} (secondes avant le prochain créneau), {count} (joueurs en file), {wait} (attente estimée en secondes).
+  # Messages aux joueurs
+  added-to-queue: '&7&l« &a&lSH &8&l» &7Vous avez été ajouté à la file d''attente. Votre île sera créée dans &a{time} &7secondes. Position : &a{position}&7.'
+  creation-in-progress: '&7&l« &a&lSH &8&l» &fVotre nouvelle aventure commence !'
+  creation-successful: ''
+  creation-failed: '&7&l« &c&lSH &8&l» &7La création de votre île a &céchoué&7. Veuillez réessayer ou contacter un administrateur.'
+  already-in-queue: '&7&l« &c&lSH &8&l» &7Vous êtes déjà dans la file d''attente pour la création d''une île.'
+  already-has-island: '&7&l« &c&lSH &8&l» &7Vous possédez déjà une île !'
+  # Écrit dans la console quand un joueur de la file s'est déconnecté
+  player-offline: '&7&l« &c&lSH &8&l» &7Le joueur &c{player} &7était hors ligne lors de la tentative de création de son île.'
+  no-default-schematic: '&7&l« &c&lSH &8&l» &7Aucun schematic par défaut n''est configuré sur le serveur. Impossible de créer votre île. &cContactez un administrateur&7.'
+  # /shtweaks islandqueue
+  admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks islandqueue &7<&elist&7>'
+  list-empty: '&7&l« &e&lSH &8&l» &7La file d''attente est &evide&7. Un créneau toutes les &e{interval} &7secondes, prochain dans &e{slot} &7s.'
+  list-header: '&7&l« &e&lSH &8&l» &7File d''attente : &e{count} &7joueur(s). Un créneau toutes les &e{interval} &7secondes, prochain dans &e{slot} &7s.'
+  list-line: '&8• &e{position}. &f{player} &8» &7île créée dans environ &e{wait} &7s'
+
+snow:
+  enabled: '&7&l« &a&lSH &8&l» &7Neige &aactivée&7.'
+  disabled: '&7&l« &a&lSH &8&l» &7Neige &adésactivée&7, &a/snow &7pour la remettre.'
+  players-only: '&7&l« &c&lSH &8&l» &7Commande réservée aux &cjoueurs&7.'
+  # /snow suivi d'autre chose que toggle
+  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/snow [toggle]&7.'
+  # Description de /snow dans /help (lue au démarrage du serveur).
+  description: 'Active ou coupe la chute de neige.'
+  no-permission: '&7&l« &c&lSH &8&l» &7Vous n''avez pas la &cpermission &7d''utiliser cette commande.'
+  # /shtweaks snow. {stats} : vagues envoyées et coût mesuré depuis le démarrage du module
+  admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks snow &7<&estats&7>.'
+  stats: '&7&l« &e&lSH &8&l» &7Neige : &e{stats}&7.'
+
+appletree:
+  # {name} et {type} : nom de l'entrée et origine (decay ou break) du drop. {commands} : sous-commandes permises à l'expéditeur.
+  # {item} et {chance} : item et chance en pourcentage d'un drop.
+  players-only: '&7&l« &c&lSH &8&l» &7Seul un &cjoueur &7peut exécuter cette commande.'
+  admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks appletree &7<&e{commands}&7>.'
+  write-error: '&7&l« &c&lSH &8&l» &cmodules/appletree.yml n''a pas pu être écrit&7. Voir la console.'
+  # /shtweaks appletree saveitem
+  saveitem-usage: '&7&l« &c&lSH &8&l» &cUtilisation : &e/shtweaks appletree saveitem <decay|break> <nom> [chance]&7.'
+  save-success: '&7&l« &a&lSH &8&l» &7L''item &e{name} &7a été sauvegardé dans la section &e{type}&7 !'
+  no-item-in-hand: '&7&l« &c&lSH &8&l» &cVous devez tenir un item dans votre main principale.'
+  invalid-chance: '&7&l« &c&lSH &8&l» &7La chance doit être un nombre entre &c0 &7et &c100&7.'
+  invalid-name: '&7&l« &c&lSH &8&l» &7Le nom ne peut contenir que des &clettres&7, &cchiffres&7, &c- &7et &c_&7.'
+  # Suggestions de la touche Tab pour le nom et la chance (texte brut, sans couleur).
+  tab-name: '<nom>'
+  tab-chance: '<chance en %>'
+  # /shtweaks appletree list
+  list-header: '&7&l« &e&lSH &8&l» &7Drops en place :'
+  list-origin-on: ' &8» &e{type} &8(&aactivé&8)'
+  list-origin-off: ' &8» &e{type} &8(&cdésactivé&8)'
+  list-empty: '   &8• &7aucun drop'
+  list-item: '   &8• &7{name} &8: &f{item} &8(&e{chance} %&8)'
+  list-item-custom: '   &8• &7{name} &8: &f{item} &8(&7item enregistré&8, &e{chance} %&8)'
+  # /shtweaks appletree remove
+  remove-usage: '&7&l« &c&lSH &8&l» &cUtilisation : &e/shtweaks appletree remove <decay|break> <nom>&7.'
+  remove-unknown: '&7&l« &c&lSH &8&l» &7Aucun drop &c{name} &7dans la section &c{type}&7 du fichier du module.'
+  remove-success: '&7&l« &a&lSH &8&l» &7Le drop &e{name} &7a été retiré de la section &e{type}&7.'
+
 command:
   no-permission: '&7&l« &c&lSH &8&l» &7Vous n''avez pas la &cpermission &7d''utiliser cette commande.'
   # /shtweaks sans argument ou avec une sous-commande inconnue. {subcommands} : celles que l'expéditeur peut utiliser

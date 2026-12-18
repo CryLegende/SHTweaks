@@ -1,0 +1,16 @@
+enabled: "&7&l« &a&lSH &8&l» &7Neige &aactivée&7."
+disabled: "&7&l« &a&lSH &8&l» &7Neige &adésactivée&7, &a/snow &7pour la remettre."
+players-only: "&7&l« &c&lSH &8&l» &7Commande réservée aux &cjoueurs&7."
+usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e{commands}&7."
+# Commandes insérées dans {commands}, selon les permissions de celui qui l'a tapée.
+usage-forms:
+  toggle: "/snow [toggle]"
+  reload: "/shsnow reload"
+  # Placé entre deux commandes.
+  separator: " | "
+reloaded: "&7&l« &a&lSH &8&l» &7Configuration de SHSnow &arechargée&7."
+reload-failed: "&7&l« &c&lSH &8&l» &7Rechargement &cimpossible&7, &c{file} &7illisible : &c{error}&7. La configuration précédente reste active."
+
+# Description des commandes dans /help (lue au démarrage du serveur).
+command-description-snow: "Active ou coupe la chute de neige."
+command-description-shsnow: "Administration de SHSnow."

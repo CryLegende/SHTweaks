@@ -1,0 +1,35 @@
+# ============================================================================
+#  SHTweaks · module islandqueue
+# ============================================================================
+#  File d'attente pour la création d'îles SuperiorSkyblock2 : quand plusieurs
+#  joueurs créent leur île en même temps, les créations sont étalées, une par
+#  créneau, pour ne pas bloquer le serveur. Un joueur qui arrive pendant un
+#  créneau occupé est mis en file et son île est créée à son tour. Aucune
+#  commande joueur. Demande SuperiorSkyblock2 : sans lui, le module reste coupé.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  islandqueue relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive. La file, le créneau en
+#  cours et les créations en cours ne sont pas touchés.
+#
+#  Commandes :
+#    /shtweaks islandqueue list
+#      Affiche la file d'attente, l'intervalle réglé et le temps avant le
+#      prochain créneau.
+#
+#  Permissions :
+#    shtweaks.admin.islandqueue
+#      /shtweaks islandqueue list (op)
+# ============================================================================
+
+enabled: false
+
+# Délai, en secondes, entre deux créations d'îles. Un nouvel intervalle s'applique à partir du prochain créneau.
+creation-interval-seconds: 5
+
+# Schematic SuperiorSkyblock2 des îles créées par la file. S'il n'existe pas, le premier schematic chargé est pris.
+schematic: "default"
+
+# Temps maximum, en secondes, laissé à SuperiorSkyblock2 pour finir une île de la file. Au-delà, le joueur reçoit
+# creation-failed.
+creation-timeout-seconds: 60

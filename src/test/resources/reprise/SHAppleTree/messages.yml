@@ -1,0 +1,35 @@
+# Messages de SHAppleTree. Couleurs avec & et &#RRGGBB. Un message vide n'est pas envoyé.
+# {NAME} et {TYPE} : nom de l'entrée et origine (decay ou break) du drop enregistré.
+
+no-permission: "&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose."
+reload: "&7&l« &a&lSH &8&l» &7SHAppleTree rechargé avec succès."
+save-success: "&7&l« &a&lSH &8&l» &7L'item &e{NAME} &7a été sauvegardé dans la section &e{TYPE}&7 !"
+no-item-in-hand: "&7&l« &c&lSH &8&l» &cVous devez tenir un item dans votre main principale."
+usage: "&7&l« &c&lSH &8&l» &cUsage: /shappletree saveitem <decay|break> <nom> [chance] OU /shappletree reload"
+players-only: "&7&l« &c&lSH &8&l» &7Seul un &cjoueur &7peut exécuter cette commande."
+admin-usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/shappletree <{COMMANDS}>&7."
+
+reload-done: "&7&l« &a&lSH &8&l» &7SHAppleTree rechargé &8(&a{DECAY} &7drops à la disparition, &a{BREAK} &7à la casse&8)&7."
+reload-error: "&7&l« &c&lSH &8&l» &cRechargement annulé&7 : &c{FILE} &7est illisible &8(&7{ERROR}&8)&7. L'ancienne configuration reste en place."
+write-error: "&7&l« &c&lSH &8&l» &cconfig.yml n'a pas pu être écrit&7. Voir la console."
+
+# /shappletree saveitem
+saveitem-usage: "&7&l« &c&lSH &8&l» &cUtilisation : &e/shappletree saveitem <decay|break> <nom> [chance]&7."
+invalid-chance: "&7&l« &c&lSH &8&l» &7La chance doit être un nombre entre &c0 &7et &c100&7."
+invalid-name: "&7&l« &c&lSH &8&l» &7Le nom ne peut contenir que des &clettres&7, &cchiffres&7, &c- &7et &c_&7."
+# Suggestions de la touche Tab pour le nom et la chance (texte brut, sans couleur).
+tab-name: "<nom>"
+tab-chance: "<chance en %>"
+
+# /shappletree list
+list-header: "&7&l« &e&lSH &8&l» &7Drops en place :"
+list-origin-on: " &8» &e{TYPE} &8(&aactivé&8)"
+list-origin-off: " &8» &e{TYPE} &8(&cdésactivé&8)"
+list-empty: "   &8• &7aucun drop"
+list-item: "   &8• &7{NAME} &8: &f{ITEM} &8(&e{CHANCE} %&8)"
+list-item-custom: "   &8• &7{NAME} &8: &f{ITEM} &8(&7item enregistré&8, &e{CHANCE} %&8)"
+
+# /shappletree remove
+remove-usage: "&7&l« &c&lSH &8&l» &cUtilisation : &e/shappletree remove <decay|break> <nom>&7."
+remove-unknown: "&7&l« &c&lSH &8&l» &7Aucun drop &c{NAME} &7dans la section &c{TYPE}&7 de config.yml."
+remove-success: "&7&l« &a&lSH &8&l» &7Le drop &e{NAME} &7a été retiré de la section &e{TYPE}&7."

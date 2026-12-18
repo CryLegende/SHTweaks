@@ -1,0 +1,103 @@
+# ============================================================================
+#  SHTweaks · module raccourcis
+# ============================================================================
+#  Deux raccourcis du joueur : la touche F (échange main principale / secondaire)
+#  et le shift + clic droit sur un autre joueur lancent des commandes réglées.
+#
+#  enabled : true, le module tourne ; false, il est coupé. Chaque raccourci a son
+#  propre enabled. /shtweaks reload raccourcis relit ce seul fichier : s'il est
+#  illisible, le module garde ses réglages d'avant et la console donne la ligne
+#  fautive. La liste des joueurs qui ont coupé la touche F est dans
+#  raccourcis/data.yml (dossier de SHTweaks) et n'est jamais relue.
+#
+#  Touche F (section touche-f) : la première action dont les conditions sont remplies s'exécute, l'échange vanilla
+#  est annulé. Un joueur choisit son mode (menu de réglages, ou /shtweaks raccourcis mode).
+#
+#    Actions (section 'actions', dans l'ordre) :
+#      permission     Permission requise, ou 'none'.
+#      world          Mondes concernés (liste), ou 'none'.
+#      region         Région WorldGuard où le joueur doit se trouver, ou 'none'.
+#      as-op          true : la commande est lancée par la console et demande un joueur opérateur ; false : par le joueur.
+#      commands       Commandes lancées (sans /), %player% = pseudo du joueur.
+#      menu-commands  Facultatif. Commandes lancées à la place de 'commands' pour un joueur en mode « menu rapide » (par
+#                     exemple 'shdialogs open actions-rapides'). Absent : l'action lance 'commands' dans tous les modes.
+#                     Un client trop ancien pour les dialogues (avant 1.21.6, d'après ViaVersion) reçoit toujours 'commands'.
+#
+#    Modes de la touche, au choix de chaque joueur :
+#      menu           'menu-commands' de l'action (menu d'actions rapides)
+#      teleportation  'commands' de l'action (téléportation entre l'île et le spawn)
+#      rien           la touche échange les objets des deux mains comme sans le serveur (= touche coupée pour ce joueur)
+#    Un joueur qui n'a rien choisi reçoit le mode donné par la section 'menu' plus bas.
+#
+#  Shift + clic droit (section interaction) : lance les commandes réglées quand un joueur clique accroupi sur un autre
+#  joueur, dans les mondes en liste blanche et hors des régions WorldGuard en liste noire. Le clic est annulé quand
+#  les commandes ont été lancées. Demande WorldGuard.
+#
+#  Commandes :
+#    /shtweaks raccourcis mode <joueur> [menu|teleportation|rien|suivant]
+#      Montre ou change le mode de la touche F d'un joueur connecté à ce serveur ; suivant = menu, puis teleportation,
+#      puis rien.
+#
+#  Permissions :
+#    shtweaks.admin.raccourcis
+#      /shtweaks raccourcis mode (op)
+#    shtweaks.playerinteract.use
+#      Shift + clic droit sur un joueur (op)
+#    Les permissions des actions sont celles que le fichier nomme (shfkey.staff...).
+#
+#  Placeholders :
+#    %shtweaks_raccourcis_is_enabled%   true / false (false = mode rien)
+#    %shtweaks_raccourcis_mode%         menu / teleportation / rien
+# ============================================================================
+
+enabled: false
+
+# Touche F.
+touche-f:
+  enabled: false
+  # Actions, dans l'ordre : la première dont les conditions sont remplies s'exécute.
+  actions:
+    staff:
+      permission: "shfkey.staff"
+      world: ["none"]
+      region: "none"
+      commands:
+        - "tell %player% Action réservée au staff"
+    zoneSpawn:
+      permission: "none"
+      world: ["world"]
+      region: "spawn"
+      commands: []
+    playerToSpawn:
+      permission: "none"
+      world: ["world_nether"]
+      region: "none"
+      commands:
+        - "spawn"
+      menu-commands:
+        - "shdialogs open actions-rapides"
+
+  # Mode des joueurs qui n'ont rien choisi.
+  menu:
+    # false : téléportation pour tous ceux qui n'ont rien choisi (le mode menu reste possible par /shtweaks raccourcis mode)
+    actif: true
+    # Menu rapide pour les joueurs arrivés sur ce serveur à partir de cette date (AAAA-MM-JJ, minuit heure de Paris),
+    # téléportation pour les plus anciens. Vide : menu rapide pour tous. Relu par /shtweaks reload raccourcis.
+    nouveaux-depuis: "2026-11-30"
+
+# Shift + clic droit sur un joueur.
+interaction:
+  enabled: false
+  # Afficher des informations supplémentaires dans la console.
+  debug: false
+  # Mondes où le shift + clic droit marche. Liste vide : nulle part.
+  whitelist-worlds:
+    - 'world'
+  # Régions WorldGuard où il ne marche pas.
+  blacklist-regions:
+    - 'spawn'
+  # Commandes lancées par le joueur qui clique ; %player% est le nom du joueur cliqué.
+  player-commands:
+    - 'msg %player% Bonjour !'
+  # Commandes lancées par la console ; %player% est le nom du joueur cliqué.
+  console-commands: []

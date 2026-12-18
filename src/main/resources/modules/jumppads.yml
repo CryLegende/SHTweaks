@@ -1,0 +1,81 @@
+# ============================================================================
+#  SHTweaks · module jumppads
+# ============================================================================
+#  Plaques de saut qui lancent les joueurs, réglables en puissance, angle,
+#  direction et permission. Les plaques sont dans jumppads/pads.yml (dossier de
+#  SHTweaks). Une plaque se pose sur une plaque de pression ou un bloc de slime ;
+#  le joueur qui marche dessus est lancé. Chaque plaque peut exiger une
+#  permission (champ permission de jumppads/pads.yml, réglé par
+#  /shtweaks jumppads set permission), par exemple shjumppads.pad.vip : le nom
+#  est libre et la permission est vérifiée en plus de shtweaks.jumppads.use.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  jumppads relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive. Les plaques de
+#  jumppads/pads.yml ne sont pas relues : celles en mémoire font foi (il l'est
+#  seulement s'il était illisible au démarrage).
+#
+#  Commandes (create, delete, set et info demandent un joueur) :
+#    /shtweaks jumppads create [puissance] [angle] [direction|auto|here]
+#      Crée une plaque sur le bloc visé ou sous vos pieds.
+#    /shtweaks jumppads delete
+#      Supprime la plaque visée.
+#    /shtweaks jumppads set <power|angle|direction|particle|permission> <valeur|none>
+#      Modifie la plaque visée.
+#    /shtweaks jumppads info
+#      Affiche les réglages de la plaque visée.
+#    /shtweaks jumppads list
+#      Liste les plaques (50 au maximum).
+#    /shtweaks jumppads stats
+#      Lancers, déplacements examinés et coût mesuré depuis le démarrage du module.
+#
+#  Permissions :
+#    shtweaks.jumppads.use
+#      Être lancé par une plaque (tout le monde)
+#    shtweaks.jumppads.bypass.maxpower
+#      Dépasser max-power à la création et à la modification (op)
+#    shtweaks.admin.jumppads
+#      Les commandes /shtweaks jumppads (op)
+# ============================================================================
+
+enabled: false
+
+# Puissance maximale autorisée à la création (sauf permission shtweaks.jumppads.bypass.maxpower)
+max-power: 50
+# Sans direction fixée sur la plaque, le joueur part dans le sens où il marche
+launch-in-walking-direction: true
+# Bloque les téléportations (ender pearl, chorus) pendant le vol
+block-teleporting: true
+
+trail:
+  enabled: true
+  # Couleur de la particule DUST (nom de couleur ou hex #RRGGBB)
+  color: 'red'
+  density: 1
+
+sound:
+  enabled: true
+  # true : tout le monde entend le son, false : seulement le joueur lancé
+  world: true
+  # Clé de son Minecraft (ex : entity.wither.shoot)
+  name: 'entity.wither.shoot'
+  volume: 1.0
+  pitch: 1.0
+
+# Cercle de particules qui tourne au-dessus de chaque plaque
+visualizer:
+  enabled: true
+  particle: DUST
+  color: 'red'
+  radius: 0.5
+  rotation-speed: 2
+  # Distance en blocs sous laquelle un joueur doit se trouver pour que le cercle d'une plaque soit dessiné
+  view-distance: 32
+
+launch-effect:
+  enabled: true
+  # Valeur de org.bukkit.Effect (EXPLOSION_LARGE n'existe plus depuis la 1.20.5)
+  effect: END_GATEWAY_SPAWN
+
+# Supprime la plaque quand son bloc est cassé
+clean-up: true

@@ -1,0 +1,17 @@
+# ============================================================================
+#  SHTweaks · module playerinteract
+# ============================================================================
+#  Shift + clic droit sur un joueur : lance les commandes réglées.
+# ============================================================================
+
+enabled: true
+debug: false
+whitelist-worlds:
+- spawn
+- SuperiorWorld
+blacklist-regions:
+- 1vs1
+- minikoth
+player-commands:
+- infos %player%
+console-commands: []

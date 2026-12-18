@@ -105,6 +105,43 @@ final class ConfigEdit {
         return result;
     }
 
+    /**
+     * Retire l'entrée « key » de la section « section » (chemin à points qui doit exister), le reste du fichier tel
+     * qu'il est écrit.
+     *
+     * @return le texte du fichier sans l'entrée
+     */
+    static String removeEntry(String text, String section, String key) throws InvalidConfigurationException {
+        String newline = text.contains("\r\n") ? "\r\n" : "\n";
+        List<String> lines = new ArrayList<>(text.lines().toList());
+        Node root;
+        try {
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).compose(new StringReader(text));
+        } catch (YAMLException e) {
+            throw new InvalidConfigurationException("fichier illisible");
+        }
+        if (!(root instanceof MappingNode mapping)) {
+            throw new InvalidConfigurationException("fichier vide");
+        }
+        for (String segment : section.split("\\.")) {
+            NodeTuple parent = find(mapping, segment);
+            if (parent == null || !(parent.getValueNode() instanceof MappingNode child)) {
+                throw new InvalidConfigurationException("section " + section + " absente");
+            }
+            mapping = child;
+        }
+        NodeTuple existing = find(mapping, key);
+        if (existing == null) {
+            throw new InvalidConfigurationException("entrée " + key + " absente");
+        }
+        int from = existing.getKeyNode().getStartMark().getLine();
+        int to = trimEnd(lines, from + 1, endLine(lines, existing.getValueNode()));
+        lines.subList(from, to).clear();
+        String result = String.join(newline, lines) + (text.endsWith("\n") ? newline : "");
+        verify(text, result, section + "." + key);
+        return result;
+    }
+
     private static NodeTuple find(MappingNode mapping, String key) {
         for (NodeTuple tuple : mapping.getValue()) {
             if (tuple.getKeyNode() instanceof ScalarNode scalar && scalar.getValue().equals(key)) {
