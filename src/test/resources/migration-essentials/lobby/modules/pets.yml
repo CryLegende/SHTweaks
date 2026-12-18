@@ -1,0 +1,20 @@
+# ============================================================================
+#  SHTweaks · module pets
+# ============================================================================
+#  Un joueur ne blesse pas son propre animal apprivoisé, ni de la main ni avec
+#  ses projectiles.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  pets relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+# ============================================================================
+
+enabled: false
+# Un joueur ne blesse pas son propre animal apprivoisé (loup, chat, perroquet, cheval, lama...) : ni de la main,
+# ni avec un projectile qu'il a tiré quand projectiles vaut true. La flèche qui touche l'animal disparaît, un
+# trident revient comme d'habitude. Les coups des autres joueurs et des mobs ne changent pas.
+#
+# Mondes où le module agit ; vide : tous.
+worlds: []
+# Arrête aussi les projectiles du propriétaire (flèches, trident, boules de neige, potions jetées...).
+projectiles: true

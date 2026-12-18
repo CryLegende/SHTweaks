@@ -1,0 +1,25 @@
+# ============================================================================
+#  SHTweaks · module crops
+# ============================================================================
+#  S'accroupir près de cultures les fait pousser.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  crops relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+# ============================================================================
+
+enabled: false
+# Rayon horizontal, en blocs, autour du joueur (une couche au-dessus et en dessous).
+radius: 2
+# Chance, sur 100, qu'une culture prenne un stade à chaque accroupissement.
+chance: 35
+# Délai minimal, en millisecondes, après un accroupissement qui a fait pousser quelque chose.
+cooldown-ms: 500
+# Blocs accélérés. Canne à sucre et cactus : l'âge monte, le bloc suivant pousse ensuite.
+crops:
+  - WHEAT
+  - SUGAR_CANE
+  - CACTUS
+# Mondes où le module ne fait rien.
+excluded-worlds:
+  - world_nether

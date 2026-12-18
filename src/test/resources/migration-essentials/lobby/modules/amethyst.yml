@@ -1,0 +1,21 @@
+# ============================================================================
+#  SHTweaks · module amethyst
+# ============================================================================
+#  Nombre d'éclats lâchés par une grappe d'améthyste, cassée par un joueur, un
+#  piston ou un liquide.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  amethyst relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Textes : section amethyst de messages.yml.
+# ============================================================================
+
+enabled: false
+# Éclats lâchés par une grappe cassée sans Toucher de soie (tirés entre min et max).
+min-drops: 1
+max-drops: 1
+# Fortune ajoute son niveau à la quantité, sans dépasser max-drops.
+fortune-affects-amount: false
+# Envoyer le message amethyst.break à chaque grappe cassée.
+send-message: false

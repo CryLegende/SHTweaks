@@ -1,0 +1,14 @@
+# ============================================================================
+#  SHTweaks · module anvils
+# ============================================================================
+#  Les enclumes ne s'usent jamais dans les mondes listés.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  anvils relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+# ============================================================================
+
+enabled: true
+# Mondes où les enclumes ne s'usent jamais.
+worlds:
+- spawn

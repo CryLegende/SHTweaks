@@ -1,0 +1,45 @@
+# SHLoadingScreen
+#
+# Supprime l'écran « Chargement du terrain » quand un joueur change de monde (/spawn, /is go, touche F...).
+# Le paquet de changement de monde n'est pas envoyé au client, le joueur reste dans la même scène et arrive
+# directement à destination. Pour que ça ne casse rien, le plugin fait le travail que cet écran faisait :
+#   - la gravité du client est coupée à l'arrivée, puis rendue quand ses chunks sont arrivés (confirmé par un
+#     échange ping/pong), pour qu'il ne traverse pas un sol qu'il n'a pas encore reçu ;
+#   - le serveur est prévenu tout de suite que le client est prêt, sans attendre les 3 secondes pendant
+#     lesquelles il ignore ses déplacements et ses actions.
+# Un changement de monde qui ne remplit pas toutes les conditions garde l'écran de chargement habituel :
+#   - les deux mondes ont le même type de dimension (environnement, hauteurs, ciel, plafond, niveau de la mer...) ;
+#   - le client est assez récent (minimum-client-version) ;
+#   - le joueur n'est ni dans un véhicule, ni mort, ni un joueur Bedrock.
+#
+# Commandes (alias /shls) :
+#   /shloadingscreen status   Affiche les compteurs depuis le démarrage.
+#   /shloadingscreen reload   Recharge config.yml et messages.yml.
+#
+# Permission :
+#   shloadingscreen.admin   Toutes les commandes (op par défaut).
+#
+# Dépendance : packetevents.
+
+# Coupe tout le plugin : tous les changements de monde repassent par l'écran de chargement.
+enabled: true
+
+# Version minimale du client pour supprimer l'écran. Avant 1.21.5, le client ne confirme pas son chargement et
+# gère lui-même les chunks manquants : il garde l'écran.
+minimum-client-version: "1.21.5"
+
+# Mondes jamais traités : un changement de monde vers ou depuis l'un d'eux garde l'écran (noms exacts).
+excluded-worlds: []
+
+# Pseudos qui commencent par l'un de ces préfixes : joueurs Bedrock (Geyser), ils gardent l'écran.
+excluded-name-prefixes:
+  - "."
+
+# Rayon (en chunks) autour du joueur qui doit avoir été envoyé avant de lui rendre la gravité.
+chunk-radius: 1
+
+# Délai maximal (en ticks, 20 ticks = 1 seconde) avant de rendre la gravité même si le client n'a pas répondu.
+max-wait-ticks: 40
+
+# Écrit dans la console chaque changement de monde traité et sa durée.
+debug: false

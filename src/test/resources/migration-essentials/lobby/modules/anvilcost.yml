@@ -1,0 +1,17 @@
+# ============================================================================
+#  SHTweaks · module anvilcost
+# ============================================================================
+#  Une enclume ne coûte jamais plus de max-cost niveaux : plus de « Trop cher
+#  ! ».
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  anvilcost relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+# ============================================================================
+
+enabled: false
+# Coût maximal, en niveaux d'expérience, d'une opération d'enclume (réparer, combiner, renommer) : une opération
+# plus chère coûte ce nombre de niveaux au lieu d'afficher « Trop cher ! ». Le travail déjà fait gardé sur l'objet,
+# qui double à chaque passage, ne dépasse pas non plus cette valeur. À partir de 40, le jeu affiche quand même
+# « Trop cher ! », mais l'objet se prend.
+max-cost: 39

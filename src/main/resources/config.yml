@@ -10,15 +10,6 @@
 #  une option apportée par une nouvelle version s'ajoute seule à son fichier.
 #
 #  Modules :
-#    items     Items au sol insensibles à la lave, au feu et aux explosions
-#    anvils    Enclumes qui ne s'usent pas dans certains mondes
-#    crops     S'accroupir fait pousser les cultures proches
-#    sculk     Confirmation avant de casser un catalyseur de sculk
-#    amethyst  Nombre d'éclats lâchés par une grappe d'améthyste
-#    farmland  Terres labourées toujours humides, piétinement réglable
-#    bonemeal  Poudre d'os sans effet sur les fleurs à deux blocs de haut
-#    slimes    Les slimes nés d'un spawner ne se divisent plus en mourant
-#    signedit  Modifier une pancarte déjà écrite : VIP, sur son île
 #    doors     Portes, trappes et portillons qui reprennent leur état ; doubles
 #              portes ; toc à la porte
 #    redstone  Relance la redstone bloquée par SuperiorSkyblock2 pendant que
@@ -26,26 +17,23 @@
 #    redstonelimit  Freine la redstone trop rapide
 #    recount   Recalcule une fois les comptes de blocs de chaque île
 #    islandrank  Annonce au joueur les mouvements utiles de son île au classement
-#    collecteurs  Bordures du chunk d'un coffre collecteur AdvancedChests
-#    ramassage  Signal quand un coffre collecteur prend un objet du joueur
 #    lavawarn  Prévient quand de la lave devient de l'obsidienne
 #    ambientsounds  Sons d'ambiance à une position d'un monde
 #    refill    Recharge de la main
 #    condense  /condense allpages : toutes les pages d'inventaire compactées
 #    playerinteract  Shift + clic droit sur un joueur : commandes réglées
-#    entityplace  Entité posée refusée là où le joueur ne peut pas construire
 #    kittycannon  /kittycannon : un chat qui explose
 #    void      Retour au point du monde après une chute dans le vide
-#    anvilcost  Une enclume ne coûte jamais plus de max-cost niveaux
-#    invisibleframes  Cadres rendus invisibles (accroupi + clic droit)
-#    spamkick  Plus d'expulsion pour spam
-#    pets      Un joueur ne blesse pas son propre animal apprivoisé
-#    spawnersafk  Un joueur AFK ne fait plus apparaître de monstres
 #    mobmoney  Quelques SHCoins pour chaque mob tué
 #    elevage   Trop d'animaux au même endroit : freinés, bloqués ou réduits
-#    eggs      Un œuf lancé ne fait éclore une poule que sur son île
 #    cropsloots  Récolte de l'île : orbes d'expérience et loots bonus
-#    essentials  Petites fonctions de base : zones par région WorldGuard (vitesse, effets, commande à l'entrée, objets gardés à la mort)
+#    essentials  Les petites fonctions de base, une section chacune dans son
+#              fichier : zones par région WorldGuard (vitesse, effets, commande
+#              à l'entrée, objets gardés à la mort), blocs temporaires, pas
+#              d'écran de chargement, garde-fous du jeu, objets d'avant 1.20.5,
+#              objets au sol, enclumes, poudre d'os, améthyste, sculk, cultures,
+#              terres labourées, slimes, œufs, animaux apprivoisés, AFK et
+#              spawners, pancartes, spam, cadres invisibles, entités posées
 #
 #  Commandes :
 #    /shtweaks reload   Relit config.yml, messages.yml et le fichier de chaque

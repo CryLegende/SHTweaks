@@ -5,13 +5,14 @@ api-version: '1.21'
 author: Cry_Legende
 description: Petits réglages de gameplay d'Opale, un module par réglage.
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
-# packetevents : texte flottant du module mobmoney, envoyé par paquets au seul joueur qui gagne (sans lui, pas de texte).
-# WorldGuard : entrée et sortie des régions du module essentials (zones), région des modules playerinteract et entityplace.
+# packetevents : texte flottant du module mobmoney, envoyé par paquets au seul joueur qui gagne (sans lui, pas de texte) ;
+# fonction loadingscreen du module essentials.
+# WorldGuard : entrée et sortie des régions du module essentials (zones, tempblocks, entityplace), région du module playerinteract.
 # PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
 # SHLogs : journal du module cropsloots (sans lui, rien n'est écrit).
 # SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus) ; le module
 # condense compacte toutes ses pages (/condense allpages).
-softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, AdvancedChests, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs]
+softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs]
 
 commands:
   shtweaks:

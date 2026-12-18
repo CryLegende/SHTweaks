@@ -43,6 +43,10 @@ class MigrationModulesTest {
                 modules.put(name.substring(0, name.length() - 4), Files.readString(file, StandardCharsets.UTF_8));
             }
         }
+        // Modules devenus fonctions d'essentials : plus de fichier dans le jar, la 2.0 doit pourtant les déplacer
+        for (String id : MigrationModules.OLD_MODULES) {
+            modules.putIfAbsent(id, "# =====\n#  SHTweaks · module " + id + "\n# =====\n\nenabled: true\n");
+        }
         return modules;
     }
 

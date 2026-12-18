@@ -53,6 +53,24 @@ public abstract class Module implements Listener {
         return List.of();
     }
 
+    /**
+     * Sous-commandes de /shtweaks que le module tient (permission shtweaks.admin.&lt;sous-commande&gt;) : la sienne
+     * quand il a une commande, plus celles que ses fonctions ajoutent.
+     */
+    protected List<String> subcommands() {
+        return hasCommand() ? List.of(id) : List.of();
+    }
+
+    /** Lance la sous-commande « sub » de {@link #subcommands} ; la permission est déjà vérifiée. */
+    protected void command(String sub, CommandSender sender, String[] args) {
+        command(sender, args);
+    }
+
+    /** Propositions pour le dernier argument de la sous-commande « sub ». */
+    protected List<String> complete(String sub, CommandSender sender, String[] args) {
+        return complete(sender, args);
+    }
+
     /** Valeur de %shtweaks_&lt;module&gt;_&lt;clé&gt;% pour un joueur connecté, null si la clé n'existe pas. */
     protected String placeholder(Player player, String key) {
         return null;

@@ -39,7 +39,7 @@ final class MigrationModules {
     /** Modules de la version qui gardait leurs réglages dans config.yml. */
     static final Set<String> OLD_MODULES = Set.of(
             "items", "anvils", "crops", "sculk", "amethyst", "farmland", "bonemeal", "slimes", "signedit", "doors",
-            "redstonelimit", "redstone", "recount", "islandrank", "collecteurs", "ramassage", "lavawarn",
+            "redstonelimit", "redstone", "recount", "islandrank", "lavawarn",
             "ambientsounds", "refill", "condense", "playerinteract", "entityplace", "kittycannon", "void",
             "anvilcost", "invisibleframes", "spamkick", "pets", "spawnersafk", "mobmoney", "elevage", "eggs");
 

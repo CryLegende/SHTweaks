@@ -1,39 +1,22 @@
 package org.Cry_Legende.sHTweaks;
 
 import org.Cry_Legende.sHTweaks.modules.AmbientSoundsModule;
-import org.Cry_Legende.sHTweaks.modules.AmethystModule;
-import org.Cry_Legende.sHTweaks.modules.AnvilCostModule;
-import org.Cry_Legende.sHTweaks.modules.AnvilsModule;
-import org.Cry_Legende.sHTweaks.modules.BonemealModule;
-import org.Cry_Legende.sHTweaks.modules.CollecteursModule;
 import org.Cry_Legende.sHTweaks.modules.CondenseModule;
 import org.Cry_Legende.sHTweaks.modules.CropsLootsModule;
-import org.Cry_Legende.sHTweaks.modules.CropsModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
-import org.Cry_Legende.sHTweaks.modules.EggsModule;
 import org.Cry_Legende.sHTweaks.modules.ElevageModule;
-import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
+import org.Cry_Legende.sHTweaks.modules.EssentialsLegacyItems;
 import org.Cry_Legende.sHTweaks.modules.EssentialsModule;
 import org.Cry_Legende.sHTweaks.modules.EssentialsWorldGuard;
-import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
-import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
-import org.Cry_Legende.sHTweaks.modules.ItemsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
 import org.Cry_Legende.sHTweaks.modules.MobMoneyModule;
-import org.Cry_Legende.sHTweaks.modules.PetsModule;
 import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
-import org.Cry_Legende.sHTweaks.modules.RamassageModule;
 import org.Cry_Legende.sHTweaks.modules.RecountModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
-import org.Cry_Legende.sHTweaks.modules.SculkModule;
-import org.Cry_Legende.sHTweaks.modules.SignEditModule;
-import org.Cry_Legende.sHTweaks.modules.SlimesModule;
-import org.Cry_Legende.sHTweaks.modules.SpamKickModule;
-import org.Cry_Legende.sHTweaks.modules.SpawnersAfkModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -67,41 +50,23 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     // () -> new X() et non X::new : la classe d'un module n'est chargée qu'à son démarrage, jamais quand un plugin
     // qu'il demande manque (ses classes en dépendent)
     private static final List<ModuleType> TYPES = List.of(
-            ModuleType.of("items", () -> new ItemsModule()),
-            ModuleType.of("anvils", () -> new AnvilsModule()),
-            ModuleType.of("crops", () -> new CropsModule()),
-            ModuleType.of("sculk", () -> new SculkModule()),
-            ModuleType.of("amethyst", () -> new AmethystModule()),
-            ModuleType.of("farmland", () -> new FarmlandModule()),
-            ModuleType.of("bonemeal", () -> new BonemealModule()),
-            ModuleType.of("slimes", () -> new SlimesModule()),
-            ModuleType.of("signedit", () -> new SignEditModule(), "SuperiorSkyblock2"),
             ModuleType.of("doors", () -> new DoorsModule()),
             ModuleType.of("redstone", () -> new RedstoneModule(), "SuperiorSkyblock2"),
             ModuleType.of("redstonelimit", () -> new RedstoneLimitModule()).contents("per-block-types"),
             ModuleType.of("recount", () -> new RecountModule(), "SuperiorSkyblock2"),
             ModuleType.of("islandrank", () -> new IslandRankModule(), "SuperiorSkyblock2"),
-            ModuleType.of("collecteurs", () -> new CollecteursModule(), "AdvancedChests"),
-            ModuleType.of("ramassage", () -> new RamassageModule(), "AdvancedChests"),
             ModuleType.of("lavawarn", () -> new LavaWarnModule()),
             ModuleType.of("ambientsounds", () -> new AmbientSoundsModule()).contents("sounds"),
             ModuleType.of("refill", () -> new RefillModule()),
             ModuleType.of("condense", () -> new CondenseModule(), "SHInventoryPages"),
             ModuleType.of("playerinteract", () -> new PlayerInteractModule(), "WorldGuard"),
-            ModuleType.of("entityplace", () -> new EntityPlaceModule(), "WorldGuard"),
             ModuleType.of("kittycannon", () -> new KittycannonModule()),
             ModuleType.of("void", () -> new VoidModule()).contents("worlds"),
-            ModuleType.of("anvilcost", () -> new AnvilCostModule()),
-            ModuleType.of("invisibleframes", () -> new InvisibleFramesModule()),
-            ModuleType.of("spamkick", () -> new SpamKickModule()),
-            ModuleType.of("pets", () -> new PetsModule()),
-            ModuleType.of("spawnersafk", () -> new SpawnersAfkModule(), "Essentials"),
             ModuleType.of("mobmoney", () -> new MobMoneyModule(), "Essentials").contents("mobs"),
             ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds", "exclusions"),
-            ModuleType.of("eggs", () -> new EggsModule()).contents("worlds"),
             ModuleType.of(RepriseCropsLoots.MODULE, () -> new CropsLootsModule()).contents("crops")
                     .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER),
-            ModuleType.of("essentials", () -> new EssentialsModule()).contents("zones.areas"));
+            ModuleType.of("essentials", () -> new EssentialsModule()).contents(MigrationEssentials.CONTENTS.toArray(String[]::new)));
 
     /** Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une. */
     private static final List<String> SUBCOMMANDS = List.of("reload", "modules");
@@ -118,6 +83,46 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     private volatile boolean reloading;
     // Ancien config.yml quand ses modules n'ont pas pu être déplacés : les modules y restent lus
     private volatile YamlConfiguration legacy;
+    // Pourquoi les anciens modules et plugins n'ont pas pu être rangés dans essentials.yml, null s'ils l'ont été
+    private volatile String essentialsFailure;
+    private volatile boolean legacyItemsInstalled;
+
+    /**
+     * Avant tous les autres plugins : les réglages sont rangés dans leurs fichiers (modules/, puis essentials.yml), et la
+     * relecture des objets d'avant 1.20.5 est branchée avant que d'autres plugins ne relisent les leurs.
+     */
+    @Override
+    public void onLoad() {
+        legacy = MigrationModules.run(this, TYPES.stream().map(ModuleType::id).toList());
+        essentialsFailure = legacy == null ? MigrationEssentials.run(this)
+                : "config.yml n'a pas pu être rangé dans modules/ (voir plus haut)";
+        if (essentialsFailure == null) {
+            installLegacyItems();
+        }
+    }
+
+    /** Branche la relecture des anciens objets si essentials.yml le veut et que SHGardeFous, qui fait la même chose, n'est plus là. */
+    private void installLegacyItems() {
+        if (!legacyItemsInstalled && legacyItemsWanted() && !MigrationEssentials.jarPresent(
+                getDataFolder().toPath().toAbsolutePath().getParent(), "SHGardeFous")) {
+            legacyItemsInstalled = EssentialsLegacyItems.install(this);
+        }
+    }
+
+    /** legacyitems.enabled de modules/essentials.yml, lu à plat : le module n'est pas encore démarré. */
+    private boolean legacyItemsWanted() {
+        File file = new File(getDataFolder(), ModuleFiles.fileName("essentials"));
+        try {
+            YamlConfiguration yaml = new YamlConfiguration();
+            if (file.exists()) {
+                yaml.load(file);
+                return yaml.getBoolean("legacyitems.enabled", true);
+            }
+            return true;
+        } catch (IOException | InvalidConfigurationException e) {
+            return false;
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -128,7 +133,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
                 pm.addPermission(permission);
             }
         }
-        legacy = MigrationModules.run(this, TYPES.stream().map(ModuleType::id).toList());
         boolean takenOver = pm.getPlugin(RepriseCropsLoots.OLD_FOLDER) != null || RepriseCropsLoots.run(this);
         readCommon();
         try {
@@ -183,6 +187,10 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         Collections.reverse(ids);
         for (String id : ids) {
             stop(id);
+        }
+        if (legacyItemsInstalled) {
+            legacyItemsInstalled = false;
+            EssentialsLegacyItems.uninstall();
         }
     }
 
@@ -263,6 +271,14 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         String retired = type.retiredPluginPresent(getServer().getPluginManager());
         if (retired != null) {
             throw new RetiredPluginException(retired);
+        }
+        if (type.id().equals("essentials") && essentialsFailure != null) {
+            // Corrigé depuis : la reprise des anciens fichiers est refaite, ce qui rallume le module si elle réussit
+            essentialsFailure = MigrationEssentials.run(this);
+            if (essentialsFailure != null) {
+                throw new InvalidConfigurationException("anciens fichiers non repris : " + essentialsFailure);
+            }
+            installLegacyItems();
         }
         YamlConfiguration config = ModuleFiles.read(this, type, legacy);
         for (String data : type.dataFiles()) {
@@ -418,7 +434,9 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     /** /shtweaks reload &lt;module&gt; : relit le seul fichier du module, qui garde ses réglages s'il est illisible. */
     public void reloadModule(CommandSender sender, String id) {
-        ModuleType type = type(id);
+        // Une fonction d'essentials (ancien module ou plugin) : c'est essentials qui se relit
+        ModuleType type = type(EssentialsModule.featureNames().contains(id) ? "essentials" : id);
+        id = type == null ? id : type.id();
         if (type == null) {
             messages.send(sender, "command.unknown-module", "module", id);
             return;
@@ -465,8 +483,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         List<String> subcommands = new ArrayList<>(SUBCOMMANDS);
         for (ModuleType type : TYPES) {
             Module module = active.get(type.id());
-            if (module != null && module.hasCommand()) {
-                subcommands.add(type.id());
+            if (module != null) {
+                subcommands.addAll(module.subcommands());
             }
         }
         subcommands.removeIf(sub -> !sender.hasPermission("shtweaks.admin." + sub));
@@ -485,6 +503,16 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         full[0] = module;
         System.arraycopy(args, 0, full, 1, args.length);
         return full;
+    }
+
+    /** Module actif qui tient la sous-commande « sub » (son nom, ou celui d'une de ses fonctions). */
+    private Module moduleOf(String sub) {
+        for (Module module : new ArrayList<>(active.values())) {
+            if (module.subcommands().contains(sub)) {
+                return module;
+            }
+        }
+        return null;
     }
 
     @Override
@@ -519,7 +547,12 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
                     state(sender, type);
                 }
             }
-            default -> active.get(action).command(sender, Arrays.copyOfRange(args, 1, args.length));
+            default -> {
+                Module module = moduleOf(action);
+                if (module != null) {
+                    module.command(action, sender, Arrays.copyOfRange(args, 1, args.length));
+                }
+            }
         }
         return true;
     }
@@ -536,8 +569,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             if (args.length == 2 && action.equals("reload") && options.contains("reload")) {
                 options = TYPES.stream().map(ModuleType::id).toList();
             } else {
-                Module module = options.contains(action) ? active.get(action) : null;
-                options = module == null ? List.of() : module.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+                Module module = options.contains(action) ? moduleOf(action) : null;
+                options = module == null ? List.of() : module.complete(action, sender, Arrays.copyOfRange(args, 1, args.length));
             }
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);

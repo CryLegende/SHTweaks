@@ -151,11 +151,37 @@ kittycannon:
   player-only: 'Seul un joueur peut exécuter cette commande.'
 
 essentials:
-  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks essentials stats'
-  # /shtweaks essentials stats sans zones (fonction zones coupée, ou module sans WorldGuard)
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks essentials &7<&estats&7|&eloadingscreen&7|&efunctions&7>'
+  # /shtweaks essentials stats sans zones (fonction zones coupée dans modules/essentials.yml)
   zones-off: '&7&l« &e&lSH &8&l» &7La fonction &ezones &7est coupée dans &emodules/essentials.yml&7.'
   # {zones} régions réglées, {players} joueurs qui ont quelque chose de donné, {crossings} franchissements de limite de région vus (toutes régions), {concerned} dont une région réglée, {entries} commandes d'entrée lancées, {avgcross} µs moyens par franchissement vu, {avgupdate} µs moyens pour appliquer une zone
   stats: '&7&l« &e&lSH &8&l» &e{zones} &7régions réglées, &e{players} &7joueur(s) touché(s). Depuis le démarrage : &e{crossings} &7franchissements de région vus, &e{concerned} &7dans une région réglée, &e{entries} &7commande(s) d''entrée lancée(s). Coût : &e{avgcross} µs &7par franchissement, &e{avgupdate} µs &7pour appliquer une zone.'
+  # /shtweaks essentials functions. {function} : nom de la fonction, {plugin} : le plugin qui manque ou qui l'a remplacée
+  functions-header: '&7&l« &e&lSH &8&l» &7Fonctions du module essentials :'
+  function-on: '&8 • &a{function} &7active'
+  function-off: '&8 • &7{function} &8coupée'
+  function-missing: '&8 • &c{function} &7coupée : &c{plugin} &7absent'
+  function-retired: '&8 • &c{function} &7coupée : &c{plugin} &7est encore installé'
+  function-failed: '&8 • &c{function} &7coupée : erreur au démarrage, voir la console'
+  # /shtweaks essentials loadingscreen quand la fonction est coupée
+  loadingscreen-off: '&7&l« &e&lSH &8&l» &7La fonction &eloadingscreen &7est coupée dans &emodules/essentials.yml&7.'
+
+gardefous:
+  # Pose du crafter (bloquer-crafter).
+  crafter: '&7&l« &c&lSH &8&l» &7Le &ccrafter &7est désactivé sur SkyHand.'
+  # Brassage d'une potion de potions-bloquees.
+  potion: '&7&l« &c&lSH &8&l» &7Cette potion est &cdésactivée &7sur SkyHand.'
+  # Remplissage d'un bundle (bloquer-bundle).
+  bundle: '&7&l« &c&lSH &8&l» &7Le &cbundle &7ne peut plus être rempli sur SkyHand.'
+
+loadingscreen:
+  # /shtweaks essentials loadingscreen
+  status-header: '&7&l« &a&lSH &8&l» &7Changements de monde sans écran de chargement depuis le démarrage :'
+  status-line: '&7  Changements de monde sans écran : &a{handled} &7(arrivée confirmée : &a{confirmed}&7, délai dépassé : &c{timeouts}&7, interrompus : &e{aborted}&7)'
+  status-entities: '&7  Entités de l''ancien monde retirées du client : &a{removed}'
+  status-active: '&7  En cours : &a{active}'
+  # Le serveur ne laisse pas prévenir du chargement du client, ou la fonction est coupée : l'écran de chargement reste.
+  status-unavailable: '&7&l« &c&lSH &8&l» &7La fonction ne peut pas prévenir le serveur du chargement du client : &cl''écran de chargement reste&7.'
 
 cropsloots:
   # Au joueur dont la récolte donne un loot (texte complet, préfixe compris).

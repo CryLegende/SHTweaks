@@ -1,0 +1,15 @@
+# ============================================================================
+#  SHTweaks · module items
+# ============================================================================
+#  Les objets au sol ne brûlent plus dans la lave ou le feu et résistent aux
+#  explosions.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  items relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+# ============================================================================
+
+enabled: false
+# Items qui restent destructibles (un cactus récolté sur un cactus disparaît, comme en vanilla).
+excluded:
+  - CACTUS

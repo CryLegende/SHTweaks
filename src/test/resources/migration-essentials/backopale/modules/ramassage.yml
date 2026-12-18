@@ -1,0 +1,45 @@
+# ============================================================================
+#  SHTweaks · module ramassage
+# ============================================================================
+#  Particule et son de ramassage quand un coffre collecteur AdvancedChests
+#  prend un objet que le joueur vient de lâcher ou de faire tomber.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  ramassage relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#  Demande AdvancedChests : sans lui, le module reste coupé.
+# ============================================================================
+
+enabled: false
+# Un objet lâché (touche de jet) ou tombé d'un bloc que le joueur vient de casser, et ramassé aussitôt par un
+# coffre collecteur AdvancedChests (ramassage du chunk activé), n'apparaît jamais au sol et n'arrive pas dans
+# son inventaire : il voit une petite particule et entend un son de ramassage, à l'endroit où l'objet serait
+# tombé. Seul ce joueur les perçoit. Ce qui n'est pas son fait (cactus, mobs, entonnoirs, casse automatique
+# d'un générateur, autres plugins) ne déclenche rien, pas plus qu'un objet qu'un plugin range ailleurs
+# (générateur amélioré en récupération automatique ou relié à un coffre).
+#
+# Délai minimal, en millisecondes, entre deux signaux pour un même joueur (particule et son ensemble).
+cooldown-ms: 1000
+# Distance maximale, en blocs, entre le bloc cassé ou l'objet lâché et l'endroit où tombe l'objet ramassé
+# (casse en zone, minerai en veine).
+radius: 8.0
+particle:
+  # Nom d'une particule Bukkit sans données (FLAME, END_ROD, GLOW, HAPPY_VILLAGER...).
+  type: FLAME
+  # Vitesse verticale de la particule, en blocs par tick (0 = elle reste sur place).
+  rise: 0.02
+  # Objet lâché avec la touche de jet : il apparaît à hauteur des yeux, la particule est placée devant le
+  # joueur, à cette distance en blocs (0 = à l'endroit de l'objet) et à « below-eyes » blocs sous ses yeux.
+  # Un objet tombé d'un bloc cassé garde l'endroit où il serait tombé.
+  forward: 1.1
+  below-eyes: 0.4
+  # false : le réglage « Particules » du client s'applique. true : toujours affichée.
+  force: false
+sound:
+  # Nom d'un son Bukkit ou clé Minecraft ; vide : aucun son.
+  # Le ramassage normal d'un objet (ENTITY_ITEM_PICKUP) joue déjà à la hauteur maximale du jeu : il ne se
+  # distinguerait pas d'un vrai ramassage.
+  name: BLOCK_NOTE_BLOCK_CHIME
+  volume: 0.3
+  # De 0.5 (grave) à 2.0 (aigu).
+  pitch: 1.8

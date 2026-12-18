@@ -1,0 +1,23 @@
+# ============================================================================
+#  SHTweaks · module signedit
+# ============================================================================
+#  Modifier une pancarte déjà écrite : VIP, sur son île.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  signedit relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#  Demande SuperiorSkyblock2 : sans lui, le module reste coupé.
+#
+#  Permissions :
+#    shtweaks.signedit.use
+#      Modifier une pancarte de son île (op par défaut)
+#    shtweaks.signedit.bypass
+#      Modifier toutes les pancartes, partout (op)
+#
+#  Textes : section signedit de messages.yml.
+# ============================================================================
+
+enabled: true
+# Mondes où la règle s'applique ; ailleurs, seule la permission bypass permet d'éditer.
+worlds:
+- SuperiorWorld
