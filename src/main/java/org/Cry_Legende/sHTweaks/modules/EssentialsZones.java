@@ -239,8 +239,9 @@ final class EssentialsZones {
         if (current == this) {
             current = null;
         }
-        if (Bukkit.isStopping()) {
-            // Les joueurs gardent leurs traces (vitesse d'origine, effets ambiants) : ils sont reconnus à la connexion
+        if (Bukkit.isStopping() || !plugin.isEnabled()) {
+            // Arrêt du serveur ou du plugin (rechargement à chaud) : aucune tâche ne peut plus être lancée. Les joueurs
+            // gardent leurs traces (vitesse d'origine, effets ambiants), reconnues à la connexion ou au prochain start()
             return;
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
