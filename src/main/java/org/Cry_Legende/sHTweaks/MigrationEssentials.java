@@ -181,6 +181,10 @@ public final class MigrationEssentials {
                 if (on == null && PLUGINS.stream().anyMatch(p -> p.function().equals(function))) {
                     on = false;
                 }
+                if (function.equals("legacyitems")) {
+                    // Vient de SHGardeFous (relecture des anciens objets) : allumée là où il tournait
+                    on = in.configs().containsKey("gardefous");
+                }
                 if (on != null) {
                     Section jarSection = sectionOf(lines, function);
                     bodies.put(function, setEnabled(new ArrayList<>(lines.subList(jarSection.keyLine + 1, jarSection.end)), on, function));

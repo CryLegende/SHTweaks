@@ -81,6 +81,8 @@ class MigrationEssentialsTest {
         assertTrue(temp.getStringList("blacklist").size() > 20);
         assertFalse(temp.contains("Delay"));
 
+        // legacyitems : SHGardeFous tournait, la relecture des anciens objets aussi
+        assertTrue(result.getBoolean("legacyitems.enabled"));
         // gardefous : sans les anciens textes ni la liste de JSON, avec ses interrupteurs
         ConfigurationSection guard = result.getConfigurationSection("gardefous");
         assertTrue(guard.getBoolean("enabled"));
@@ -141,6 +143,8 @@ class MigrationEssentialsTest {
             assertFalse(result.getBoolean(function + ".enabled"), function);
             assertTrue(plan.defaulted().contains(function), function);
         }
+        // La relecture des anciens objets venait de SHGardeFous : absent du lobby, elle y reste coupée
+        assertFalse(result.getBoolean("legacyitems.enabled"));
         // zones, seule fonction du lobby, garde son état
         assertTrue(result.getBoolean("zones.enabled"));
         assertTrue(result.getBoolean("enabled"));
