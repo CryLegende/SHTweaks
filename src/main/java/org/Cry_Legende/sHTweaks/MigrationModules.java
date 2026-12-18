@@ -251,11 +251,26 @@ final class MigrationModules {
             }
             plan = plan(text, bundled(plugin, "config.yml"), jarModules);
         } catch (Echec | IOException e) {
+            if (!existing(plugin.getDataFolder().toPath()).isEmpty()) {
+                plugin.getLogger().severe("config.yml : section modules ignorée (" + e.getMessage() + ") ; les fichiers de"
+                        + " modules/ font foi. Reporter à la main ce qui manque, puis retirer la section modules de config.yml.");
+                return null;
+            }
             plugin.getLogger().severe("config.yml : réglages des modules non déplacés vers modules/ (" + e.getMessage()
                     + ") ; rien n'est écrit, les modules restent lus dans config.yml.");
             return legacy(text);
         }
         if (plan == null) {
+            return null;
+        }
+        // Une section revenue dans config.yml après la migration n'écrase jamais un fichier de module : seul un fichier
+        // identique à ce que la migration écrirait (arrêt au milieu d'une migration) est réécrit
+        List<String> conflicts = conflicts(plugin.getDataFolder().toPath(), plan);
+        if (!conflicts.isEmpty()) {
+            plugin.getLogger().severe("config.yml a une section modules alors que modules/ existe déjà (" + String.join(", ",
+                    conflicts.subList(0, Math.min(5, conflicts.size()))) + (conflicts.size() > 5 ? "..." : "") + ") : rien"
+                    + " n'est déplacé, les fichiers des modules font foi. Reporter à la main ce qui manque (modules."
+                    + String.join(", modules.", plan.moved()) + "), puis retirer la section modules de config.yml.");
             return null;
         }
         try {
@@ -439,6 +454,33 @@ final class MigrationModules {
             throw new Echec(name + " illisible : " + (cut < 0 ? message : message.substring(0, cut)));
         }
         return yaml;
+    }
+
+    /** Fichiers de modules/ déjà là et différents de ce que la migration écrirait. */
+    static List<String> conflicts(Path folder, Plan plan) {
+        List<String> conflicts = new ArrayList<>();
+        for (Map.Entry<String, String> file : plan.files().entrySet()) {
+            Path existing = folder.resolve(ModuleFiles.fileName(file.getKey()));
+            try {
+                if (Files.exists(existing) && !Files.readString(existing, StandardCharsets.UTF_8).equals(file.getValue())) {
+                    conflicts.add(file.getKey());
+                }
+            } catch (IOException e) {
+                conflicts.add(file.getKey());
+            }
+        }
+        return conflicts;
+    }
+
+    /** Modules de l'ancienne version qui ont déjà leur fichier dans modules/. */
+    static List<String> existing(Path folder) {
+        List<String> found = new ArrayList<>();
+        for (String id : OLD_MODULES) {
+            if (Files.exists(folder.resolve(ModuleFiles.fileName(id)))) {
+                found.add(id);
+            }
+        }
+        return found;
     }
 
     private static YamlConfiguration legacy(String text) {

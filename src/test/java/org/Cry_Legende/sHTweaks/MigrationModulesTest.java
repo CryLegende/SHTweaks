@@ -140,6 +140,22 @@ class MigrationModulesTest {
         assertNull(MigrationModules.plan(Files.readString(folder.resolve("config.yml")), jarConfig(), jarModules()));
     }
 
+    @Test
+    void aSectionBackInConfigNeverOverwritesModuleFiles(@org.junit.jupiter.api.io.TempDir Path folder) throws Exception {
+        String old = "modules:\n  items:\n    enabled: false\n  void:\n    enabled: true\n    below: -60\n";
+        Files.writeString(folder.resolve("config.yml"), old);
+        MigrationModules.Plan first = MigrationModules.plan(old, jarConfig(), jarModules());
+        MigrationModules.apply(folder, first);
+        // Arrêt au milieu : config.yml a encore sa section, les fichiers sont ceux qu'on écrirait, on peut refaire
+        assertTrue(MigrationModules.conflicts(folder, first).isEmpty());
+        // Un outil remet une section dans le nouveau config.yml : aucun fichier de module ne doit être réécrit
+        String back = Files.readString(folder.resolve("config.yml")) + "modules:\n  void:\n    worlds:\n      events:\n        position: \"0/1/0\"\n";
+        MigrationModules.Plan again = MigrationModules.plan(back, jarConfig(), jarModules());
+        assertNotNull(again);
+        assertFalse(MigrationModules.conflicts(folder, again).isEmpty());
+        assertEquals(-60, yaml(Files.readString(folder.resolve("modules/void.yml"))).getInt("below"));
+    }
+
     /**
      * Sur des copies des config.yml de prod (-Dshtweaks.prod=dossier avec &lt;serveur&gt;/config.yml,
      * -Dshtweaks.oldjar=config.yml du jar d'avant, -Dshtweaks.out=dossier où écrire le résultat) : chaque valeur lue
