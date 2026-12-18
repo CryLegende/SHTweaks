@@ -219,9 +219,8 @@ public final class AutoToolModule extends Module implements CommandExecutor {
         if (!eligible(player)) {
             return;
         }
-        long count = clicks.sum();
         clicks.increment();
-        if ((count & 15) == 0) {
+        if ((System.nanoTime() >> 3 & 15) == 0) {
             long started = System.nanoTime();
             switchForBlock(player, block);
             sampled.increment();

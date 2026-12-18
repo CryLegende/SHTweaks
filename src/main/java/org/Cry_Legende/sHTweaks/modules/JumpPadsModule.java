@@ -242,7 +242,7 @@ public final class JumpPadsModule extends Module {
     public void onMove(PlayerMoveEvent event) {
         // Un déplacement sur 64 est chronométré : le coût du filtre se lit dans /shtweaks jumppads stats
         moves.increment();
-        if ((event.getPlayer().getEntityId() + event.getTo().getBlockX() & 63) != 0) {
+        if ((System.nanoTime() >> 3 & 63) != 0) {
             handleMove(event);
             return;
         }
