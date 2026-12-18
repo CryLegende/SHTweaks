@@ -1,0 +1,41 @@
+# ============================================================================
+#  SHTweaks · module void
+# ============================================================================
+#  Un joueur qui tombe dans le vide revient au point de retour de son monde,
+#  sans dégâts de chute.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  void relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes :
+#    /shtweaks void set
+#      Votre position devient le point de retour du vide du monde où vous êtes
+#      (écrit dans ce fichier).
+#
+#  Permissions :
+#    shtweaks.admin.void
+#      /shtweaks void (op)
+#
+#  Textes : section void de messages.yml.
+# ============================================================================
+
+enabled: true
+# Un joueur qui tombe sous la hauteur below est ramené au point de retour du monde où il se trouve, sans dégâts
+# de chute. Seuls les mondes listés sous worlds sont concernés (les îles ont le retour de SuperiorSkyblock2) ; un
+# joueur en spectateur n'est jamais ramené. Message au joueur ramené : void.rescued (messages.yml).
+# /shtweaks void set, lancé en jeu, fait de votre position le point de retour du monde où vous êtes.
+#
+# Hauteur sous laquelle un joueur est ramené.
+below: -50
+# Point de retour de chaque monde : position « x/y/z », yaw et pitch (direction du regard) facultatifs, below
+# facultatif (hauteur propre au monde). Un point plus bas que la hauteur de retour de son monde est ignoré.
+worlds:
+  world:
+    position: "0.5/65/0.5"
+    yaw: 90
+sound:
+  # Son entendu par le joueur ramené (nom Bukkit ou clé Minecraft) ; vide ou none : aucun.
+  name: ENTITY_ENDERMAN_TELEPORT
+  volume: 0.3
+  pitch: 1.0

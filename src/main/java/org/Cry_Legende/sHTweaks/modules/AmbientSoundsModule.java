@@ -17,7 +17,6 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Sons d'ambiance (modules.ambientsounds.sounds) : chaque son est joué à une position d'un monde, aux seuls joueurs à
+ * Sons d'ambiance (modules/ambientsounds.yml, sounds) : chaque son est joué à une position d'un monde, aux seuls joueurs à
  * portée qui ne les ont pas coupés. Le choix d'un joueur est gardé sur lui (/shtweaks ambientsounds, menu /settings).
  *
  * <p>Un son ordinaire est joué au même moment à tous les joueurs à portée, à intervalle fixe ou tiré au sort. Une boucle
@@ -127,7 +126,6 @@ public final class AmbientSoundsModule extends Module {
     /** Sons et curseurs distincts de la configuration. */
     private final Set<Channel> channels = new HashSet<>();
     private NamespacedKey mutedKey;
-    private BukkitTask task;
     private int loopCheck;
     private long tick;
 
@@ -157,7 +155,7 @@ public final class AmbientSoundsModule extends Module {
         }
         byWorld.forEach((world, list) -> zones.add(new Zone(world, List.copyOf(list))));
         startedAt = System.nanoTime();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::run, 1L, 1L);
+        repeat(this::run, 1L, 1L);
     }
 
     /** Un son de la configuration, ou null (avec un avertissement) s'il est mal réglé. */
@@ -192,7 +190,7 @@ public final class AmbientSoundsModule extends Module {
         try {
             return SoundCategory.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().warning(path("sounds." + name + ".category") + " : « " + raw + " » inconnu, AMBIENT utilisé.");
+            warn("sounds." + name + ".category", "« " + raw + " » inconnu, AMBIENT utilisé.");
             return SoundCategory.AMBIENT;
         }
     }
@@ -228,10 +226,6 @@ public final class AmbientSoundsModule extends Module {
 
     @Override
     protected void unload() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         // Les boucles repartent après un rechargement : celles d'avant sont arrêtées pour ne pas jouer en double
         for (Player player : Bukkit.getOnlinePlayers()) {
             for (Zone zone : zones) {

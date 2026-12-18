@@ -1,0 +1,21 @@
+# ============================================================================
+#  SHTweaks · module farmland
+# ============================================================================
+#  Terres labourées toujours humides : elles ne sèchent pas et ne redeviennent
+#  pas de la terre ; piétinement réglable.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  farmland relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+# ============================================================================
+
+enabled: true
+# Mondes où les terres labourées restent humides ; liste vide : tous les mondes.
+# Une terre sèche se mouille dès qu'un bloc voisin change ou qu'une voisine essaie de sécher.
+worlds:
+  - world
+# Qui ne piétine pas la terre labourée en retombant dessus (saut, chute) :
+#   PLAYERS  les joueurs seulement (les mobs piétinent comme en vanilla)
+#   ALL      les joueurs et les mobs
+#   NONE     personne : piétinement vanilla
+trample: PLAYERS

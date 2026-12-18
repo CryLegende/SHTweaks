@@ -1,0 +1,79 @@
+# ============================================================================
+#  SHTweaks · module cropsloots
+# ============================================================================
+#  Récolte de l'île : une culture récoltée par un joueur a une chance de faire
+#  apparaître une orbe d'expérience et une chance de donner un loot bonus,
+#  choisi parmi les objets rangés dans cropsloots/loots.yml (objets
+#  personnalisés, clés de caisse...). Seules comptent les cultures mûres (blé,
+#  carottes...) récoltées sans Toucher de soie ; une pastèque ou une citrouille
+#  doit tenir à sa tige ; une culture sans âge (cactus, canne à sucre, kelp) a
+#  un délai par bloc.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  cropsloots relit ce fichier et cropsloots/loots.yml : si l'un est illisible,
+#  le module garde ses réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes (/shcropsloots mène au même endroit : /shcropsloots add <nom>...) :
+#    /shtweaks cropsloots add <nom>
+#      Range l'objet tenu en main dans cropsloots/loots.yml sous ce nom.
+#    /shtweaks cropsloots remove <nom>
+#      Retire un loot.
+#    /shtweaks cropsloots list
+#      Les loots rangés et le nombre de cultures actives.
+#    /shtweaks cropsloots give <nom> [joueur]
+#      Donne un exemplaire d'un loot, à soi ou à un joueur connecté.
+#    /shtweaks cropsloots reload
+#      Comme /shtweaks reload cropsloots.
+#    /shtweaks cropsloots stats
+#      Cultures traitées, loots trouvés et coût mesuré depuis le démarrage du
+#      module.
+#
+#  Permissions :
+#    shtweaks.admin.cropsloots
+#      /shtweaks cropsloots et /shcropsloots (op).
+#
+#  Journal (SHLogs, dossier logs.folder) : un résumé par joueur toutes les
+#  logs.summary-minutes minutes dans « recoltes » (récoltes récompensées,
+#  orbes, exp, loots) et une ligne par loot trouvé dans « loots » ; une récolte
+#  seule n'écrit jamais rien. Sans SHLogs, rien n'est écrit.
+#
+#  crops.<CULTURE> (nom du bloc : WHEAT, CARROTS, NETHER_WART, COCOA...) :
+#    enabled      true : la culture rapporte.
+#    exp          Expérience de l'orbe.
+#    chance-exp   Chance, en pourcentage, de faire apparaître l'orbe.
+#    chance-item  Chance, en pourcentage, de donner un loot.
+#    drops        Poids de chaque loot (nom dans cropsloots/loots.yml) quand un
+#                 loot est donné. Sans drops, tous les loots ont le même poids.
+#
+#  Textes : section cropsloots de messages.yml.
+# ============================================================================
+
+enabled: true
+crops:
+  WHEAT:
+    enabled: true
+    exp: 2
+    chance-exp: 20
+    chance-item: 1
+    drops:
+      loot_commun: 10
+      loot_rare: 1
+  PUMPKIN:
+    enabled: true
+    exp: 3
+    chance-exp: 30
+    chance-item: 1
+  CACTUS:
+    enabled: true
+    exp: 1
+    chance-exp: 5
+    chance-item: 1
+# Délai, en secondes, avant qu'une culture sans âge (cactus, canne à sucre, kelp) rapporte de nouveau au même endroit.
+special-cooldown: 60
+logs:
+  # Dossier de SHLogs où le journal est écrit.
+  folder: SHCropsLoots
+  # Minutes entre deux résumés par joueur dans « recoltes » ; 0 : pas de résumé.
+  summary-minutes: 10
+  # Une ligne par loot trouvé dans « loots ».
+  loot-lines: true

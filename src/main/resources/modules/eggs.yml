@@ -1,0 +1,28 @@
+# ============================================================================
+#  SHTweaks · module eggs
+# ============================================================================
+#  Un œuf lancé ne fait pas éclore de poule hors de son île (ni sur l'île
+#  voisine), ni dans les mondes de la liste.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  eggs relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Permissions :
+#    shtweaks.eggs.bypass
+#      Un œuf lancé fait éclore une poule partout (personne par défaut)
+#
+#  Textes : section eggs de messages.yml.
+# ============================================================================
+
+enabled: true
+# Un œuf lancé ne fait pas éclore de poule : hors de l'île dont le lanceur est membre (il se tient sur l'île d'un
+# autre ou hors de toute île, ou l'œuf tombe sur l'île voisine), et dans les mondes de la liste. Le lanceur reçoit
+# le message eggs.blocked. Permission shtweaks.eggs.bypass : l'œuf éclôt partout.
+# Sans SuperiorSkyblock2, seule la liste de mondes compte.
+require-own-island: true
+# Mondes où les œufs ne font jamais éclore de poule (majuscules sans importance).
+worlds:
+  - spawn
+  - arene
+  - minijeux

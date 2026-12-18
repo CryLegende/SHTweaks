@@ -48,7 +48,7 @@ public final class PlayerInteractModule extends Module {
         }
     }
 
-    /** Liste de config.yml ; la clé absente donne la valeur par défaut, une liste vide reste vide. */
+    /** Liste du fichier du module ; la clé absente donne la valeur par défaut, une liste vide reste vide. */
     private static List<String> list(ConfigurationSection config, String key, List<String> fallback) {
         return config.isSet(key) ? List.copyOf(config.getStringList(key)) : fallback;
     }

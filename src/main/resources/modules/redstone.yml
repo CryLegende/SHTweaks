@@ -1,0 +1,19 @@
+# ============================================================================
+#  SHTweaks · module redstone
+# ============================================================================
+#  Relance la redstone que SuperiorSkyblock2 a bloquée pendant que l'île
+#  n'avait aucun membre connecté (disable-redstone-offline).
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  redstone relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#  Demande SuperiorSkyblock2 : sans lui, le module reste coupé.
+# ============================================================================
+
+enabled: true
+# Délai, en ticks, entre deux recherches de blocs à relancer sur les îles redevenues actives.
+interval-ticks: 20
+# Blocs retenus au maximum par chunk ; au-delà, les suivants ne sont pas relancés.
+max-per-chunk: 1024
+# Écrire dans la console le nombre de blocs relancés.
+log: true

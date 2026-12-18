@@ -37,7 +37,6 @@ public final class RecountModule extends Module {
     private static final long SAVE_INTERVAL_TICKS = 30 * 20L;
 
     private final Set<UUID> done = ConcurrentHashMap.newKeySet();
-    private final List<BukkitTask> tasks = new ArrayList<>();
     private File file;
     private double minTps;
     private boolean log;
@@ -59,14 +58,12 @@ public final class RecountModule extends Module {
             }
         }
         busy = false;
-        tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::check, intervalTicks, intervalTicks));
-        tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::saveIfDirty, SAVE_INTERVAL_TICKS, SAVE_INTERVAL_TICKS));
+        repeat(this::check, intervalTicks, intervalTicks);
+        repeat(this::saveIfDirty, SAVE_INTERVAL_TICKS, SAVE_INTERVAL_TICKS);
     }
 
     @Override
     protected void unload() {
-        tasks.forEach(BukkitTask::cancel);
-        tasks.clear();
         if (dirty) {
             dirty = false;
             writeFile(file, snapshot());

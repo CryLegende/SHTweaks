@@ -65,7 +65,7 @@ public final class CondenseModule extends Module implements CommandExecutor, Tab
             retry = plugin.getServer().getScheduler().runTask(plugin, () -> {
                 retry = null;
                 if (!install()) {
-                    plugin.getLogger().warning(path("command") + " : commande /" + commandName + " introuvable, module condense sans effet.");
+                    warn("command", "commande /" + commandName + " introuvable, module condense sans effet.");
                 }
             });
         }

@@ -4,7 +4,7 @@ import org.Cry_Legende.sHTweaks.NomsJeu;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 
-/** Lecture des sons de config.yml. */
+/** Lecture des sons des fichiers des modules. */
 final class Sounds {
 
     private Sounds() {

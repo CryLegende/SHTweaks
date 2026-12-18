@@ -1,0 +1,49 @@
+# ============================================================================
+#  SHTweaks · module doors
+# ============================================================================
+#  Portes, trappes et portillons ouverts reprennent leur état ; les doubles
+#  portes s'ouvrent ensemble ; un clic gauche frappe à la porte.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  doors relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Permissions :
+#    shtweaks.doors.bypass
+#      Ce que le joueur ouvre ne reprend pas son état (op)
+# ============================================================================
+
+enabled: true
+# Délai, en secondes, avant qu'une porte, une trappe ou un portillon reprenne son état.
+delay-seconds: 3
+worlds:
+  - world
+pairs:
+  # Les deux battants d'une double porte s'ouvrent ensemble.
+  doors: true
+  # Deux trappes identiques côte à côte s'ouvrent ensemble.
+  trapdoors: true
+  # true : seulement dans les mondes ci-dessus ; false : partout.
+  only-in-worlds: false
+sound:
+  # Volume du bruit de la porte, de la trappe ou du portillon qui reprend son état (0 = silence).
+  volume: 1.0
+# Clic gauche sur une porte, une trappe ou un portillon : un bruit de « toc » entendu autour (rien ne s'ouvre).
+# Pas en créatif ni en spectateur, au plus un toc par joueur toutes les cooldown-ms millisecondes.
+knock:
+  enabled: true
+  blocks:
+    doors: true
+    trapdoors: true
+    gates: true
+  # true : seulement la main vide ; true pour require-sneak : seulement accroupi.
+  require-empty-hand: false
+  require-sneak: false
+  cooldown-ms: 250
+  # Sons (nom du jeu, ancien ou clé minecraft:...) pour le bois et pour le fer ; vide ou none = aucun son.
+  sound-wood: ITEM_SHIELD_BLOCK
+  sound-iron: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
+  volume: 1.0
+  pitch: 1.0
+  # Catégorie du son dans les réglages du joueur (BLOCKS, AMBIENT, PLAYERS...).
+  sound-category: BLOCKS

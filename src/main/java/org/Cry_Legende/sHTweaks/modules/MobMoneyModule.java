@@ -45,7 +45,7 @@ public final class MobMoneyModule extends Module {
     private record Mob(double min, double max, double chance) {
     }
 
-    /** Réglages lus dans config.yml, remplacés d'un bloc au rechargement. */
+    /** Réglages lus dans modules/mobmoney.yml, remplacés d'un bloc au rechargement. */
     private record Settings(Map<EntityType, Mob> mobs, Set<String> disabledWorlds, Set<SpawnReason> excludedReasons,
                             boolean babies, boolean creative, double lootingPercent,
                             String sound, float soundVolume, float soundPitch,
@@ -64,14 +64,14 @@ public final class MobMoneyModule extends Module {
                 ConfigurationSection entry = table.getConfigurationSection(key);
                 EntityType type = entityType(key);
                 if (type == null || entry == null) {
-                    plugin.getLogger().warning(path("mobs." + key) + " : type de mob inconnu, ignoré.");
+                    warn("mobs." + key, "type de mob inconnu, ignoré.");
                     continue;
                 }
                 double min = entry.getDouble("min");
                 double max = Math.max(min, entry.getDouble("max", min));
                 double chance = entry.getDouble("chance", 100);
                 if (min < 0 || chance <= 0) {
-                    plugin.getLogger().warning(path("mobs." + key) + " : montant négatif ou chance à 0, ignoré.");
+                    warn("mobs." + key, "montant négatif ou chance à 0, ignoré.");
                     continue;
                 }
                 mobs.put(type, new Mob(min, max, chance));
@@ -82,7 +82,7 @@ public final class MobMoneyModule extends Module {
             try {
                 excluded.add(SpawnReason.valueOf(name.toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning(path("excluded-spawn-reasons") + " : origine inconnue « " + name + " ».");
+                warn("excluded-spawn-reasons", "origine inconnue « " + name + " ».");
             }
         }
         ConfigurationSection sound = config.getConfigurationSection("sound");
@@ -93,7 +93,7 @@ public final class MobMoneyModule extends Module {
             try {
                 particleType = Particle.valueOf(particle.getString("type", "HAPPY_VILLAGER").toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning(path("particle.type") + " : particule inconnue, aucune.");
+                warn("particle.type", "particule inconnue, aucune.");
             }
         }
         settings = new Settings(mobs, Set.copyOf(config.getStringList("disabled-worlds")), excluded,

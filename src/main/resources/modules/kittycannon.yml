@@ -1,0 +1,31 @@
+# ============================================================================
+#  SHTweaks · module kittycannon
+# ============================================================================
+#  /kittycannon : un chat qui explose.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  kittycannon relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes :
+#    /kittycannon
+#      Lance un chat qui explose.
+#
+#  Permissions :
+#    shtweaks.kittycannon.use
+#      /kittycannon (op)
+# ============================================================================
+
+enabled: true
+# Chance de faire apparaître un bébé chat, en pourcentage.
+baby-cat-chance: 10
+sound-spawn:
+  # Son du chat quand il apparaît (nom Bukkit ou clé Minecraft ; vide ou none = aucun son).
+  name: ENTITY_CAT_AMBIENT
+  volume: 0.3
+  pitch: 1.0
+sound-end:
+  # Son du chat quand il disparaît dans un nuage.
+  name: ENTITY_GENERIC_EXPLODE
+  volume: 0.1
+  pitch: 1.6

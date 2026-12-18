@@ -24,7 +24,6 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -75,7 +74,6 @@ public final class RedstoneLimitModule extends Module {
     private float pitch;
     private double notifyRadius;
     private long notifyCooldownMillis;
-    private BukkitTask task;
 
     /** Dernier avertissement envoyé à chaque joueur, en millisecondes. */
     private final Map<UUID, Long> notified = new ConcurrentHashMap<>();
@@ -101,7 +99,7 @@ public final class RedstoneLimitModule extends Module {
             for (String name : types.getKeys(false)) {
                 Material material = org.Cry_Legende.sHTweaks.NomsJeu.materiau(name, null, null);
                 if (material == null || !material.isBlock()) {
-                    plugin.getLogger().warning(path("per-block-types") + " : bloc inconnu « " + name + " », ignoré.");
+                    warn("per-block-types", "bloc inconnu « " + name + " », ignoré.");
                 } else {
                     perType.put(material, types.getInt(name));
                 }
@@ -133,7 +131,7 @@ public final class RedstoneLimitModule extends Module {
         String soundName = config.getString("sound.name", "");
         sound = Sounds.sound(soundName);
         if (sound == null && !Sounds.silent(soundName)) {
-            plugin.getLogger().warning(path("sound.name") + " : son inconnu « " + soundName + " », aucun son.");
+            warn("sound.name", "son inconnu « " + soundName + " », aucun son.");
         }
         volume = (float) config.getDouble("sound.volume", 0.4);
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.0), 0.5, 2.0);
@@ -153,15 +151,11 @@ public final class RedstoneLimitModule extends Module {
             }
         }
         startedAt = System.nanoTime();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::nextPeriod, periodTicks, periodTicks);
+        repeat(this::nextPeriod, periodTicks, periodTicks);
     }
 
     @Override
     protected void unload() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         // Les blocs refusés de la période en cours sont gardés dans leur chunk : relancés au prochain démarrage
         Period last = period;
         period = new Period();

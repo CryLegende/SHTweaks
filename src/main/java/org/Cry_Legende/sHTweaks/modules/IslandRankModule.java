@@ -21,7 +21,6 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.math.BigInteger;
 import java.util.Iterator;
@@ -34,7 +33,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * Annonce au joueur les mouvements utiles de son île dans le classement (modules.islandrank).
+ * Annonce au joueur les mouvements utiles de son île dans le classement (modules/islandrank.yml).
  *
  * <p>La place est celle du scoreboard, %superior_island_top_level_position% : position de l'île dans la liste triée
  * LEVEL que SuperiorSkyblock2 tient à jour, plus un. Chaque joueur connecté est vérifié tous les interval-seconds,
@@ -69,7 +68,6 @@ public final class IslandRankModule extends Module {
     private SortingType sorting;
     /** Heure (ms) de la prochaine vérification de chaque joueur connecté. */
     private final Map<UUID, Long> nextCheck = new ConcurrentHashMap<>();
-    private BukkitTask task;
 
     // Coût mesuré, donné par /shtweaks islandrank stats et écrit dans la console à l'arrêt du module
     private long startedAt;
@@ -96,7 +94,7 @@ public final class IslandRankModule extends Module {
         String soundName = config.getString("sound.name", "BLOCK_NOTE_BLOCK_HARP");
         sound = Sounds.sound(soundName);
         if (sound == null && !Sounds.silent(soundName)) {
-            plugin.getLogger().warning(path("sound.name") + " : son « " + soundName + " » inconnu, aucun son.");
+            warn("sound.name", "son « " + soundName + " » inconnu, aucun son.");
         }
         volume = (float) Math.max(0.0, config.getDouble("sound.volume", 0.5));
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.2), 0.5, 2.0);
@@ -110,15 +108,11 @@ public final class IslandRankModule extends Module {
             nextCheck.put(player.getUniqueId(), now + 1000L + ThreadLocalRandom.current().nextLong(intervalMillis));
         }
         startedAt = System.nanoTime();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+        repeat(this::tick, 20L, 20L);
     }
 
     @Override
     protected void unload() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         nextCheck.clear();
         if (checks.sum() > 0) {
             plugin.getLogger().info("islandrank : " + stats());

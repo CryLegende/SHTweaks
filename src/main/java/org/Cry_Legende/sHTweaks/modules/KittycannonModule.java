@@ -8,7 +8,6 @@ import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.EntityType;
@@ -41,10 +40,7 @@ public final class KittycannonModule extends Module implements CommandExecutor {
         endSound = readSound(config, "sound-end", "ENTITY_GENERIC_EXPLODE", Sound.ENTITY_GENERIC_EXPLODE);
         endVolume = (float) config.getDouble("sound-end.volume", 0.1);
         endPitch = (float) config.getDouble("sound-end.pitch", 1.6);
-        PluginCommand command = plugin.getCommand("kittycannon");
-        if (command != null) {
-            command.setExecutor(this);
-        }
+        bindCommand("kittycannon", this);
     }
 
     /** Son d'une section {@code name / volume / pitch} ; vide ou none : aucun son, nom inconnu : {@code fallback}. */
@@ -52,18 +48,10 @@ public final class KittycannonModule extends Module implements CommandExecutor {
         String name = config.getString(section + ".name", defaultName);
         Sound sound = Sounds.sound(name);
         if (sound == null && !Sounds.silent(name)) {
-            plugin.getLogger().warning(path(section + ".name") + " : son inconnu « " + name + " », " + defaultName + " utilisé.");
+            warn(section + ".name", "son inconnu « " + name + " », " + defaultName + " utilisé.");
             return fallback;
         }
         return sound;
-    }
-
-    @Override
-    protected void unload() {
-        PluginCommand command = plugin.getCommand("kittycannon");
-        if (command != null && command.getExecutor() == this) {
-            command.setExecutor(null);
-        }
     }
 
     @Override

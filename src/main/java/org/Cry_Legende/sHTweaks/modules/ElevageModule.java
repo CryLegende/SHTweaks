@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.sHTweaks.modules.ElevageGroups.Snap;
 import org.bukkit.Chunk;
@@ -93,7 +92,6 @@ public final class ElevageModule extends Module {
     }
 
     private volatile Settings settings;
-    private ScheduledTask task;
     private volatile Cycle running;
 
     private NamespacedKey markKey;
@@ -140,15 +138,11 @@ public final class ElevageModule extends Module {
             return;
         }
         long period = settings.cycleTicks();
-        task = plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, t -> cycle(), period, period);
+        repeatGlobal(t -> cycle(), period, period);
     }
 
     @Override
     protected void unload() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         running = null;
         lastMessage.clear();
     }
@@ -176,7 +170,7 @@ public final class ElevageModule extends Module {
                 for (String name : worlds.getStringList(world)) {
                     Profile profile = defined.get(name.toLowerCase(Locale.ROOT));
                     if (profile == null) {
-                        plugin.getLogger().warning(path("worlds." + world) + " : profil inconnu « " + name + " », ignoré.");
+                        warn("worlds." + world, "profil inconnu « " + name + " », ignoré.");
                     } else {
                         list.add(profile);
                     }
@@ -209,7 +203,7 @@ public final class ElevageModule extends Module {
             } else {
                 EntityType parsed = entityType(type);
                 if (parsed == null) {
-                    plugin.getLogger().warning(path("profiles." + name + ".types") + " : type inconnu « " + type + " », ignoré.");
+                    warn("profiles." + name + ".types", "type inconnu « " + type + " », ignoré.");
                 } else {
                     types.add(parsed);
                 }
@@ -223,13 +217,13 @@ public final class ElevageModule extends Module {
                 case "disable-collisions" -> actions |= NO_COLLIDE;
                 case "disable-breeding" -> actions |= NO_BREED;
                 case "kill" -> kill = true;
-                default -> plugin.getLogger().warning(path("profiles." + name + ".actions") + " : action inconnue « " + action + " », ignorée.");
+                default -> warn("profiles." + name + ".actions", "action inconnue « " + action + " », ignorée.");
             }
         }
         boolean sameChunk = "same-chunk".equalsIgnoreCase(section.getString("distance", ""));
         int count = section.getInt("count");
         if ((!animals && types.isEmpty()) || count < 2 || (actions == 0 && !kill)) {
-            plugin.getLogger().warning(path("profiles." + name) + " : types, count (2 au moins) ou actions manquants, profil ignoré.");
+            warn("profiles." + name, "types, count (2 au moins) ou actions manquants, profil ignoré.");
             return null;
         }
         return new Profile(name, types, animals, count, sameChunk ? 0 : Math.max(1, section.getInt("distance", 5)), sameChunk,
@@ -528,7 +522,7 @@ public final class ElevageModule extends Module {
                 try {
                     classes.add(Class.forName(GOAL_PACKAGE + name));
                 } catch (ClassNotFoundException e) {
-                    plugin.getLogger().warning(path("random-movement-goals") + " : objectif inconnu « " + name + " », ignoré.");
+                    warn("random-movement-goals", "objectif inconnu « " + name + " », ignoré.");
                 }
             }
             goalClasses = classes;

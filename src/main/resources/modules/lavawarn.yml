@@ -1,0 +1,24 @@
+# ============================================================================
+#  SHTweaks · module lavawarn
+# ============================================================================
+#  Prévient les joueurs proches quand de la lave devient de l'obsidienne.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  lavawarn relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Textes : section lavawarn de messages.yml.
+# ============================================================================
+
+enabled: true
+sound:
+  # Nom du son à jouer à ceux qui reçoivent l'avertissement (vide ou none = aucun son).
+  # Liste des sons disponibles ici: https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Sound.html
+  # Exemple: BLOCK_NOTE_BLOCK_HARP, BLOCK_NOTE_BLOCK_PLING
+  name: "BLOCK_NOTE_BLOCK_HARP"
+  # Volume du son (0.0 à 2.0, 1.0 est normal)
+  volume: 0.5
+  # Hauteur (pitch) du son (0.5 à 2.0, 1.0 est normal)
+  pitch: 1.2
+# Rayon en blocs autour de l'obsidienne pour notifier les joueurs.
+radius: 15.0

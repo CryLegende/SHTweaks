@@ -26,7 +26,7 @@ public final class AnvilCostModule extends Module {
     protected void load(ConfigurationSection config) {
         maxCost = config.getInt("max-cost", 39);
         if (maxCost < 1) {
-            plugin.getLogger().warning(path("max-cost") + " : au moins 1 niveau, 39 utilisé.");
+            warn("max-cost", "au moins 1 niveau, 39 utilisé.");
             maxCost = 39;
         }
     }

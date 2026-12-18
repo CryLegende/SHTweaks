@@ -150,14 +150,53 @@ kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'
 
+cropsloots:
+  # Au joueur dont la récolte donne un loot (texte complet, préfixe compris).
+  loot-found: '&7&l« &bAgriculture &8&l» &7Vous avez trouvé quelque chose en retournant la terre !'
+  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots &7<&eadd&7|&eremove&7|&elist&7|&egive&7|&ereload&7|&estats&7>'
+  usage-add: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots add <nom>'
+  usage-remove: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots remove <nom>'
+  usage-give: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots give <nom> [joueur]'
+  player-only: '&7&l« &c&lSH &8&l» &7Cette commande demande un &cjoueur&7.'
+  # {player} : nom tapé
+  player-not-found: '&7&l« &c&lSH &8&l» &7Le joueur &c{player} &7n''est pas connecté.'
+  hold-item: '&7&l« &c&lSH &8&l» &7Vous devez tenir un &cobjet &7en main.'
+  # {name} : nom du loot
+  added: '&7&l« &a&lSH &8&l» &7Loot &a{name} &7ajouté.'
+  removed: '&7&l« &a&lSH &8&l» &7Loot &a{name} &7supprimé.'
+  not-found: '&7&l« &c&lSH &8&l» &7Le loot &c{name} &7n''existe pas.'
+  loots-unreadable: '&7&l« &c&lSH &8&l» &7cropsloots/loots.yml est &cillisible&7 : rien n''a été écrit. Corrigez le fichier puis &c/shtweaks reload cropsloots&7.'
+  save-failed: '&7&l« &c&lSH &8&l» &7Écriture de cropsloots/loots.yml &cimpossible&7, voir la console.'
+  list-empty: '&7&l« &e&lSH &8&l» &7Aucun loot rangé.'
+  # {count} : loots rangés, {crops} : cultures actives
+  list-header: '&7&l« &e&lSH &8&l» &e{count} &7loot(s), &e{crops} &7culture(s) active(s) :'
+  # {item} : type d'objet, {amount} : quantité
+  list-entry: '&8• &f{name} &7({item} x{amount})'
+  # {names} : noms ignorés
+  list-unreadable: '&7&l« &6&lSH &8&l» &7Loot(s) illisible(s) ignoré(s) : &6{names}&7.'
+  list-unknown-crops: '&7&l« &6&lSH &8&l» &7Culture(s) inconnue(s) ignorée(s) : &6{names}&7.'
+  # {player} : joueur qui reçoit
+  given: '&7&l« &a&lSH &8&l» &7Loot &a{name} &7donné à &a{player}&7.'
+  # {stats} : cultures traitées, loots, coût moyen
+  stats: '&7&l« &e&lSH &8&l» &7Récolte : &e{stats}&7.'
+
 command:
   no-permission: '&7&l« &c&lSH &8&l» &7Vous n''avez pas la &cpermission &7d''utiliser cette commande.'
   # /shtweaks sans argument ou avec une sous-commande inconnue. {subcommands} : celles que l'expéditeur peut utiliser
   usage-line: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks &7<&e{subcommands}&7>'
-  # /shtweaks reload : un fichier est illisible, rien n'a changé. {file} : fichier, {error} : première ligne de l'erreur
-  reload-error: '&7&l« &c&lSH &8&l» &7Rechargement annulé, &c{file} &7est illisible : &c{error}'
+  # /shtweaks reload : un fichier est illisible, ce qu'il règle n'a pas changé. {file} : fichier, {error} : première
+  # ligne de l'erreur (avec son numéro de ligne)
+  file-error: '&7&l« &c&lSH &8&l» &c{file} &7est illisible, ses réglages d''avant restent en place : &c{error}'
   reloaded: '&7&l« &a&lSH &8&l» &7Configuration rechargée : &a{active}/{total} modules &7actifs.'
+  # /shtweaks reload <module> avec un nom qui n'est à aucun module
+  unknown-module: '&7&l« &c&lSH &8&l» &7Aucun module ne s''appelle &c{module}&7 (&c/shtweaks modules&7).'
   modules-header: '&7&l« &e&lSH &8&l» &7Modules de SHTweaks :'
   module-on: '&8 • &a{module} &7actif'
   module-off: '&8 • &7{module} &8coupé'
   module-missing: '&8 • &c{module} &7coupé : &c{plugin} &7absent'
+  # Fichier du module illisible au démarrage : le module attend /shtweaks reload <module>
+  module-error: '&8 • &c{module} &7coupé : &c{file} &7illisible'
+  # Le module a démarré puis a rencontré une erreur (console)
+  module-failed: '&8 • &c{module} &7coupé : erreur au démarrage, voir la console'
+  # Le plugin dont le module a pris la place est encore installé
+  module-retired: '&8 • &c{module} &7coupé : &c{plugin} &7est encore installé'

@@ -23,7 +23,7 @@ import java.util.Map;
 
 /**
  * Un joueur qui tombe dans le vide est ramené au point de retour du monde où il se trouve, sans dégâts de chute.
- * Seuls les mondes de config.yml sont concernés ; un joueur en spectateur n'est jamais ramené.
+ * Seuls les mondes de modules/void.yml sont concernés ; un joueur en spectateur n'est jamais ramené.
  */
 public final class VoidModule extends Module {
 
@@ -49,7 +49,7 @@ public final class VoidModule extends Module {
                 ConfigurationSection world = worlds.getConfigurationSection(name);
                 Point point = world == null ? null : point(world);
                 if (point == null) {
-                    plugin.getLogger().warning(path("worlds." + name) + " : position illisible (x/y/z attendu), monde ignoré.");
+                    warn("worlds." + name, "position illisible (x/y/z attendu), monde ignoré.");
                 } else if (point.y() <= point.below()) {
                     plugin.getLogger().warning(path("worlds." + name) + " : le point de retour est sous la hauteur "
                             + point.below() + ", le joueur y retomberait sans fin : monde ignoré.");
@@ -62,7 +62,7 @@ public final class VoidModule extends Module {
         String soundName = config.getString("sound.name", "ENTITY_ENDERMAN_TELEPORT");
         sound = Sounds.sound(soundName);
         if (sound == null && !Sounds.silent(soundName)) {
-            plugin.getLogger().warning(path("sound.name") + " : son inconnu « " + soundName + " », aucun son.");
+            warn("sound.name", "son inconnu « " + soundName + " », aucun son.");
         }
         volume = (float) config.getDouble("sound.volume", 0.3);
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.0), 0.5, 2.0);
@@ -117,7 +117,7 @@ public final class VoidModule extends Module {
         return true;
     }
 
-    /** /shtweaks void set : le point de retour du monde devient la position du joueur, écrite dans config.yml. */
+    /** /shtweaks void set : le point de retour du monde devient la position du joueur, écrite dans modules/void.yml. */
     @Override
     protected void command(CommandSender sender, String[] args) {
         if (args.length != 1 || !args[0].equalsIgnoreCase("set")) {
@@ -144,7 +144,7 @@ public final class VoidModule extends Module {
             body.add("below: " + number(worldBelow));
         }
         try {
-            plugin.writeConfigEntry("modules.void.worlds", world, body);
+            plugin.writeModuleEntry(id(), "worlds", world, body);
         } catch (IOException | InvalidConfigurationException e) {
             send(sender, "set-error", "error", String.valueOf(e.getMessage()));
             return;

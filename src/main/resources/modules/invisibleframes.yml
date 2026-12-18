@@ -1,0 +1,32 @@
+# ============================================================================
+#  SHTweaks · module invisibleframes
+# ============================================================================
+#  Accroupi + clic droit sur un cadre qui tient un objet : le cadre devient
+#  invisible (et inversement).
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  invisibleframes relit ce seul fichier : s'il est illisible, le module garde
+#  ses réglages d'avant et la console donne la ligne fautive.
+#
+#  Permissions :
+#    shtweaks.invisibleframes.use
+#      Rendre un cadre invisible (tous les joueurs par défaut)
+#
+#  Textes : section invisibleframes de messages.yml.
+# ============================================================================
+
+enabled: true
+# Accroupi + clic droit sur un cadre (ou cadre lumineux) qui tient un objet : le cadre devient invisible, l'objet
+# reste (permission shtweaks.invisibleframes.use, tous les joueurs par défaut). Accroupi + clic droit sur un cadre
+# invisible, ou un coup dessus (main, flèche ou trident du joueur), le rend visible sans faire tomber l'objet. Là
+# où le joueur ne peut pas toucher au cadre (île d'un autre, zone protégée) et sur les cadres fixés (Fixed) des
+# plugins et du staff, rien ne change. Barre d'action : invisibleframes.hidden et .shown.
+particle:
+  # Particule sans données autour du cadre qui change ; vide ou none : aucune.
+  type: FIREWORK
+  count: 8
+sound:
+  # Son entendu par le joueur (nom Bukkit ou clé Minecraft) ; vide ou none : aucun.
+  name: ENTITY_EXPERIENCE_ORB_PICKUP
+  volume: 0.35
+  pitch: 1.2

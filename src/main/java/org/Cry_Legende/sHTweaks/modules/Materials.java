@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Logger;
 
-/** Lecture des listes de matériaux de config.yml ; un nom inconnu est signalé puis ignoré. */
+/** Lecture des listes de matériaux des fichiers des modules ; un nom inconnu est signalé puis ignoré. */
 final class Materials {
 
     private Materials() {

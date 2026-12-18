@@ -7,11 +7,11 @@ import org.Cry_Legende.sHTweaks.modules.AnvilsModule;
 import org.Cry_Legende.sHTweaks.modules.BonemealModule;
 import org.Cry_Legende.sHTweaks.modules.CollecteursModule;
 import org.Cry_Legende.sHTweaks.modules.CondenseModule;
+import org.Cry_Legende.sHTweaks.modules.CropsLootsModule;
 import org.Cry_Legende.sHTweaks.modules.CropsModule;
 import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.EggsModule;
 import org.Cry_Legende.sHTweaks.modules.ElevageModule;
-import org.Cry_Legende.sHTweaks.modules.MobMoneyModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
 import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
@@ -19,6 +19,7 @@ import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
 import org.Cry_Legende.sHTweaks.modules.ItemsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
+import org.Cry_Legende.sHTweaks.modules.MobMoneyModule;
 import org.Cry_Legende.sHTweaks.modules.PetsModule;
 import org.Cry_Legende.sHTweaks.modules.PlayerInteractModule;
 import org.Cry_Legende.sHTweaks.modules.RamassageModule;
@@ -29,14 +30,13 @@ import org.Cry_Legende.sHTweaks.modules.RefillModule;
 import org.Cry_Legende.sHTweaks.modules.SculkModule;
 import org.Cry_Legende.sHTweaks.modules.SignEditModule;
 import org.Cry_Legende.sHTweaks.modules.SlimesModule;
-import org.Cry_Legende.sHTweaks.modules.SpawnersAfkModule;
 import org.Cry_Legende.sHTweaks.modules.SpamKickModule;
+import org.Cry_Legende.sHTweaks.modules.SpawnersAfkModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -45,7 +45,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,108 +56,76 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Supplier;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class SHTweaks extends JavaPlugin implements TabCompleter {
 
-    /**
-     * Module connu du plugin. Son nom sert de clé dans config.yml et messages.yml, et de segment
-     * dans ses permissions (shtweaks.&lt;module&gt;.&lt;permission&gt;).
-     *
-     * @param factory         appelé seulement si les plugins requis sont là (ses classes ne sont pas chargées sinon)
-     * @param requiredPlugins plugins sans lesquels le module reste coupé
-     */
-    private record Entry(String id, Supplier<Module> factory, String... requiredPlugins) {
+    private static final List<ModuleType> TYPES = List.of(
+            ModuleType.of("items", ItemsModule::new),
+            ModuleType.of("anvils", AnvilsModule::new),
+            ModuleType.of("crops", CropsModule::new),
+            ModuleType.of("sculk", SculkModule::new),
+            ModuleType.of("amethyst", AmethystModule::new),
+            ModuleType.of("farmland", FarmlandModule::new),
+            ModuleType.of("bonemeal", BonemealModule::new),
+            ModuleType.of("slimes", SlimesModule::new),
+            ModuleType.of("signedit", SignEditModule::new, "SuperiorSkyblock2"),
+            ModuleType.of("doors", DoorsModule::new),
+            ModuleType.of("redstone", RedstoneModule::new, "SuperiorSkyblock2"),
+            ModuleType.of("redstonelimit", RedstoneLimitModule::new).contents("per-block-types"),
+            ModuleType.of("recount", RecountModule::new, "SuperiorSkyblock2"),
+            ModuleType.of("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
+            ModuleType.of("collecteurs", CollecteursModule::new, "AdvancedChests"),
+            ModuleType.of("ramassage", RamassageModule::new, "AdvancedChests"),
+            ModuleType.of("lavawarn", LavaWarnModule::new),
+            ModuleType.of("ambientsounds", AmbientSoundsModule::new).contents("sounds"),
+            ModuleType.of("refill", RefillModule::new),
+            ModuleType.of("condense", CondenseModule::new, "SHInventoryPages"),
+            ModuleType.of("playerinteract", PlayerInteractModule::new, "WorldGuard"),
+            ModuleType.of("entityplace", EntityPlaceModule::new, "WorldGuard"),
+            ModuleType.of("kittycannon", KittycannonModule::new),
+            ModuleType.of("void", VoidModule::new).contents("worlds"),
+            ModuleType.of("anvilcost", AnvilCostModule::new),
+            ModuleType.of("invisibleframes", InvisibleFramesModule::new),
+            ModuleType.of("spamkick", SpamKickModule::new),
+            ModuleType.of("pets", PetsModule::new),
+            ModuleType.of("spawnersafk", SpawnersAfkModule::new, "Essentials"),
+            ModuleType.of("mobmoney", MobMoneyModule::new, "Essentials").contents("mobs"),
+            ModuleType.of("elevage", ElevageModule::new).contents("profiles", "worlds", "exclusions"),
+            ModuleType.of("eggs", EggsModule::new).contents("worlds"),
+            ModuleType.of(RepriseCropsLoots.MODULE, CropsLootsModule::new).contents("crops")
+                    .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER));
 
-        /** Premier plugin requis absent ou désactivé, ou null s'ils sont tous là. */
-        String missingPlugin(PluginManager plugins) {
-            for (String required : requiredPlugins) {
-                if (!plugins.isPluginEnabled(required)) {
-                    return required;
-                }
-            }
-            return null;
-        }
-    }
-
-    private static final List<Entry> ENTRIES = List.of(
-            new Entry("items", ItemsModule::new),
-            new Entry("anvils", AnvilsModule::new),
-            new Entry("crops", CropsModule::new),
-            new Entry("sculk", SculkModule::new),
-            new Entry("amethyst", AmethystModule::new),
-            new Entry("farmland", FarmlandModule::new),
-            new Entry("bonemeal", BonemealModule::new),
-            new Entry("slimes", SlimesModule::new),
-            new Entry("signedit", SignEditModule::new, "SuperiorSkyblock2"),
-            new Entry("doors", DoorsModule::new),
-            new Entry("redstone", RedstoneModule::new, "SuperiorSkyblock2"),
-            new Entry("redstonelimit", RedstoneLimitModule::new),
-            new Entry("recount", RecountModule::new, "SuperiorSkyblock2"),
-            new Entry("islandrank", IslandRankModule::new, "SuperiorSkyblock2"),
-            new Entry("collecteurs", CollecteursModule::new, "AdvancedChests"),
-            new Entry("ramassage", RamassageModule::new, "AdvancedChests"),
-            new Entry("lavawarn", LavaWarnModule::new),
-            new Entry("ambientsounds", AmbientSoundsModule::new),
-            new Entry("refill", RefillModule::new),
-            new Entry("condense", CondenseModule::new, "SHInventoryPages"),
-            new Entry("playerinteract", PlayerInteractModule::new, "WorldGuard"),
-            new Entry("entityplace", EntityPlaceModule::new, "WorldGuard"),
-            new Entry("kittycannon", KittycannonModule::new),
-            new Entry("void", VoidModule::new),
-            new Entry("anvilcost", AnvilCostModule::new),
-            new Entry("invisibleframes", InvisibleFramesModule::new),
-            new Entry("spamkick", SpamKickModule::new),
-            new Entry("pets", PetsModule::new),
-            new Entry("spawnersafk", SpawnersAfkModule::new, "Essentials"),
-            new Entry("mobmoney", MobMoneyModule::new, "Essentials"),
-            new Entry("elevage", ElevageModule::new),
-            new Entry("eggs", EggsModule::new));
-
-    /**
-     * Modules qui étaient des plugins à part : sans section dans le config.yml du serveur, ils tournent avec les
-     * réglages du config.yml du jar, comme le faisait le plugin.
-     */
-    private static final Set<String> ON_BY_DEFAULT = Set.of(
-            "lavawarn", "ambientsounds", "playerinteract", "kittycannon", "entityplace",
-            "redstonelimit", "void", "anvilcost", "invisibleframes", "spamkick", "pets", "spawnersafk");
-
-    /**
-     * Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une ; chacune a sa permission
-     * shtweaks.admin.&lt;sous-commande&gt;.
-     */
+    /** Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une. */
     private static final List<String> SUBCOMMANDS = List.of("reload", "modules");
+
+    /** Commande d'un ancien plugin devenue alias de /shtweaks : elle mène à la commande de ce module. */
+    private static final Map<String, String> MODULE_ALIASES = Map.of("shcropsloots", RepriseCropsLoots.MODULE);
 
     // Lu aussi par PlaceholderAPI, qui peut interroger depuis un autre fil
     private final Map<String, Module> active = Collections.synchronizedMap(new LinkedHashMap<>());
+    // Pourquoi un module ne tourne pas : clé de message command.module-* et ses remplacements
+    private final Map<String, String[]> stopped = new ConcurrentHashMap<>();
     private Runnable unregisterPlaceholders;
-    // config.yml du serveur (avec les valeurs du jar pour les clés absentes) et messages : remplacés d'un bloc par reload
-    private volatile YamlConfiguration config;
     private volatile Messages messages;
     private volatile boolean reloading;
+    // Ancien config.yml quand ses modules n'ont pas pu être déplacés : les modules y restent lus
+    private volatile YamlConfiguration legacy;
 
     @Override
     public void onEnable() {
-        // Chargement à chaud (plugman load) : les permissions de plugin.yml ne sont pas enregistrées toutes seules
+        // Chargement à chaud : les permissions de plugin.yml ne sont pas enregistrées toutes seules
         PluginManager pm = getServer().getPluginManager();
         for (org.bukkit.permissions.Permission permission : getPluginMeta().getPermissions()) {
             if (pm.getPermission(permission.getName()) == null) {
                 pm.addPermission(permission);
             }
         }
-        saveDefaultConfig();
-        File messagesFile = new File(getDataFolder(), "messages.yml");
-        if (!messagesFile.exists()) {
-            saveResource("messages.yml", false);
-        }
-        // Un fichier illisible n'arrête pas le plugin : les valeurs du jar servent jusqu'au prochain rechargement
-        try {
-            config = readConfig();
-        } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("config.yml illisible, réglages du jar utilisés : " + firstLine(e));
-            config = bundledConfig();
-        }
+        legacy = MigrationModules.run(this, TYPES.stream().map(ModuleType::id).toList());
+        boolean takenOver = pm.getPlugin(RepriseCropsLoots.OLD_FOLDER) != null || RepriseCropsLoots.run(this);
+        readCommon();
         try {
             messages = Messages.of(FichierConfig.charger(this, "messages.yml"));
         } catch (IOException | InvalidConfigurationException e) {
@@ -170,11 +137,28 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             command.setExecutor(this);
             command.setTabCompleter(this);
         }
-        startModules();
-        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+        for (ModuleType type : TYPES) {
+            if (!takenOver && type.id().equals(RepriseCropsLoots.MODULE)) {
+                stopped.put(type.id(), new String[]{"command.module-error", "file", "plugins/" + RepriseCropsLoots.OLD_FOLDER});
+                continue;
+            }
+            try {
+                restart(type, read(type));
+            } catch (IOException | InvalidConfigurationException e) {
+                getLogger().severe(ModuleFiles.fileName(type.id()) + " illisible, module " + type.id()
+                        + " coupé jusqu'à /shtweaks reload " + type.id() + " : " + firstLine(e));
+                stopped.put(type.id(), new String[]{"command.module-error", "file", fileOf(e, type)});
+            } catch (RetiredPluginException e) {
+                logRetired(type, e.getMessage());
+            }
+        }
+        for (String unknown : unknownFiles()) {
+            getLogger().warning(ModuleFiles.FOLDER + "/" + unknown + " : aucun module de ce nom, fichier ignoré.");
+        }
+        if (pm.isPluginEnabled("PlaceholderAPI")) {
             unregisterPlaceholders = TweaksExpansion.register(this);
         }
-        getLogger().info(active.size() + "/" + ENTRIES.size() + " module(s) actif(s) : " + String.join(", ", active.keySet()));
+        getLogger().info(active.size() + "/" + TYPES.size() + " module(s) actif(s) : " + String.join(", ", active.keySet()));
     }
 
     @Override
@@ -183,7 +167,11 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             unregisterPlaceholders.run();
             unregisterPlaceholders = null;
         }
-        stopModules();
+        List<String> ids = new ArrayList<>(active.keySet());
+        Collections.reverse(ids);
+        for (String id : ids) {
+            stop(id);
+        }
     }
 
     /** Valeur de %shtweaks_&lt;module&gt;_&lt;clé&gt;% : vide si le module est coupé, null s'il n'existe pas ou n'a pas cette clé. */
@@ -192,26 +180,40 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         if (module != null) {
             return module.placeholder(player, key);
         }
-        return ENTRIES.stream().anyMatch(entry -> entry.id().equals(id)) ? "" : null;
+        return type(id) != null ? "" : null;
     }
 
     public Messages messages() {
         return messages;
     }
 
+    /** Vrai pendant /shtweaks reload : les modules savent qu'ils redémarrent sur un serveur qui tourne. */
+    public boolean isReloading() {
+        return reloading;
+    }
+
     /**
-     * Remplace (ou ajoute) l'entrée « key » de la section « section » de config.yml, le reste du fichier restant tel
-     * qu'il est écrit. Le nouveau texte est écrit à côté puis mis à la place d'un coup : une écriture interrompue
-     * (disque plein, arrêt brutal) laisse l'ancien fichier entier. Les droits du fichier sont gardés. Ne recharge rien.
+     * Remplace (ou ajoute) l'entrée « key » de la section « section » du fichier d'un module, le reste du fichier
+     * restant tel qu'il est écrit. Le nouveau texte est écrit à côté puis mis à la place d'un coup : une écriture
+     * interrompue (disque plein, arrêt brutal) laisse l'ancien fichier entier. Les droits du fichier sont gardés.
+     * Ne recharge rien.
      *
      * @param body lignes de l'entrée sous sa clé, sans indentation
      */
-    public void writeConfigEntry(String section, String key, List<String> body)
+    public void writeModuleEntry(String module, String section, String key, List<String> body)
             throws IOException, InvalidConfigurationException {
-        Path file = new File(getDataFolder(), "config.yml").toPath();
+        if (legacy != null) {
+            writeEntry(new File(getDataFolder(), "config.yml").toPath(), "modules." + module + "." + section, key, body);
+        } else {
+            writeEntry(new File(getDataFolder(), ModuleFiles.fileName(module)).toPath(), section, key, body);
+        }
+    }
+
+    private static void writeEntry(Path file, String section, String key, List<String> body)
+            throws IOException, InvalidConfigurationException {
         String text = Files.readString(file, StandardCharsets.UTF_8);
         String updated = ConfigEdit.setEntry(text, section, key, body);
-        Path temp = file.resolveSibling("config.yml.ecriture");
+        Path temp = file.resolveSibling(file.getFileName() + ".ecriture");
         try {
             Files.writeString(temp, updated, StandardCharsets.UTF_8);
             try {
@@ -225,151 +227,262 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         }
     }
 
-    /** Vrai pendant /shtweaks reload : les modules savent qu'ils redémarrent sur un serveur qui tourne. */
-    public boolean isReloading() {
-        return reloading;
+    // ------------------------------------------------------------------------------------------------ modules
+
+    /** Un module qui a pris la place d'un plugin encore installé : il ne tourne pas et son fichier n'est pas créé. */
+    private static final class RetiredPluginException extends Exception {
+        RetiredPluginException(String plugin) {
+            super(plugin);
+        }
     }
 
-    private YamlConfiguration bundledConfig() {
-        var in = getResource("config.yml");
-        return in == null ? new YamlConfiguration()
-            : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-    }
-
-    /**
-     * config.yml du serveur, lu sans rien avaler : une erreur de syntaxe est relancée. Les options nouvelles du jar y
-     * sont ajoutées, sauf dans les sections de contenu et sauf la section d'un module que le fichier n'a pas : un
-     * module sans section reste coupé (ou tourne avec les réglages du jar s'il était un plugin à part).
-     */
-    private YamlConfiguration readConfig() throws IOException, InvalidConfigurationException {
-        return FichierConfig.charger(this, "config.yml", contentSections());
-    }
-
-    private String[] contentSections() {
-        List<String> sections = new ArrayList<>(List.of(
-                "modules.ambientsounds.sounds", "modules.void.worlds", "modules.redstonelimit.per-block-types",
-                "modules.mobmoney.mobs", "modules.elevage.profiles", "modules.elevage.worlds",
-                "modules.elevage.exclusions", "modules.eggs.worlds"));
-        File file = new File(getDataFolder(), "config.yml");
-        ConfigurationSection bundled = bundledConfig().getConfigurationSection("modules");
-        if (file.exists() && bundled != null) {
-            YamlConfiguration server = new YamlConfiguration();
-            try {
-                server.load(file);
-            } catch (IOException | InvalidConfigurationException e) {
-                // L'erreur remonte avec la vraie lecture
-                return sections.toArray(String[]::new);
+    private ModuleType type(String id) {
+        for (ModuleType type : TYPES) {
+            if (type.id().equals(id)) {
+                return type;
             }
-            for (String id : bundled.getKeys(false)) {
-                if (!server.contains("modules." + id, true) && !ON_BY_DEFAULT.contains(id)) {
-                    sections.add("modules." + id);
+        }
+        return null;
+    }
+
+    /** Lit le fichier du module et ses fichiers de données, sans rien changer à ce qui tourne. */
+    private YamlConfiguration read(ModuleType type)
+            throws IOException, InvalidConfigurationException, RetiredPluginException {
+        String retired = type.retiredPluginPresent(getServer().getPluginManager());
+        if (retired != null) {
+            throw new RetiredPluginException(retired);
+        }
+        YamlConfiguration config = ModuleFiles.read(this, type, legacy);
+        for (String data : type.dataFiles()) {
+            ModuleFiles.check(this, data);
+        }
+        return config;
+    }
+
+    /** Arrête le module s'il tourne, puis le relance avec ce fichier s'il est activé et que ses plugins sont là. */
+    private void restart(ModuleType type, YamlConfiguration config) {
+        String id = type.id();
+        stop(id);
+        stopped.remove(id);
+        if (!config.getBoolean("enabled")) {
+            stopped.put(id, new String[]{"command.module-off"});
+            return;
+        }
+        String missing = type.missingPlugin(getServer().getPluginManager());
+        if (missing != null) {
+            getLogger().warning("Module " + id + " coupé : " + missing + " absent.");
+            stopped.put(id, new String[]{"command.module-missing", "plugin", missing});
+            return;
+        }
+        try {
+            Module module = type.factory().get();
+            module.start(this, id, config);
+            active.put(id, module);
+        } catch (RuntimeException | LinkageError e) {
+            getLogger().severe("Module " + id + " coupé, erreur au démarrage : " + e);
+            stopped.put(id, new String[]{"command.module-failed"});
+        }
+    }
+
+    private void stop(String id) {
+        Module module = active.remove(id);
+        if (module != null) {
+            try {
+                module.stop();
+            } catch (RuntimeException e) {
+                getLogger().warning("Arrêt du module " + id + " : " + e);
+            }
+        }
+    }
+
+    private void logRetired(ModuleType type, String plugin) {
+        getLogger().warning("Module " + type.id() + " coupé : " + plugin + " est encore installé (ses fichiers seront"
+                + " repris au premier démarrage sans lui).");
+        stopped.put(type.id(), new String[]{"command.module-retired", "plugin", plugin});
+    }
+
+    /** Fichiers de modules/ qui ne sont à aucun module. */
+    private List<String> unknownFiles() {
+        File[] files = new File(getDataFolder(), ModuleFiles.FOLDER).listFiles((dir, name) -> name.endsWith(".yml"));
+        List<String> unknown = new ArrayList<>();
+        if (files != null) {
+            for (File file : files) {
+                if (type(file.getName().substring(0, file.getName().length() - 4)) == null) {
+                    unknown.add(file.getName());
                 }
             }
         }
-        return sections.toArray(String[]::new);
+        Collections.sort(unknown);
+        return unknown;
     }
 
+    /** config.yml : le commun. Rien n'y est lu par les modules ; ses options nouvelles y arrivent. */
+    private void readCommon() {
+        try {
+            FichierConfig.charger(this, "config.yml");
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("config.yml illisible : " + firstLine(e));
+        }
+    }
+
+    /** Fichier nommé par une erreur de lecture : celui du module, ou l'un de ses fichiers de données. */
+    private static String fileOf(Exception e, ModuleType type) {
+        String message = String.valueOf(e.getMessage());
+        for (String data : type.dataFiles()) {
+            if (message.startsWith(data + " : ")) {
+                return data;
+            }
+        }
+        return ModuleFiles.fileName(type.id());
+    }
+
+    private static final Pattern YAML_LINE = Pattern.compile("line (\\d+), column \\d+");
+
+    /** L'erreur en une ligne, avec le numéro de la ligne fautive quand le lecteur YAML le donne. */
     private static String firstLine(Exception e) {
         String text = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         // Le nom du fichier est déjà donné à part
-        text = text.replaceFirst("^(config|messages)\\.yml : ", "");
+        text = text.replaceFirst("^[A-Za-z0-9_./-]+\\.yml : ", "");
         int end = text.indexOf('\n');
-        return (end < 0 ? text : text.substring(0, end)).replace("&", "").trim();
+        String first = (end < 0 ? text : text.substring(0, end)).replace("&", "").trim();
+        Matcher line = YAML_LINE.matcher(text);
+        return line.find() ? first + " (ligne " + line.group(1) + ")" : first;
     }
 
-    /** Section modules.&lt;id&gt; du serveur, ou celle du jar pour un module qui tourne sans section ; null sinon. */
-    private ConfigurationSection sectionOf(String id) {
-        String path = "modules." + id;
-        if (config.contains(path, true)) {
-            return config.getConfigurationSection(path);
-        }
-        return ON_BY_DEFAULT.contains(id) ? bundledConfig().getConfigurationSection(path) : null;
-    }
-
-    private void startModules() {
-        for (Entry entry : ENTRIES) {
-            ConfigurationSection section = sectionOf(entry.id());
-            if (section == null || !section.getBoolean("enabled", ON_BY_DEFAULT.contains(entry.id()))) {
-                continue;
-            }
-            String missing = entry.missingPlugin(getServer().getPluginManager());
-            if (missing != null) {
-                getLogger().warning("Module " + entry.id() + " coupé : " + missing + " absent.");
-                continue;
-            }
-            try {
-                Module module = entry.factory().get();
-                module.enable(this, entry.id(), section);
-                active.put(entry.id(), module);
-            } catch (RuntimeException e) {
-                getLogger().severe("Module " + entry.id() + " coupé, erreur au démarrage : " + e);
-            }
-        }
-    }
-
-    private void stopModules() {
-        for (Map.Entry<String, Module> module : active.entrySet()) {
-            try {
-                module.getValue().disable();
-            } catch (RuntimeException e) {
-                getLogger().warning("Arrêt du module " + module.getKey() + " : " + e);
-            }
-        }
-        active.clear();
-    }
+    // ------------------------------------------------------------------------------------------------ rechargement
 
     /**
-     * /shtweaks reload : config.yml et messages.yml sont lus tous les deux avant que quoi que ce soit change. Si l'un
-     * est illisible, aucun module n'est arrêté et la configuration reste celle d'avant.
+     * /shtweaks reload : relit config.yml, messages.yml et le fichier de chaque module. Un fichier illisible ne
+     * change rien à ce qu'il règle : messages.yml garde ses textes, un module garde ses réglages (et tourne ou reste
+     * coupé comme avant) ; tous les autres sont relancés avec leur fichier.
      */
-    private void reload(CommandSender sender) {
-        File messagesFile = new File(getDataFolder(), "messages.yml");
-        if (!messagesFile.exists()) {
-            saveResource("messages.yml", false);
-        }
-        YamlConfiguration newConfig;
+    private void reloadAll(CommandSender sender) {
+        List<String[]> errors = new ArrayList<>();
         try {
-            newConfig = readConfig();
+            FichierConfig.charger(this, "config.yml");
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().warning("config.yml illisible, configuration inchangée : " + firstLine(e));
-            messages.send(sender, "command.reload-error", "file", "config.yml", "error", firstLine(e));
-            return;
+            errors.add(new String[]{"config.yml", firstLine(e)});
         }
-        Messages newMessages;
+        if (legacy != null) {
+            try {
+                YamlConfiguration reread = new YamlConfiguration();
+                reread.load(new File(getDataFolder(), "config.yml"));
+                legacy = reread;
+            } catch (IOException | InvalidConfigurationException e) {
+                // Erreur déjà notée ci-dessus : les modules gardent les réglages lus avant
+            }
+        }
+        Messages newMessages = null;
         try {
             newMessages = Messages.of(FichierConfig.charger(this, "messages.yml"));
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().warning("messages.yml illisible, configuration inchangée : " + firstLine(e));
-            messages.send(sender, "command.reload-error", "file", "messages.yml", "error", firstLine(e));
-            return;
+            errors.add(new String[]{"messages.yml", firstLine(e)});
         }
-        stopModules();
-        config = newConfig;
-        messages = newMessages;
+        Map<ModuleType, YamlConfiguration> configs = new LinkedHashMap<>();
+        for (ModuleType type : TYPES) {
+            try {
+                configs.put(type, read(type));
+            } catch (IOException | InvalidConfigurationException e) {
+                getLogger().warning(fileOf(e, type) + " illisible, module " + type.id() + " inchangé : " + firstLine(e));
+                errors.add(new String[]{fileOf(e, type), firstLine(e)});
+            } catch (RetiredPluginException e) {
+                stopped.put(type.id(), new String[]{"command.module-retired", "plugin", e.getMessage()});
+            }
+        }
+        if (newMessages != null) {
+            messages = newMessages;
+        }
         reloading = true;
         try {
-            startModules();
+            configs.forEach(this::restart);
         } finally {
             reloading = false;
         }
-        messages.send(sender, "command.reloaded", "active", String.valueOf(active.size()), "total", String.valueOf(ENTRIES.size()));
+        for (String[] error : errors) {
+            messages.send(sender, "command.file-error", "file", error[0], "error", error[1]);
+        }
+        messages.send(sender, "command.reloaded", "active", String.valueOf(active.size()), "total", String.valueOf(TYPES.size()));
     }
+
+    /** /shtweaks reload &lt;module&gt; : relit le seul fichier du module, qui garde ses réglages s'il est illisible. */
+    public void reloadModule(CommandSender sender, String id) {
+        ModuleType type = type(id);
+        if (type == null) {
+            messages.send(sender, "command.unknown-module", "module", id);
+            return;
+        }
+        YamlConfiguration config;
+        try {
+            config = read(type);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().warning(fileOf(e, type) + " illisible, module " + id + " inchangé : " + firstLine(e));
+            messages.send(sender, "command.file-error", "file", fileOf(e, type), "error", firstLine(e));
+            return;
+        } catch (RetiredPluginException e) {
+            stopped.put(id, new String[]{"command.module-retired", "plugin", e.getMessage()});
+            messages.send(sender, "command.module-retired", "module", id, "plugin", e.getMessage());
+            return;
+        }
+        reloading = true;
+        try {
+            restart(type, config);
+        } finally {
+            reloading = false;
+        }
+        state(sender, type);
+    }
+
+    /** Une ligne d'état du module. */
+    private void state(CommandSender sender, ModuleType type) {
+        if (active.containsKey(type.id())) {
+            messages.send(sender, "command.module-on", "module", type.id());
+            return;
+        }
+        String[] why = stopped.getOrDefault(type.id(), new String[]{"command.module-off"});
+        String[] replacements = new String[why.length + 1];
+        replacements[0] = "module";
+        replacements[1] = type.id();
+        System.arraycopy(why, 1, replacements, 2, why.length - 1);
+        messages.send(sender, why[0], replacements);
+    }
+
+    // ------------------------------------------------------------------------------------------------ commande
 
     /** Sous-commandes que l'expéditeur a le droit d'utiliser. */
     private List<String> allowed(CommandSender sender) {
         List<String> subcommands = new ArrayList<>(SUBCOMMANDS);
-        for (Entry entry : ENTRIES) {
-            Module module = active.get(entry.id());
+        for (ModuleType type : TYPES) {
+            Module module = active.get(type.id());
             if (module != null && module.hasCommand()) {
-                subcommands.add(entry.id());
+                subcommands.add(type.id());
             }
         }
         subcommands.removeIf(sub -> !sender.hasPermission("shtweaks.admin." + sub));
         return subcommands;
     }
 
+    /** Arguments de /shtweaks, l'alias d'un module (/shcropsloots ...) remis en /shtweaks &lt;module&gt; .... */
+    private static String[] arguments(String label, String[] args) {
+        String used = label.toLowerCase(Locale.ROOT);
+        used = used.substring(used.indexOf(':') + 1);
+        String module = MODULE_ALIASES.get(used);
+        if (module == null) {
+            return args;
+        }
+        String[] full = new String[args.length + 1];
+        full[0] = module;
+        System.arraycopy(args, 0, full, 1, args.length);
+        return full;
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!command.getName().equalsIgnoreCase("shtweaks")) {
+            // Commande d'un module coupé (/kittycannon...)
+            messages.send(sender, "command.no-permission");
+            return true;
+        }
+        args = arguments(label, args);
         List<String> allowed = allowed(sender);
         if (allowed.isEmpty()) {
             messages.send(sender, "command.no-permission");
@@ -381,18 +494,17 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             return true;
         }
         switch (action) {
-            case "reload" -> reload(sender);
+            case "reload" -> {
+                if (args.length > 1) {
+                    reloadModule(sender, args[1].toLowerCase(Locale.ROOT));
+                } else {
+                    reloadAll(sender);
+                }
+            }
             case "modules" -> {
                 messages.send(sender, "command.modules-header");
-                for (Entry entry : ENTRIES) {
-                    String missing = entry.missingPlugin(getServer().getPluginManager());
-                    if (active.containsKey(entry.id())) {
-                        messages.send(sender, "command.module-on", "module", entry.id());
-                    } else if (missing != null) {
-                        messages.send(sender, "command.module-missing", "module", entry.id(), "plugin", missing);
-                    } else {
-                        messages.send(sender, "command.module-off", "module", entry.id());
-                    }
+                for (ModuleType type : TYPES) {
+                    state(sender, type);
                 }
             }
             default -> active.get(action).command(sender, Arrays.copyOfRange(args, 1, args.length));
@@ -402,11 +514,19 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!command.getName().equalsIgnoreCase("shtweaks")) {
+            return List.of();
+        }
+        args = arguments(alias, args);
         List<String> options = allowed(sender);
         if (args.length > 1) {
             String action = args[0].toLowerCase(Locale.ROOT);
-            Module module = options.contains(action) ? active.get(action) : null;
-            options = module == null ? List.of() : module.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+            if (args.length == 2 && action.equals("reload") && options.contains("reload")) {
+                options = TYPES.stream().map(ModuleType::id).toList();
+            } else {
+                Module module = options.contains(action) ? active.get(action) : null;
+                options = module == null ? List.of() : module.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+            }
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(typed)).toList();

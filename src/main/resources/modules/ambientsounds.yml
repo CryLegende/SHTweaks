@@ -1,0 +1,80 @@
+# ============================================================================
+#  SHTweaks · module ambientsounds
+# ============================================================================
+#  Sons d'ambiance joués à une position d'un monde ; un joueur peut les couper
+#  (menu /settings).
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  ambientsounds relit ce seul fichier : s'il est illisible, le module garde
+#  ses réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes :
+#    /shtweaks ambientsounds list
+#      Les sons, les plus proches d'abord, et combien de joueurs les
+#      entendent.
+#    /shtweaks ambientsounds <on|off|toggle> <joueur>
+#      Rend ou coupe les sons d'ambiance à un joueur connecté.
+#
+#  Permissions :
+#    shtweaks.admin.ambientsounds
+#      /shtweaks ambientsounds (op)
+#
+#  Placeholders :
+#    %shtweaks_ambientsounds_status%
+#      enabled si le joueur entend les sons, disabled s'il les a coupés.
+#
+#  Textes : section ambientsounds de messages.yml.
+# ============================================================================
+
+enabled: true
+# Sons d'ambiance joués à une position d'un monde, aux seuls joueurs à portée. Un joueur peut les couper
+# (/shtweaks ambientsounds off <joueur>) : son choix est gardé. /shtweaks ambientsounds list montre chaque son et
+# combien de joueurs l'entendent.
+#
+# Pour chaque son :
+#   sound        nom Bukkit (ENTITY_FROG_AMBIENT) ou clé du jeu (entity.frog.ambient)
+#   world        monde
+#   position     "x/y/z"
+#   volume       de 0 à 1 ; au-dessus de 1 le son ne joue pas plus fort, il porte plus loin
+#   pitch        hauteur, de 0.5 (grave) à 2 (aigu) ; les autres valeurs sont ramenées à ces bornes
+#   replayEvery  ticks entre deux passages (20 = 1 seconde), un nombre ou min-max tiré à chaque passage
+#   category     curseur des options de son du joueur qui règle ce son : AMBIENT (« Environnement », par défaut),
+#                RECORDS (« Blocs musicaux »), MUSIC, BLOCKS, WEATHER, NEUTRAL, HOSTILE, PLAYERS ou MASTER
+#   range        portée en blocs, facultative : 16 par défaut, 16 x volume quand il dépasse 1
+#   loop         true pour une musique ou une boucle : elle commence quand le joueur arrive à portée et reprend tous
+#                les replayEvery tant qu'il y reste
+#
+# Ticks entre deux contrôles des joueurs à portée d'une boucle.
+loop-check-ticks: 10
+sounds:
+  ambiance_1:
+    sound: "AMBIENT_SOUL_SAND_VALLEY_LOOP"
+    pitch: 1
+    volume: 1
+    position: "0/63/0"
+    world: "world"
+    replayEvery: 750 # 37,5 secondes, la durée du son
+    loop: true
+  musique:
+    sound: "MUSIC_DISC_PIGSTEP"
+    pitch: 1
+    volume: 0.8
+    position: "30/70/0"
+    world: "world"
+    replayEvery: 2966 # 148,3 secondes, la durée du disque
+    category: RECORDS
+    loop: true
+  ambiance_2:
+    sound: "AMBIENT_SOUL_SAND_VALLEY_ADDITIONS"
+    pitch: 1
+    volume: 1
+    position: "0/63/0"
+    world: "world"
+    replayEvery: 200-400 # 10-20 secondes
+  grenouille:
+    sound: "ENTITY_FROG_AMBIENT"
+    pitch: 1
+    volume: 0.2
+    position: "10.5/62/10.5"
+    world: "world"
+    replayEvery: 100-200 # 5-10 secondes

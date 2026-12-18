@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * Change une seule entrée de config.yml en laissant le reste du fichier tel qu'il est écrit : commentaires, ordre,
+ * Change une seule entrée d'un fichier YAML en laissant le reste du fichier tel qu'il est écrit : commentaires, ordre,
  * guillemets et lignes vides. Le texte obtenu est relu avant d'être rendu : si autre chose que l'entrée a changé,
  * rien n'est écrit.
  */

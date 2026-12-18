@@ -47,7 +47,7 @@ public final class SlimesModule extends Module {
             try {
                 values.add(Enum.valueOf(type, name.trim().toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning(path(key) + " : valeur inconnue « " + name + " », ignorée.");
+                warn(key, "valeur inconnue « " + name + " », ignorée.");
             }
         }
         return values;

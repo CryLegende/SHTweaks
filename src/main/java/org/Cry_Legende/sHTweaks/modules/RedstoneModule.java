@@ -17,7 +17,6 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
 import java.util.Map;
@@ -49,7 +48,6 @@ public final class RedstoneModule extends Module {
     private GridManager grid;
     private int maxPerChunk;
     private boolean log;
-    private BukkitTask sweep;
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -67,15 +65,11 @@ public final class RedstoneModule extends Module {
                 readChunk(chunk);
             }
         }
-        sweep = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepActiveIslands, interval, interval);
+        repeat(this::sweepActiveIslands, interval, interval);
     }
 
     @Override
     protected void unload() {
-        if (sweep != null) {
-            sweep.cancel();
-            sweep = null;
-        }
         for (Map.Entry<ChunkRef, Set<Integer>> entry : pending.entrySet()) {
             ChunkRef ref = entry.getKey();
             World world = plugin.getServer().getWorld(ref.world());

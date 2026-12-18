@@ -132,7 +132,7 @@ public final class DoorsModule extends Module {
         }
         Sound sound = Sounds.sound(raw);
         if (sound == null) {
-            plugin.getLogger().warning(path("knock." + key) + " : son inconnu (" + raw + "), aucun son.");
+            warn("knock." + key, "son inconnu (" + raw + "), aucun son.");
         }
         return sound;
     }

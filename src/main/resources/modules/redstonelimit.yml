@@ -1,0 +1,68 @@
+# ============================================================================
+#  SHTweaks · module redstonelimit
+# ============================================================================
+#  Freine la redstone trop rapide : allumages limités par bloc et par chunk,
+#  le bloc refusé fume puis repart à la période suivante.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  redstonelimit relit ce seul fichier : s'il est illisible, le module garde
+#  ses réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes :
+#    /shtweaks redstonelimit stats
+#      Allumages comptés, refusés et relancés, et coût mesuré depuis le
+#      démarrage du module.
+#
+#  Permissions :
+#    shtweaks.admin.redstonelimit
+#      /shtweaks redstonelimit (op)
+#
+#  Textes : section redstonelimit de messages.yml.
+# ============================================================================
+
+enabled: true
+# Freine la redstone trop rapide (horloges, machines à lag). Pendant une période, chaque bloc peut s'allumer un
+# nombre de fois limité et chaque chunk laisser passer un total limité ; un allumage de trop est refusé jusqu'à la
+# période suivante et le bloc fume. Au début de la période suivante, les blocs refusés repartent : un répéteur
+# alimenté se rallume, une horloge reprend, plus lentement au lieu de s'arrêter. Les blocs d'un chunk déchargé
+# avant sont gardés avec lui et relancés quand il tourne de nouveau (sur une île sans membre connecté, le module
+# redstone prend le relais). Les joueurs proches sont prévenus par redstonelimit.slowed, ou slowed-chunk quand
+# c'est le chunk entier qui est saturé (messages.yml).
+#
+# Durée d'une période, en ticks (20 ticks = 1 seconde).
+period-ticks: 60
+# Un bloc qui s'est déjà allumé plus de per-block fois pendant la période est refusé : avec 2, il s'allume 3 fois,
+# le 4e allumage est refusé. -1 : jamais refusé.
+per-block: 2
+# Valeur de per-block propre à certains blocs (nom de bloc).
+per-block-types:
+  OBSERVER: 3
+# Un chunk qui a déjà laissé passer plus de per-chunk allumages pendant la période refuse tous les suivants.
+# -1 : pas de limite par chunk.
+per-chunk: 1024
+# Un piston qui pousserait plus de blocs ne bouge pas ; 12 est la limite du jeu (rien n'est refusé), -1 : aucun
+# contrôle.
+max-piston-push: 12
+# Mondes où la limite s'applique ; aucun monde listé : tous les mondes.
+worlds: []
+# Relancer au début de la période suivante les blocs refusés (répéteurs, comparateurs, torches, observateurs,
+# poudre, lampes, rails, portes, trappes, portillons, ampoules) ; false : ils restent comme le jeu les laisse.
+replay: true
+# Blocs refusés retenus au maximum par chunk et par période ; au-delà, ni fumée ni relance.
+replay-max-per-chunk: 256
+# Blocs relancés au maximum au début d'une période, tous chunks confondus ; les autres attendent la suivante.
+replay-max-per-period: 1000
+smoke:
+  # Particule sans données montrée une fois par période sur chaque bloc refusé ; vide ou none : aucune.
+  particle: SMOKE
+  count: 6
+sound:
+  # Son joué au bloc refusé, une fois par période (nom Bukkit ou clé Minecraft) ; vide ou none : aucun.
+  name: none
+  volume: 0.4
+  pitch: 1.0
+notify:
+  # Joueurs à moins de radius blocs du premier bloc freiné d'un chunk prévenus (redstonelimit.slowed ou
+  # slowed-chunk), au plus une fois toutes les cooldown-seconds secondes chacun. 0 : personne.
+  radius: 16
+  cooldown-seconds: 300

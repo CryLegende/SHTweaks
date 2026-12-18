@@ -30,7 +30,6 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
 import java.util.Locale;
@@ -42,7 +41,7 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
 /**
- * Recharge de la main (modules.refill) : quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il
+ * Recharge de la main (modules/refill.yml) : quand un joueur pose, lance, mange ou utilise le dernier objet du stack qu'il
  * tient, le même objet pris dans son inventaire prend sa place, comme si son stack était plus grand. Chaque joueur la
  * coupe ou la remet dans /settings (/shtweaks refill) ; son choix est gardé sur lui.
  *
@@ -97,7 +96,6 @@ public final class RefillModule extends Module {
     private RefillPages pages;
     /** Barre d'action refill.from-page déjà mise en forme, par numéro de page (vide : rien à envoyer). */
     private final Map<Integer, Component> fromPageBars = new ConcurrentHashMap<>();
-    private BukkitTask task;
 
     // Coût mesuré, donné par /shtweaks refill stats et écrit dans la console à l'arrêt du module
     private long startedAt;
@@ -124,7 +122,7 @@ public final class RefillModule extends Module {
         String soundName = config.getString("sound.name", "");
         sound = Sounds.sound(soundName);
         if (sound == null && !Sounds.silent(soundName)) {
-            plugin.getLogger().warning(path("sound.name") + " : son « " + soundName + " » inconnu, aucun son.");
+            warn("sound.name", "son « " + soundName + " » inconnu, aucun son.");
         }
         volume = (float) Math.max(0.0, config.getDouble("sound.volume", 0.7));
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.0), 0.5, 2.0);
@@ -136,24 +134,20 @@ public final class RefillModule extends Module {
             }
         }
         startedAt = System.nanoTime();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::settleAll, 1L, 1L);
+        repeat(this::settleAll, 1L, 1L);
     }
 
     private StackChoice stackChoice(String raw) {
         try {
             return StackChoice.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException | NullPointerException e) {
-            plugin.getLogger().warning(path("stack-choice") + " : « " + raw + " » inconnu, LARGEST utilisé.");
+            warn("stack-choice", "« " + raw + " » inconnu, LARGEST utilisé.");
             return StackChoice.LARGEST;
         }
     }
 
     @Override
     protected void unload() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         pending.clear();
         if (watches.sum() > 0) {
             plugin.getLogger().info("refill : " + stats());

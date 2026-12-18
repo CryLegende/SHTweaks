@@ -53,7 +53,7 @@ public final class InvisibleFramesModule extends Module {
         String soundName = config.getString("sound.name", "ENTITY_EXPERIENCE_ORB_PICKUP");
         sound = Sounds.sound(soundName);
         if (sound == null && !Sounds.silent(soundName)) {
-            plugin.getLogger().warning(path("sound.name") + " : son inconnu « " + soundName + " », aucun son.");
+            warn("sound.name", "son inconnu « " + soundName + " », aucun son.");
         }
         volume = (float) config.getDouble("sound.volume", 0.35);
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.2), 0.5, 2.0);

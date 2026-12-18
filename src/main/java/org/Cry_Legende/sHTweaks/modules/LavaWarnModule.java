@@ -37,7 +37,7 @@ public final class LavaWarnModule extends Module {
 
         radius = config.getDouble("radius", 15.0);
         if (radius < 0) {
-            plugin.getLogger().warning(path("radius") + " : le rayon ne peut pas être négatif, 15.0 utilisé.");
+            warn("radius", "le rayon ne peut pas être négatif, 15.0 utilisé.");
             radius = 15.0;
         }
     }

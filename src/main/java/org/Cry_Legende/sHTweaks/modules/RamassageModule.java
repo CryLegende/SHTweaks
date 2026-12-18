@@ -281,7 +281,7 @@ public final class RamassageModule extends Module {
         try {
             particle = Sounds.particle(name);
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().warning(path("particle.type") + " : particule « " + name + " » inconnue, FLAME utilisée.");
+            warn("particle.type", "particule « " + name + " » inconnue, FLAME utilisée.");
             particle = Particle.FLAME;
         }
         if (particle.getDataType() != Void.class) {
@@ -299,7 +299,7 @@ public final class RamassageModule extends Module {
         }
         sound = Sounds.sound(name);
         if (sound == null) {
-            plugin.getLogger().warning(path("sound.name") + " : son inconnu « " + name + " », BLOCK_NOTE_BLOCK_CHIME utilisé.");
+            warn("sound.name", "son inconnu « " + name + " », BLOCK_NOTE_BLOCK_CHIME utilisé.");
             sound = Sound.BLOCK_NOTE_BLOCK_CHIME;
         }
     }

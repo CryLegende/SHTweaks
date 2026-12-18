@@ -9,7 +9,6 @@ import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Locale;
 
@@ -36,7 +35,6 @@ public final class CollecteursModule extends Module {
     private final Location scratch = new Location(null, 0, 0, 0);
 
     private CollectorLink link;
-    private BukkitTask task;
     private int interval;
     private double radius;
     private double spacing;
@@ -77,15 +75,11 @@ public final class CollecteursModule extends Module {
         maxNanos = 0;
         particles = 0;
         startedAt = System.nanoTime();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::run, 20L, 1L);
+        repeat(this::run, 20L, 1L);
     }
 
     @Override
     protected void unload() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         link = null;
         if (ticks > 0) {
             double seconds = Math.max(1e-3, (System.nanoTime() - startedAt) / 1e9);
@@ -178,7 +172,7 @@ public final class CollecteursModule extends Module {
         try {
             particle = Sounds.particle(name);
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().warning(path("particle.type") + " : particule « " + name + " » inconnue, DUST utilisé.");
+            warn("particle.type", "particule « " + name + " » inconnue, DUST utilisé.");
             particle = Particle.DUST;
         }
         Class<?> type = particle.getDataType();
@@ -191,7 +185,7 @@ public final class CollecteursModule extends Module {
         } else if (type == Color.class) {
             data = color;
         } else {
-            plugin.getLogger().warning(path("particle.type") + " : " + particle.name() + " demande des données non gérées, DUST utilisé.");
+            warn("particle.type", particle.name() + " demande des données non gérées, DUST utilisé.");
             particle = Particle.DUST;
             data = new Particle.DustOptions(color, size);
         }
@@ -201,7 +195,7 @@ public final class CollecteursModule extends Module {
         try {
             return Color.fromRGB(Integer.parseInt(hex.trim().replace("#", ""), 16));
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().warning(path(key) + " : couleur invalide « " + hex + " », valeur par défaut utilisée.");
+            warn(key, "couleur invalide « " + hex + " », valeur par défaut utilisée.");
             return fallback;
         }
     }

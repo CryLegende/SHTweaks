@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Chaque réglage est un module qui s'active ou se coupe dans `config.yml` et se recharge sans redémarrage.
+Chaque réglage est un module, avec son fichier `modules/<module>.yml` : son en-tête dit ce qu'il fait, ses commandes et ses permissions, `enabled` l'active ou le coupe. `/shtweaks reload` relit tous les fichiers, `/shtweaks reload <module>` un seul ; un fichier illisible laisse son module tourner avec ses réglages d'avant et la commande nomme le fichier et la ligne fautive. Une option apportée par une nouvelle version s'ajoute seule au fichier du module, avec son commentaire.
 
 Utilisé sur : **Opale**.
 
@@ -41,7 +41,7 @@ Utilisé sur : **Opale**.
 | `playerinteract` | Shift + clic droit sur un joueur : lance les commandes réglées, dans les mondes autorisés et hors des régions WorldGuard interdites |
 | `entityplace` | Une entité posée par un joueur (coussin, et toute entité que WorldGuard ne connaît pas) est refusée là où le drapeau `build` de WorldGuard l'interdit, comme un bloc ; sur une île, elle suit aussi le droit « construire » de SuperiorSkyblock2 (visiteurs refusés). `ignored-entities` liste les entités jamais refusées |
 | `kittycannon` | `/kittycannon` lance un chat qui explose |
-| `void` | Un joueur qui tombe sous la hauteur `below` (-50) est ramené au point de retour du monde où il se trouve (`worlds`), sans dégâts de chute, avec le son « téléportation » de la charte ; un monde peut avoir sa propre hauteur, un joueur en spectateur n'est jamais ramené. `/shtweaks void set`, lancé en jeu, fait de sa position le point de retour du monde et l'écrit dans `config.yml` sans toucher au reste du fichier |
+| `void` | Un joueur qui tombe sous la hauteur `below` (-50) est ramené au point de retour du monde où il se trouve (`worlds`), sans dégâts de chute, avec le son « téléportation » de la charte ; un monde peut avoir sa propre hauteur, un joueur en spectateur n'est jamais ramené. `/shtweaks void set`, lancé en jeu, fait de sa position le point de retour du monde et l'écrit dans `modules/void.yml` sans toucher au reste du fichier |
 | `anvilcost` | Une opération d'enclume (réparer, combiner, renommer) ne coûte jamais plus de `max-cost` niveaux (39) et n'affiche plus « Trop cher ! » : la limite de l'enclume est levée à son ouverture, puis le coût calculé par le jeu est ramené à `max-cost`. Le travail déjà fait gardé sur l'objet, qui double à chaque passage, est lui aussi ramené à `max-cost` : sans ça il finirait par déborder et l'objet redeviendrait « Trop cher ! » |
 | `invisibleframes` | Accroupi + clic droit sur un cadre (ou cadre lumineux) qui tient un objet : le cadre devient invisible, l'objet reste ; accroupi + clic droit sur un cadre invisible, ou un coup dessus (main, flèche ou trident du joueur), le rend visible sans faire tomber l'objet. Particules autour du cadre, son « validation » et barre d'action pour le joueur ; ce que les protections refusent (île d'un autre, zone protégée) et les cadres fixés (`Fixed`) des plugins et du staff ne sont pas touchés |
 | `spamkick` | Le jeu n'expulse plus un joueur pour spam (`disconnect.spam`) : commandes ou messages tapés trop vite, complétions ou clics du livre de recettes en rafale. Les complétions et les recettes en trop restent ignorées par le serveur. L'expulsion étant la seule limite des commandes, un joueur qui en envoie plus de `commands-per-second` par seconde (20, `command-burst` 40 d'un coup) voit les suivantes ignorées le temps de souffler (`spamkick.too-fast` dans la barre d'action), sans être expulsé ; une rafale de `/sell` à la main ou par macro passe sans souci |
@@ -54,6 +54,7 @@ Utilisé sur : **Opale**.
 | `islandrank` | Annonce au joueur, dans le chat, les mouvements utiles de son île au classement, celui du scoreboard (`%superior_island_top_level_position%`, tri par niveau de SuperiorSkyblock2). Chaque joueur connecté est vérifié toutes les 5 minutes (`interval-seconds`, compté depuis sa connexion) et sa place comparée à la dernière qui lui a été annoncée ; la première vérification note la place sans message. Un message part au plus une fois par heure par joueur (`cooldown-minutes`) quand l'île a gagné au moins 25 % de sa place annoncée et au moins 5 places (`climb`), entre dans un palier (`tiers` : top 1 000, 500, 100, 50, 20, 10, 3, 1er), gagne une place dans le top 20 (`every-place-top`), ou, seul cas de baisse, a été dépassée alors qu'elle était dans le top 10 (`overtaken-top`) : le message nomme l'île juste devant et les niveaux qui manquent pour repasser devant. Une île qui recule beaucoup ailleurs repart de sa nouvelle place sans message. Une ligne par annonce, cliquable vers `/is top` (`click-command`, survol `islandrank.hover`), son « info » de la charte pour une montée (`sound`), rien pour une baisse. Chaque membre de l'île est suivi pour lui-même ; place et heure de l'annonce sont gardées sur le joueur (redémarrages compris), un joueur qui change d'île repart de zéro. Une tâche par seconde sur le thread principal vérifie les joueurs dont l'heure est venue |
 | `collecteurs` | Ligne de particules discrète sur les bordures du chunk où un coffre collecteur AdvancedChests est en marche (ramassage du chunk activé), à la hauteur du joueur, même s'il est très loin du coffre ; envoyée au seul joueur concerné, sur la partie des bordures proche de lui, sans commande ni permission. L'état est lu en direct dans l'API d'AdvancedChests (par réflexion), les joueurs sont examinés un tick sur `interval-ticks` pour répartir le travail |
 | `ramassage` | Quand un coffre collecteur AdvancedChests prend un objet que le joueur vient de lâcher ou de faire tomber en cassant un bloc, ce joueur voit une petite particule (flamme) et entend un tintement aigu à l'endroit où l'objet serait tombé (devant lui quand il l'a lâché avec la touche de jet) : l'objet n'a jamais existé au sol et n'est pas dans son inventaire, il comprend qu'il est dans le collecteur. Un signal par joueur et par seconde au plus ; rien pour ce qui n'est pas son fait (cactus, mobs, entonnoirs, casse automatique d'un générateur) ni pour un objet qu'un autre plugin range ailleurs (générateur amélioré en récupération automatique ou relié à un coffre). AdvancedChests retire l'objet et annule son apparition : le module écoute `ItemSpawnEvent` (MONITOR) annulé dont l'objet est retiré, et retient l'action du joueur sur son thread le temps de sa propre suite d'événements (`PlayerDropItemEvent`, ou `BlockBreakEvent` puis `BlockDropItemEvent`), jusqu'à l'apparition de ses objets |
+| `cropsloots` | Récolte de l'île : une culture mûre récoltée par un joueur (sans Toucher de soie ; pastèque ou citrouille tenant à sa tige ; cactus, canne à sucre et kelp avec un délai par bloc, `special-cooldown`) a une chance de faire apparaître une orbe d'expérience (`chance-exp`, `exp`) et une chance de donner un loot (`chance-item`), tiré selon les poids `drops` de la culture parmi les objets rangés dans `cropsloots/loots.yml` (à poids égaux sans `drops`). Le loot tombe au sol avec le message `cropsloots.loot-found`. Les cultures sont lues une fois au démarrage du module : un bloc cassé qui n'est pas une culture coûte une recherche dans une table. Journal SHLogs (dossier `logs.folder`) : un résumé par joueur toutes les 10 minutes dans `recoltes`, une ligne par loot dans `loots`. Les objets se gèrent en jeu : `/shtweaks cropsloots add|remove|list|give` (ou `/shcropsloots ...`) |
 
 Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`, `shtweaks.invisibleframes.use`, `shtweaks.condense.allpages`.
 
@@ -66,13 +67,14 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 
 ## Dépendances
 
-- Optionnelles : `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus ; module `condense`, coupé sans lui), `SuperiorSkyblock2` (modules `signedit`, `redstone`, `recount` et `islandrank`, coupés sans lui), `WorldGuard` (modules `playerinteract` et `entityplace`), `AdvancedChests` (modules `collecteurs` et `ramassage`, coupés sans lui), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon` ; le module `condense` complète son `/condense`), `PacketEvents` (texte flottant du module `mobmoney`), `PlaceholderAPI` (placeholders).
+- Optionnelles : `SHLogs` (journal du module `cropsloots`), `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus ; module `condense`, coupé sans lui), `SuperiorSkyblock2` (modules `signedit`, `redstone`, `recount` et `islandrank`, coupés sans lui), `WorldGuard` (modules `playerinteract` et `entityplace`), `AdvancedChests` (modules `collecteurs` et `ramassage`, coupés sans lui), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon` ; le module `condense` complète son `/condense`), `PacketEvents` (texte flottant du module `mobmoney`), `PlaceholderAPI` (placeholders).
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/shtweaks reload` | — | Recharge les fichiers et relance les modules ; un fichier illisible ne change rien. | `shtweaks.admin.reload` |
+| `/shtweaks reload` | — | Relit `config.yml`, `messages.yml` et le fichier de chaque module, puis relance les modules ; un fichier illisible ne change rien à ce qu'il règle et la commande le nomme, avec la ligne fautive. | `shtweaks.admin.reload` |
+| `/shtweaks reload <module>` | — | Relit le seul fichier de ce module (et ses données) et le relance. | `shtweaks.admin.reload` |
 | `/shtweaks modules` | — | Liste les modules et leur état. | `shtweaks.admin.modules` |
 | `/shtweaks ambientsounds list` | — | Module `ambientsounds` : les sons, les plus proches d'abord, et combien de joueurs les entendent. | `shtweaks.admin.ambientsounds` |
 | `/shtweaks ambientsounds <on\|off\|toggle> <joueur>` | — | Module `ambientsounds` : rend ou coupe les sons d'ambiance à un joueur connecté. | `shtweaks.admin.ambientsounds` |
@@ -82,7 +84,13 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 | `/shtweaks redstonelimit stats` | — | Module `redstonelimit` : allumages comptés, refusés et relancés, et coût mesuré (µs par allumage, ms par relance) depuis le démarrage du module. | `shtweaks.admin.redstonelimit` |
 | `/shtweaks spawnersafk status` | — | Module `spawnersafk` : les joueurs AFK qui ne font plus apparaître de monstres. | `shtweaks.admin.spawnersafk` |
 | `/shtweaks elevage stats` | — | Module `elevage` : dernier cycle (animaux vus, temps sur les fils de région et hors des fils de jeu), moyenne et totaux. | `shtweaks.admin.elevage` |
-| `/shtweaks void set` | — | Module `void` : votre position devient le point de retour du vide du monde où vous êtes (écrit dans `config.yml`). | `shtweaks.admin.void` |
+| `/shtweaks void set` | — | Module `void` : votre position devient le point de retour du vide du monde où vous êtes (écrit dans `modules/void.yml`). | `shtweaks.admin.void` |
+| `/shtweaks cropsloots add <nom>` | `/shcropsloots add <nom>` | Module `cropsloots` : range l'objet tenu en main dans `cropsloots/loots.yml`. | `shtweaks.admin.cropsloots` |
+| `/shtweaks cropsloots remove <nom>` | `/shcropsloots remove <nom>` | Module `cropsloots` : retire un loot. | `shtweaks.admin.cropsloots` |
+| `/shtweaks cropsloots list` | `/shcropsloots list` | Module `cropsloots` : les loots rangés et le nombre de cultures actives. | `shtweaks.admin.cropsloots` |
+| `/shtweaks cropsloots give <nom> [joueur]` | `/shcropsloots give <nom> [joueur]` | Module `cropsloots` : donne un exemplaire d'un loot, à soi ou à un joueur connecté (comme `/give`). | `shtweaks.admin.cropsloots` |
+| `/shtweaks cropsloots reload` | `/shcropsloots reload` | Module `cropsloots` : comme `/shtweaks reload cropsloots`. | `shtweaks.admin.cropsloots` |
+| `/shtweaks cropsloots stats` | `/shcropsloots stats` | Module `cropsloots` : cultures traitées, loots trouvés et coût mesuré depuis le démarrage du module. | `shtweaks.admin.cropsloots` |
 | `/kittycannon` | — | Module `kittycannon` : lance un chat qui explose. | `shtweaks.kittycannon.use` |
 | `/condense allpages` | `/compact allpages` et les autres alias de `/condense` | Module `condense` : compacte l'inventaire porté et toutes les autres pages d'inventaire en blocs. | `essentials.condense` + `shtweaks.condense.allpages` |
 
@@ -92,8 +100,8 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void). | `op` |
-| `shtweaks.admin.reload` | Recharger `config.yml` et `messages.yml` et relancer les modules (`/shtweaks reload`). | `op` |
+| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, spawnersafk, elevage, void, cropsloots). | `op` |
+| `shtweaks.admin.reload` | Relire les fichiers et relancer les modules, tous ou un seul (`/shtweaks reload [module]`). | `op` |
 | `shtweaks.admin.modules` | Lister les modules et leur état (`/shtweaks modules`). | `op` |
 | `shtweaks.admin.ambientsounds` | Lister les sons d'ambiance, les couper ou les rendre à un joueur (`/shtweaks ambientsounds`). | `op` |
 | `shtweaks.admin.refill` | Activer ou couper la recharge automatique de la main d'un joueur (`/shtweaks refill`). | `op` |
@@ -105,6 +113,7 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 | `shtweaks.mobmoney.earn` | Gagner de l'argent en tuant des mobs (module `mobmoney`) ; la retirer coupe le gain d'un joueur. | `true` |
 | `shtweaks.spawnersafk.bypass` | Un joueur AFK qui l'a compte quand même pour les apparitions de monstres (module `spawnersafk`). | `false` |
 | `shtweaks.admin.void` | Placer le point de retour du vide du monde où l'on se trouve (`/shtweaks void set`). | `op` |
+| `shtweaks.admin.cropsloots` | Gérer les loots de la récolte (`/shtweaks cropsloots`, `/shcropsloots`). | `op` |
 | `shtweaks.signedit.use` | Modifier une pancarte déjà écrite sur son île. | `op` |
 | `shtweaks.signedit.bypass` | Modifier toutes les pancartes, partout. | `op` |
 | `shtweaks.doors.bypass` | Les portes, trappes et portillons ouverts ne reprennent pas leur état. | `op` |
@@ -119,8 +128,45 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 
 <pre>
 plugins/SHTweaks/
-├── <a href="src/main/resources/config.yml">config.yml</a>     un bloc par module
-└── <a href="src/main/resources/messages.yml">messages.yml</a>   messages du chat
+├── <a href="src/main/resources/config.yml">config.yml</a>       le commun : modules, commandes, permissions, fichiers
+├── <a href="src/main/resources/messages.yml">messages.yml</a>     messages du chat, une section par module
+├── modules/
+│   ├── <a href="src/main/resources/modules/ambientsounds.yml">ambientsounds.yml</a>
+│   ├── <a href="src/main/resources/modules/amethyst.yml">amethyst.yml</a>
+│   ├── <a href="src/main/resources/modules/anvilcost.yml">anvilcost.yml</a>
+│   ├── <a href="src/main/resources/modules/anvils.yml">anvils.yml</a>
+│   ├── <a href="src/main/resources/modules/bonemeal.yml">bonemeal.yml</a>
+│   ├── <a href="src/main/resources/modules/collecteurs.yml">collecteurs.yml</a>
+│   ├── <a href="src/main/resources/modules/condense.yml">condense.yml</a>
+│   ├── <a href="src/main/resources/modules/crops.yml">crops.yml</a>
+│   ├── <a href="src/main/resources/modules/cropsloots.yml">cropsloots.yml</a>
+│   ├── <a href="src/main/resources/modules/doors.yml">doors.yml</a>
+│   ├── <a href="src/main/resources/modules/eggs.yml">eggs.yml</a>
+│   ├── <a href="src/main/resources/modules/elevage.yml">elevage.yml</a>
+│   ├── <a href="src/main/resources/modules/entityplace.yml">entityplace.yml</a>
+│   ├── <a href="src/main/resources/modules/farmland.yml">farmland.yml</a>
+│   ├── <a href="src/main/resources/modules/invisibleframes.yml">invisibleframes.yml</a>
+│   ├── <a href="src/main/resources/modules/islandrank.yml">islandrank.yml</a>
+│   ├── <a href="src/main/resources/modules/items.yml">items.yml</a>
+│   ├── <a href="src/main/resources/modules/kittycannon.yml">kittycannon.yml</a>
+│   ├── <a href="src/main/resources/modules/lavawarn.yml">lavawarn.yml</a>
+│   ├── <a href="src/main/resources/modules/mobmoney.yml">mobmoney.yml</a>
+│   ├── <a href="src/main/resources/modules/pets.yml">pets.yml</a>
+│   ├── <a href="src/main/resources/modules/playerinteract.yml">playerinteract.yml</a>
+│   ├── <a href="src/main/resources/modules/ramassage.yml">ramassage.yml</a>
+│   ├── <a href="src/main/resources/modules/recount.yml">recount.yml</a>
+│   ├── <a href="src/main/resources/modules/redstone.yml">redstone.yml</a>
+│   ├── <a href="src/main/resources/modules/redstonelimit.yml">redstonelimit.yml</a>
+│   ├── <a href="src/main/resources/modules/refill.yml">refill.yml</a>
+│   ├── <a href="src/main/resources/modules/sculk.yml">sculk.yml</a>
+│   ├── <a href="src/main/resources/modules/signedit.yml">signedit.yml</a>
+│   ├── <a href="src/main/resources/modules/slimes.yml">slimes.yml</a>
+│   ├── <a href="src/main/resources/modules/spamkick.yml">spamkick.yml</a>
+│   ├── <a href="src/main/resources/modules/spawnersafk.yml">spawnersafk.yml</a>
+│   └── <a href="src/main/resources/modules/void.yml">void.yml</a>
+├── recount.yml      îles déjà recalculées (module recount, écrit par le plugin)
+└── cropsloots/
+    └── loots.yml    objets de la récolte (écrit par /shtweaks cropsloots add)
 </pre>
 
 ## Compilation

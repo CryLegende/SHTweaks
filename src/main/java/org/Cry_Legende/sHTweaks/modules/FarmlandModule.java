@@ -46,7 +46,7 @@ public final class FarmlandModule extends Module {
         try {
             trample = Trample.valueOf(wanted);
         } catch (IllegalArgumentException unknown) {
-            plugin.getLogger().warning(path("trample") + " : « " + wanted + " » inconnu (NONE, PLAYERS ou ALL), PLAYERS utilisé.");
+            warn("trample", "« " + wanted + " » inconnu (NONE, PLAYERS ou ALL), PLAYERS utilisé.");
             trample = Trample.PLAYERS;
         }
     }

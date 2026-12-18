@@ -1,28 +1,41 @@
 package org.Cry_Legende.sHTweaks;
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
+import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.permissions.Permissible;
+import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
- * Un réglage de gameplay : sa section de config.yml (modules.&lt;id&gt;) est lue à chaque activation,
- * ses écouteurs sont retirés quand il est coupé ou rechargé.
+ * Un réglage de gameplay, avec son fichier modules/&lt;id&gt;.yml. Le plugin crée un module neuf à chaque démarrage
+ * (serveur, /shtweaks reload) : {@link #load} lit le fichier, puis ses écouteurs sont enregistrés. À l'arrêt, ses
+ * écouteurs, ses tâches répétées et sa commande lui sont retirés avant {@link #unload}.
  */
 public abstract class Module implements Listener {
 
     protected SHTweaks plugin;
     private String id;
+    // Pris par le module et rendus à son arrêt (fil du serveur : démarrage, arrêt et rechargement y passent tous)
+    private final List<BukkitTask> tasks = new ArrayList<>();
+    private final List<ScheduledTask> scheduledTasks = new ArrayList<>();
+    private final List<PluginCommand> commands = new ArrayList<>();
 
-    /** Lit la configuration du module ; appelé avant l'enregistrement des écouteurs. */
+    /** Lit le fichier du module ; appelé avant l'enregistrement des écouteurs. */
     protected abstract void load(ConfigurationSection config);
 
-    /** Appelé quand le module est coupé (rechargement, arrêt du serveur). */
+    /** Appelé quand le module s'arrête (rechargement, arrêt du serveur), écouteurs et tâches déjà retirés. */
     protected void unload() {
     }
 
@@ -43,6 +56,11 @@ public abstract class Module implements Listener {
     /** Valeur de %shtweaks_&lt;module&gt;_&lt;clé&gt;% pour un joueur connecté, null si la clé n'existe pas. */
     protected String placeholder(Player player, String key) {
         return null;
+    }
+
+    /** Nom du module : celui de son fichier, de sa section de messages.yml et de ses permissions. */
+    protected final String id() {
+        return id;
     }
 
     /** Permission du module : shtweaks.&lt;module&gt;.&lt;nom&gt;. */
@@ -71,20 +89,82 @@ public abstract class Module implements Listener {
         return plugin.isReloading();
     }
 
-    /** Clé de configuration complète, pour les avertissements. */
+    /** Fichier et option, pour les avertissements : « modules/void.yml › worlds.spawn ». */
     protected final String path(String key) {
-        return "modules." + id + "." + key;
+        return ModuleFiles.fileName(id) + " › " + key;
     }
 
-    final void enable(SHTweaks plugin, String id, ConfigurationSection config) {
+    /** Avertissement de la console sur une option du fichier du module. */
+    protected final void warn(String key, String problem) {
+        plugin.getLogger().warning(path(key) + " : " + problem);
+    }
+
+    /** Tâche répétée sur le fil du serveur, arrêtée avec le module. */
+    protected final BukkitTask repeat(Runnable action, long delayTicks, long periodTicks) {
+        BukkitTask task = plugin.getServer().getScheduler().runTaskTimer(plugin, action, delayTicks, periodTicks);
+        tasks.add(task);
+        return task;
+    }
+
+    /** Tâche répétée sur le fil global des régions, arrêtée avec le module. */
+    protected final ScheduledTask repeatGlobal(Consumer<ScheduledTask> action, long delayTicks, long periodTicks) {
+        ScheduledTask task = plugin.getServer().getGlobalRegionScheduler()
+                .runAtFixedRate(plugin, action, delayTicks, periodTicks);
+        scheduledTasks.add(task);
+        return task;
+    }
+
+    /** Tâche répétée hors des fils de jeu, arrêtée avec le module. */
+    protected final ScheduledTask repeatAsync(Consumer<ScheduledTask> action, long delay, long period, TimeUnit unit) {
+        ScheduledTask task = plugin.getServer().getAsyncScheduler().runAtFixedRate(plugin, action, delay, period, unit);
+        scheduledTasks.add(task);
+        return task;
+    }
+
+    /**
+     * La commande « name » de plugin.yml passe à ce module tant qu'il tourne. Module coupé, elle répond comme une
+     * commande inconnue.
+     */
+    protected final void bindCommand(String name, CommandExecutor executor) {
+        PluginCommand command = plugin.getCommand(name);
+        if (command == null) {
+            return;
+        }
+        command.setExecutor(executor);
+        if (executor instanceof TabCompleter completer) {
+            command.setTabCompleter(completer);
+        }
+        commands.add(command);
+    }
+
+    final void start(SHTweaks plugin, String id, ConfigurationSection config) {
         this.plugin = plugin;
         this.id = id;
-        load(config);
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        try {
+            load(config);
+            plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        } catch (RuntimeException | LinkageError e) {
+            // Rien de ce qu'il a pris ne doit lui survivre : tâches et commande sont rendues
+            try {
+                stop();
+            } catch (RuntimeException ignored) {
+                // unload sur un module à moitié lu : l'erreur d'origine compte seule
+            }
+            throw e;
+        }
     }
 
-    final void disable() {
+    final void stop() {
         HandlerList.unregisterAll(this);
+        tasks.forEach(BukkitTask::cancel);
+        tasks.clear();
+        scheduledTasks.forEach(ScheduledTask::cancel);
+        scheduledTasks.clear();
+        for (PluginCommand command : commands) {
+            command.setExecutor(null);
+            command.setTabCompleter(null);
+        }
+        commands.clear();
         unload();
     }
 }
