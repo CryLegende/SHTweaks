@@ -13,6 +13,8 @@ import org.Cry_Legende.sHTweaks.modules.DoorsModule;
 import org.Cry_Legende.sHTweaks.modules.EggsModule;
 import org.Cry_Legende.sHTweaks.modules.ElevageModule;
 import org.Cry_Legende.sHTweaks.modules.EntityPlaceModule;
+import org.Cry_Legende.sHTweaks.modules.EssentialsModule;
+import org.Cry_Legende.sHTweaks.modules.EssentialsWorldGuard;
 import org.Cry_Legende.sHTweaks.modules.FarmlandModule;
 import org.Cry_Legende.sHTweaks.modules.InvisibleFramesModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
@@ -98,7 +100,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds", "exclusions"),
             ModuleType.of("eggs", () -> new EggsModule()).contents("worlds"),
             ModuleType.of(RepriseCropsLoots.MODULE, () -> new CropsLootsModule()).contents("crops")
-                    .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER));
+                    .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER),
+            ModuleType.of("essentials", () -> new EssentialsModule()).contents("zones.areas"));
 
     /** Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une. */
     private static final List<String> SUBCOMMANDS = List.of("reload", "modules");
@@ -139,6 +142,10 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             command.setExecutor(this);
             command.setTabCompleter(this);
         }
+        if (pm.isPluginEnabled("WorldGuard")) {
+            // Avant les modules et les joueurs : une session WorldGuard ne reçoit un gestionnaire qu'à sa création
+            EssentialsWorldGuard.register(this);
+        }
         for (ModuleType type : TYPES) {
             if (!takenOver && type.id().equals(RepriseCropsLoots.MODULE)) {
                 stopped.put(type.id(), new String[]{"command.module-error", "file", "plugins/" + RepriseCropsLoots.OLD_FOLDER});
@@ -168,6 +175,9 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         if (unregisterPlaceholders != null) {
             unregisterPlaceholders.run();
             unregisterPlaceholders = null;
+        }
+        if (getServer().getPluginManager().isPluginEnabled("WorldGuard")) {
+            EssentialsWorldGuard.unregister();
         }
         List<String> ids = new ArrayList<>(active.keySet());
         Collections.reverse(ids);

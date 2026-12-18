@@ -55,6 +55,7 @@ Utilisé sur : **Opale**.
 | `collecteurs` | Ligne de particules discrète sur les bordures du chunk où un coffre collecteur AdvancedChests est en marche (ramassage du chunk activé), à la hauteur du joueur, même s'il est très loin du coffre ; envoyée au seul joueur concerné, sur la partie des bordures proche de lui, sans commande ni permission. L'état est lu en direct dans l'API d'AdvancedChests (par réflexion), les joueurs sont examinés un tick sur `interval-ticks` pour répartir le travail |
 | `ramassage` | Quand un coffre collecteur AdvancedChests prend un objet que le joueur vient de lâcher ou de faire tomber en cassant un bloc, ce joueur voit une petite particule (flamme) et entend un tintement aigu à l'endroit où l'objet serait tombé (devant lui quand il l'a lâché avec la touche de jet) : l'objet n'a jamais existé au sol et n'est pas dans son inventaire, il comprend qu'il est dans le collecteur. Un signal par joueur et par seconde au plus ; rien pour ce qui n'est pas son fait (cactus, mobs, entonnoirs, casse automatique d'un générateur) ni pour un objet qu'un autre plugin range ailleurs (générateur amélioré en récupération automatique ou relié à un coffre). AdvancedChests retire l'objet et annule son apparition : le module écoute `ItemSpawnEvent` (MONITOR) annulé dont l'objet est retiré, et retient l'action du joueur sur son thread le temps de sa propre suite d'événements (`PlayerDropItemEvent`, ou `BlockBreakEvent` puis `BlockDropItemEvent`), jusqu'à l'apparition de ses objets |
 | `cropsloots` | Récolte de l'île : une culture mûre récoltée par un joueur (sans Toucher de soie ; pastèque ou citrouille tenant à sa tige ; cactus, canne à sucre et kelp avec un délai par bloc, `special-cooldown`) a une chance de faire apparaître une orbe d'expérience (`chance-exp`, `exp`) et une chance de donner un loot (`chance-item`), tiré selon les poids `drops` de la culture parmi les objets rangés dans `cropsloots/loots.yml` (à poids égaux sans `drops`). Le loot tombe au sol avec le message `cropsloots.loot-found`. Les cultures sont lues une fois au démarrage du module : un bloc cassé qui n'est pas une culture coûte une recherche dans une table. Journal SHLogs (dossier `logs.folder`) : un résumé par joueur toutes les 10 minutes dans `recoltes`, une ligne par loot dans `loots`. Les objets se gèrent en jeu : `/shtweaks cropsloots add|remove|list|give` (ou `/shcropsloots ...`) |
+| `essentials` | Les petites fonctions de base qui ne méritent ni un plugin ni un module à elles seules, chacune avec très peu d'options et sa section dans `modules/essentials.yml` (chacune se coupe seule). Première fonction, **zones** : des réglages par région WorldGuard (nom du monde, puis nom de la région, `__global__` pour tout un monde) : `walk-speed` (vitesse de marche, rendue en sortant), `effects` (effets donnés tant que le joueur est dedans, retirés en sortant ; un effet qu'il avait déjà d'une autre source n'est pas touché : infini et au moins aussi fort il reste, sinon il est remplacé le temps de la zone puis rendu avec le temps qui lui restait), `command-on-entry` (commandes lancées par le joueur) et `console-command-on-entry` (lancées par la console, `{player}` `{world}` `{region}` remplacés), `keep-inventory` et `keep-exp` (le joueur qui meurt dans la région garde ses objets et son expérience). Remplace WorldGuardExtraFlags pour ses usages ici (fly, walk-speed, give-effects, command-on-entry, keep-inventory, keep-exp). Aucun écouteur de mouvement : l'entrée et la sortie viennent du gestionnaire de session de WorldGuard, qui connaît déjà les régions du joueur et ne rappelle que lorsqu'il change de région (donc jamais pour un joueur qui reste dans les mêmes régions, et pas à chaque paquet : au plus une fois par bloc franchi) ; l'état de chaque joueur est tenu sous verrou (les évènements d'un joueur peuvent venir de fils de région différents). Ce qui est donné se reprend toujours : à la déconnexion, au changement de réglage, au rechargement ; après un arrêt brutal, la vitesse d'origine (écrite dans les données du joueur) et les effets de zone (infinis et « ambiants », ce que rien d'autre n'est en pratique) sont repris ou nettoyés à la connexion. Le vol interdit n'est plus une affaire de zone ici : c'est SHTempFly. `/shtweaks essentials stats` |
 
 Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`, `shtweaks.signedit.bypass`, `shtweaks.doors.bypass`, `shtweaks.playerinteract.use`, `shtweaks.kittycannon.use`, `shtweaks.invisibleframes.use`, `shtweaks.condense.allpages`.
 
@@ -67,7 +68,7 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 
 ## Dépendances
 
-- Optionnelles : `SHLogs` (journal du module `cropsloots`), `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus ; module `condense`, coupé sans lui), `SuperiorSkyblock2` (modules `signedit`, `redstone`, `recount` et `islandrank`, coupés sans lui), `WorldGuard` (modules `playerinteract` et `entityplace`), `AdvancedChests` (modules `collecteurs` et `ramassage`, coupés sans lui), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon` ; le module `condense` complète son `/condense`), `PacketEvents` (texte flottant du module `mobmoney`), `PlaceholderAPI` (placeholders).
+- Optionnelles : `SHLogs` (journal du module `cropsloots`), `SHInventoryPages` (module `refill` : pile prise dans les autres pages, 2.5.0 ou plus ; module `condense`, coupé sans lui), `SuperiorSkyblock2` (modules `signedit`, `redstone`, `recount` et `islandrank`, coupés sans lui), `WorldGuard` (modules `playerinteract` et `entityplace` ; module `essentials` : entrée et sortie des régions, sans lui seules les zones `__global__` marchent), `AdvancedChests` (modules `collecteurs` et `ramassage`, coupés sans lui), `Essentials` (SHTweaks se charge après lui pour garder `/kittycannon` ; le module `condense` complète son `/condense`), `PacketEvents` (texte flottant du module `mobmoney`), `PlaceholderAPI` (placeholders).
 
 ## Commandes
 
@@ -91,6 +92,7 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 | `/shtweaks cropsloots give <nom> [joueur]` | `/shcropsloots give <nom> [joueur]` | Module `cropsloots` : donne un exemplaire d'un loot, à soi ou à un joueur connecté (comme `/give`). | `shtweaks.admin.cropsloots` |
 | `/shtweaks cropsloots reload` | `/shcropsloots reload` | Module `cropsloots` : comme `/shtweaks reload cropsloots`. | `shtweaks.admin.cropsloots` |
 | `/shtweaks cropsloots stats` | `/shcropsloots stats` | Module `cropsloots` : cultures traitées, loots trouvés et coût mesuré depuis le démarrage du module. | `shtweaks.admin.cropsloots` |
+| `/shtweaks essentials stats` | — | Module `essentials` : régions réglées, joueurs touchés, franchissements de région vus et coût mesuré (µs). | `shtweaks.admin.essentials` |
 | `/kittycannon` | — | Module `kittycannon` : lance un chat qui explose. | `shtweaks.kittycannon.use` |
 | `/condense allpages` | `/compact allpages` et les autres alias de `/condense` | Module `condense` : compacte l'inventaire porté et toutes les autres pages d'inventaire en blocs. | `essentials.condense` + `shtweaks.condense.allpages` |
 
@@ -100,7 +102,7 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, spawnersafk, elevage, void, cropsloots). | `op` |
+| `shtweaks.admin` | Toutes les sous-commandes de `/shtweaks` (reload, modules, ambientsounds, refill, islandrank, redstonelimit, spawnersafk, elevage, void, cropsloots, essentials). | `op` |
 | `shtweaks.admin.reload` | Relire les fichiers et relancer les modules, tous ou un seul (`/shtweaks reload [module]`). | `op` |
 | `shtweaks.admin.modules` | Lister les modules et leur état (`/shtweaks modules`). | `op` |
 | `shtweaks.admin.ambientsounds` | Lister les sons d'ambiance, les couper ou les rendre à un joueur (`/shtweaks ambientsounds`). | `op` |
@@ -114,6 +116,7 @@ Permissions au format `shtweaks.<module>.<permission>` : `shtweaks.signedit.use`
 | `shtweaks.spawnersafk.bypass` | Un joueur AFK qui l'a compte quand même pour les apparitions de monstres (module `spawnersafk`). | `false` |
 | `shtweaks.admin.void` | Placer le point de retour du vide du monde où l'on se trouve (`/shtweaks void set`). | `op` |
 | `shtweaks.admin.cropsloots` | Gérer les loots de la récolte (`/shtweaks cropsloots`, `/shcropsloots`). | `op` |
+| `shtweaks.admin.essentials` | Voir les zones du module `essentials` et ce qu'elles coûtent (`/shtweaks essentials stats`). | `op` |
 | `shtweaks.signedit.use` | Modifier une pancarte déjà écrite sur son île. | `op` |
 | `shtweaks.signedit.bypass` | Modifier toutes les pancartes, partout. | `op` |
 | `shtweaks.doors.bypass` | Les portes, trappes et portillons ouverts ne reprennent pas leur état. | `op` |
@@ -144,6 +147,7 @@ plugins/SHTweaks/
 │   ├── <a href="src/main/resources/modules/eggs.yml">eggs.yml</a>
 │   ├── <a href="src/main/resources/modules/elevage.yml">elevage.yml</a>
 │   ├── <a href="src/main/resources/modules/entityplace.yml">entityplace.yml</a>
+│   ├── <a href="src/main/resources/modules/essentials.yml">essentials.yml</a>
 │   ├── <a href="src/main/resources/modules/farmland.yml">farmland.yml</a>
 │   ├── <a href="src/main/resources/modules/invisibleframes.yml">invisibleframes.yml</a>
 │   ├── <a href="src/main/resources/modules/islandrank.yml">islandrank.yml</a>

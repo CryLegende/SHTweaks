@@ -150,6 +150,13 @@ kittycannon:
   no-permission: 'Vous n''avez pas la permission d''utiliser cette commande.'
   player-only: 'Seul un joueur peut exécuter cette commande.'
 
+essentials:
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks essentials stats'
+  # /shtweaks essentials stats sans zones (fonction zones coupée, ou module sans WorldGuard)
+  zones-off: '&7&l« &e&lSH &8&l» &7La fonction &ezones &7est coupée dans &emodules/essentials.yml&7.'
+  # {zones} régions réglées, {players} joueurs qui ont quelque chose de donné, {crossings} franchissements de limite de région vus (toutes régions), {concerned} dont une région réglée, {entries} commandes d'entrée lancées, {avgcross} µs moyens par franchissement vu, {avgupdate} µs moyens pour appliquer une zone
+  stats: '&7&l« &e&lSH &8&l» &e{zones} &7régions réglées, &e{players} &7joueur(s) touché(s). Depuis le démarrage : &e{crossings} &7franchissements de région vus, &e{concerned} &7dans une région réglée, &e{entries} &7commande(s) d''entrée lancée(s). Coût : &e{avgcross} µs &7par franchissement, &e{avgupdate} µs &7pour appliquer une zone.'
+
 cropsloots:
   # Au joueur dont la récolte donne un loot (texte complet, préfixe compris).
   loot-found: '&7&l« &bAgriculture &8&l» &7Vous avez trouvé quelque chose en retournant la terre !'

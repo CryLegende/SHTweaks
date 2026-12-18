@@ -45,6 +45,7 @@
 #    elevage   Trop d'animaux au même endroit : freinés, bloqués ou réduits
 #    eggs      Un œuf lancé ne fait éclore une poule que sur son île
 #    cropsloots  Récolte de l'île : orbes d'expérience et loots bonus
+#    essentials  Petites fonctions de base : zones par région WorldGuard (vitesse, effets, commande à l'entrée, objets gardés à la mort)
 #
 #  Commandes :
 #    /shtweaks reload   Relit config.yml, messages.yml et le fichier de chaque
