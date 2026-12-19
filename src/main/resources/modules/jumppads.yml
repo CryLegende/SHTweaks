@@ -55,12 +55,12 @@ trail:
 
 sound:
   enabled: true
-  # true : tout le monde entend le son, false : seulement le joueur lancé
-  world: true
-  # Clé de son Minecraft (ex : entity.wither.shoot)
-  name: 'entity.wither.shoot'
-  volume: 1.0
-  pitch: 1.0
+  # false : seul le joueur lancé l’entend (les joueurs AFK autour ne sont pas réveillés) ; true : tout le monde autour
+  world: false
+  # Clé de son Minecraft (ex : entity.wind_charge.wind_burst, entity.breeze.jump)
+  name: 'entity.wind_charge.wind_burst'
+  volume: 0.7
+  pitch: 1.1
 
 # Cercle de particules qui tourne au-dessus de chaque plaque
 visualizer:
@@ -72,10 +72,12 @@ visualizer:
   # Distance en blocs sous laquelle un joueur doit se trouver pour que le cercle d'une plaque soit dessiné
   view-distance: 32
 
-launch-effect:
+# Bouffée de particules au départ, visible autour mais muette (le seul son est celui de « sound »)
+launch-particle:
   enabled: true
-  # Valeur de org.bukkit.Effect (EXPLOSION_LARGE n'existe plus depuis la 1.20.5)
-  effect: END_GATEWAY_SPAWN
+  # Particule sans données (GUST, CLOUD, POOF, EXPLOSION…)
+  particle: GUST
+  count: 1
 
 # Supprime la plaque quand son bloc est cassé
 clean-up: true

@@ -4,11 +4,11 @@ import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.sHTweaks.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import org.bukkit.Effect;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
@@ -90,7 +90,8 @@ public final class JumpPadsModule extends Module {
     private double visualizerViewDistanceSquared;
     private double visualizerSpeed;
     private double visualizerAngle;
-    private Effect launchEffect;
+    private Particle launchParticle;
+    private int launchCount;
     private boolean cleanUp;
 
     private final LongAdder moves = new LongAdder();
@@ -110,10 +111,10 @@ public final class JumpPadsModule extends Module {
         trailDust = new Particle.DustOptions(parseColor(c.getString("trail.color", "red")), 1.0f);
         trailDensity = Math.max(1, c.getInt("trail.density", 1));
         soundEnabled = c.getBoolean("sound.enabled", true);
-        soundWorld = c.getBoolean("sound.world", true);
-        soundName = c.getString("sound.name", "entity.wither.shoot");
-        soundVolume = (float) c.getDouble("sound.volume", 1.0);
-        soundPitch = (float) c.getDouble("sound.pitch", 1.0);
+        soundWorld = c.getBoolean("sound.world", false);
+        soundName = c.getString("sound.name", "entity.wind_charge.wind_burst");
+        soundVolume = (float) c.getDouble("sound.volume", 0.7);
+        soundPitch = (float) c.getDouble("sound.pitch", 1.1);
         visualizerEnabled = c.getBoolean("visualizer.enabled", true);
         visualizerParticle = parseParticle(c.getString("visualizer.particle", "DUST"), Particle.DUST);
         visualizerDust = new Particle.DustOptions(parseColor(c.getString("visualizer.color", "red")), 1.0f);
@@ -121,13 +122,17 @@ public final class JumpPadsModule extends Module {
         double viewDistance = c.getDouble("visualizer.view-distance", 32);
         visualizerViewDistanceSquared = viewDistance * viewDistance;
         visualizerSpeed = c.getDouble("visualizer.rotation-speed", 2);
-        launchEffect = null;
-        if (c.getBoolean("launch-effect.enabled", true)) {
-            try {
-                launchEffect = Effect.valueOf(c.getString("launch-effect.effect", "END_GATEWAY_SPAWN").toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                warn("launch-effect.effect", "effet inconnu « " + c.getString("launch-effect.effect") + " ».");
+        // Une particule et non un évènement du monde : END_GATEWAY_SPAWN (l'ancien launch-effect) jouait son propre son
+        // d'explosion à tous les joueurs autour, AFK compris, quel que soit sound.world. Une particule est muette.
+        launchParticle = null;
+        launchCount = Math.max(1, c.getInt("launch-particle.count", 1));
+        if (c.getBoolean("launch-particle.enabled", true)) {
+            Particle p = parseParticle(c.getString("launch-particle.particle", "GUST"), null);
+            if (p != null && p.getDataType() != Void.class) {
+                warn("launch-particle.particle", "la particule « " + p.name() + " » demande des données, prenez-en une sans (GUST, CLOUD, POOF…).");
+                p = null;
             }
+            launchParticle = p;
         }
         cleanUp = c.getBoolean("clean-up", true);
 
@@ -384,14 +389,14 @@ public final class JumpPadsModule extends Module {
 
     private void playLaunchFeedback(Player player) {
         Location loc = player.getLocation();
-        if (launchEffect != null) {
-            loc.getWorld().playEffect(loc, launchEffect, null);
+        if (launchParticle != null) {
+            loc.getWorld().spawnParticle(launchParticle, loc.getX(), loc.getY() + 0.2, loc.getZ(), launchCount, 0.2, 0.05, 0.2, 0.0);
         }
         if (soundEnabled) {
             if (soundWorld) {
-                loc.getWorld().playSound(loc, soundName, soundVolume, soundPitch);
+                loc.getWorld().playSound(loc, soundName, SoundCategory.PLAYERS, soundVolume, soundPitch);
             } else {
-                player.playSound(loc, soundName, soundVolume, soundPitch);
+                player.playSound(loc, soundName, SoundCategory.PLAYERS, soundVolume, soundPitch);
             }
         }
     }
