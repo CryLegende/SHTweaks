@@ -20,13 +20,14 @@
 #                     soufre, lances, potions 1.21, barre de localisation,
 #                     marchand ambulant
 #      legacyitems    Objets d'avant 1.20.5 : tags des plugins relus et rendus
-#    Objets, enclumes, améthyste et sculk
+#    Objets, enclumes, améthyste, sculk et fours
 #      items          Objets au sol insensibles à la lave, au feu, aux explosions
 #      anvils         Enclumes qui ne s'usent pas dans certains mondes
 #      anvilcost      Une enclume ne coûte jamais plus de max-cost niveaux
 #      bonemeal       Poudre d'os sans effet sur les fleurs de deux blocs
 #      amethyst       Nombre d'éclats lâchés par une grappe d'améthyste
 #      sculk          Confirmation avant de casser un catalyseur de sculk
+#      furnacexp      XP des fours seulement pour les objets sortis à la main
 #    Cultures
 #      crops          S'accroupir fait pousser les cultures proches
 #      farmland       Terres labourées toujours humides, piétinement réglable
@@ -55,12 +56,16 @@
 #      Chaque fonction : allumée, coupée, plugin absent ou plantée.
 #    /shtweaks spawnersafk status
 #      Les joueurs AFK qui ne font plus apparaître de monstres.
+#    /shtweaks furnacexp stats
+#      XP des fours donnée et retenue depuis le démarrage.
 #
 #  Permissions :
 #    shtweaks.admin.essentials
 #      /shtweaks essentials (op)
 #    shtweaks.admin.spawnersafk
 #      /shtweaks spawnersafk (op)
+#    shtweaks.admin.furnacexp
+#      /shtweaks furnacexp (op)
 #    Les permissions d'une fonction (shtweaks.<fonction>.<permission>) sont
 #    dans sa section.
 #
@@ -351,6 +356,25 @@ sculk:
   enabled: true
   # Délai, en secondes, pour recasser le même catalyseur et confirmer.
   confirmation-seconds: 10
+
+# ----------------------------------------------------------------------------
+#  Fonction : furnacexp
+# ----------------------------------------------------------------------------
+#  L'XP d'un four, d'un fumoir ou d'un haut fourneau n'est donnée que pour les
+#  objets qu'un joueur en sort lui-même : objets pris × XP de leur recette.
+#  L'XP des objets retirés par un entonnoir est perdue. Un four cassé par un
+#  joueur donne l'XP des objets de sa case de sortie ; détruit autrement
+#  (explosion, outil d'édition), il ne donne rien.
+#  Textes : section furnacexp de messages.yml.
+furnacexp:
+  enabled: true
+  # XP donnée par objet sorti, à la place de celle de sa recette, quand elle
+  # est plus basse (une valeur plus haute ne change rien). Valeurs des
+  # recettes : teinture verte 1, lingot d'or 1, lingot de fer 0,7, viande
+  # cuite et pomme de terre cuite 0,35, charbon de bois 0,15, varech séché,
+  # pierre et verre 0,1.
+  # Exemple : GREEN_DYE: 0.2
+  xp-per-item: {}
 
 # ============================================================================
 #  CULTURES

@@ -16,6 +16,11 @@ amethyst:
   # Seulement si send-message est activé. {amount} = éclats lâchés.
   break: '&7&l« &e&lSH &8&l» &7Vous avez obtenu &e{amount} éclat(s) d''améthyste&7.'
 
+furnacexp:
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks furnacexp stats'
+  # /shtweaks furnacexp stats. {given} : XP donnée pour des objets sortis à la main, {refused} : XP retenue (objets partis par entonnoir, fours détruits), depuis le démarrage
+  stats: '&7&l« &e&lSH &8&l» &7Depuis le démarrage, les fours ont donné &e{given} XP &7pour des objets sortis à la main et retenu &e{refused} XP&7.'
+
 signedit:
   vip-required: '&7&l« &c&lSH &8&l» &7Grade &cVIP &7requis pour modifier les pancartes.'
   not-your-island: '&7&l« &c&lSH &8&l» &7Vous devez être sur &cvotre île &7pour modifier les pancartes.'

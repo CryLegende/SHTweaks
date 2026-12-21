@@ -22,7 +22,7 @@ commands:
     description: Administration de SHTweaks.
     # /shcropsloots <...> = /shtweaks cropsloots <...>
     aliases: [shcropsloots]
-    usage: /<command> <reload [module]|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk|elevage|cropsloots|essentials>
+    usage: /<command> <reload [module]|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk|furnacexp|elevage|cropsloots|essentials>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon
@@ -34,7 +34,7 @@ commands:
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, elevage, cropsloots, essentials, raccourcis, jumppads, autotool, customcrafting, islandqueue, snow, appletree).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, furnacexp, elevage, cropsloots, essentials, raccourcis, jumppads, autotool, customcrafting, islandqueue, snow, appletree).
     default: op
     children:
       shtweaks.admin.reload: true
@@ -45,6 +45,7 @@ permissions:
       shtweaks.admin.redstonelimit: true
       shtweaks.admin.void: true
       shtweaks.admin.spawnersafk: true
+      shtweaks.admin.furnacexp: true
       shtweaks.admin.elevage: true
       shtweaks.admin.cropsloots: true
       shtweaks.admin.essentials: true
@@ -78,6 +79,9 @@ permissions:
     default: op
   shtweaks.admin.spawnersafk:
     description: Voir les joueurs AFK qui ne font plus apparaître de monstres (/shtweaks spawnersafk status).
+    default: op
+  shtweaks.admin.furnacexp:
+    description: Voir l'XP des fours donnée et retenue depuis le démarrage (/shtweaks furnacexp stats).
     default: op
   shtweaks.admin.elevage:
     description: Voir les mesures du module élevage (/shtweaks elevage stats).

@@ -46,13 +46,14 @@ public final class EssentialsModule extends Module {
             // Nouveautés du jeu bloquées
             FeatureType.of("gardefous", () -> new EssentialsGardeFous()).retires("SHGardeFous"),
             FeatureType.of("legacyitems", () -> new EssentialsLegacyItems()),
-            // Objets, enclumes, améthyste, sculk
+            // Objets, enclumes, améthyste, sculk, fours
             FeatureType.of("items", () -> new EssentialsItems()),
             FeatureType.of("anvils", () -> new EssentialsAnvils()),
             FeatureType.of("anvilcost", () -> new EssentialsAnvilCost()),
             FeatureType.of("bonemeal", () -> new EssentialsBonemeal()),
             FeatureType.of("amethyst", () -> new EssentialsAmethyst()),
             FeatureType.of("sculk", () -> new EssentialsSculk()),
+            FeatureType.of("furnacexp", () -> new EssentialsFurnaceXp()),
             // Cultures
             FeatureType.of("crops", () -> new EssentialsCrops()),
             FeatureType.of("farmland", () -> new EssentialsFarmland()),
