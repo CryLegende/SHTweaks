@@ -19,6 +19,12 @@ import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.SmokingRecipe;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerJoinEvent;
+
+import java.io.File;
+import java.io.IOException;
 
 import java.util.EnumMap;
 import java.util.Iterator;
@@ -42,6 +48,11 @@ import java.util.function.IntSupplier;
  * objets sortis × XP de leur recette. Chaque événement en prend ce qu'il peut, le reste est perdu. Un four cassé par
  * un joueur rend l'XP des objets de sa case de sortie, qui tombent au sol ; détruit autrement (explosion, outil
  * d'édition), il ne rend rien.
+ * <p>
+ * Versements : furnacexp-versements.yml (à côté de config.yml) liste des joueurs et des points d'XP à leur verser à leur
+ * prochaine connexion, par « exp give » (la ligne « +X EXP (/exp) » habituelle), après le message furnacexp.versement.
+ * Le crochet de démarrage qui allume la fonction y met l'XP qui attendait dans les fours de chaque île, pour son chef.
+ * Une ligne disparaît du fichier une fois versée.
  */
 public final class EssentialsFurnaceXp extends EssentialsFeature {
 
@@ -59,6 +70,9 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
     private final Map<Spot, Share> shares = new ConcurrentHashMap<>();
     private final LongAdder given = new LongAdder();
     private final LongAdder refused = new LongAdder();
+    /** XP à verser à la prochaine connexion : joueur, points. */
+    private final Map<UUID, Long> payments = new ConcurrentHashMap<>();
+    private static final String PAYMENTS = "furnacexp-versements.yml";
 
     /** Position d'un four ; les événements d'un même four arrivent tous sur le fil de sa région. */
     private record Spot(UUID world, int x, int y, int z) {
@@ -97,8 +111,72 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
         }
         xpPerItem = parsed;
         recipes = readRecipes();
+        readPayments();
         // Les recettes ajoutées par les plugins activés après SHTweaks n'existent qu'au premier tick
         track(Bukkit.getGlobalRegionScheduler().run(plugin, task -> recipes = readRecipes()));
+    }
+
+    private void readPayments() {
+        payments.clear();
+        File file = new File(plugin.getDataFolder(), PAYMENTS);
+        if (!file.exists()) {
+            return;
+        }
+        ConfigurationSection list = YamlConfiguration.loadConfiguration(file).getConfigurationSection("versements");
+        if (list == null) {
+            return;
+        }
+        for (String key : list.getKeys(false)) {
+            try {
+                long points = list.getLong(key);
+                if (points > 0) {
+                    payments.put(UUID.fromString(key), points);
+                }
+            } catch (IllegalArgumentException e) {
+                plugin.getLogger().warning(PAYMENTS + " › " + key + " : UUID illisible, ignoré.");
+            }
+        }
+        if (!payments.isEmpty()) {
+            plugin.getLogger().info("furnacexp : " + payments.size() + " versement(s) d'XP en attente.");
+        }
+        if (reloading()) {
+            Bukkit.getOnlinePlayers().forEach(this::pay);
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        pay(event.getPlayer());
+    }
+
+    /** Verse au joueur l'XP qui l'attend, quelques secondes après sa connexion, puis l'enlève du fichier. */
+    private void pay(Player player) {
+        if (!payments.containsKey(player.getUniqueId())) {
+            return;
+        }
+        track(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, task -> {
+            Long points = player.isOnline() ? payments.remove(player.getUniqueId()) : null;
+            if (points == null) {
+                return;
+            }
+            send(player, "versement");
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
+                    "exp give " + player.getName() + " " + Math.min(points, Integer.MAX_VALUE));
+            plugin.getLogger().info("furnacexp : " + points + " XP versés à " + player.getName() + ".");
+            savePayments();
+        }, 60));
+    }
+
+    private void savePayments() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.options().setHeader(List.of("XP à verser à la prochaine connexion (fonction furnacexp) : UUID du joueur, points.",
+                "Une ligne disparaît une fois versée."));
+        payments.forEach((id, points) -> yaml.set("versements." + id, points));
+        try {
+            yaml.save(new File(plugin.getDataFolder(), PAYMENTS));
+        } catch (IOException e) {
+            plugin.getLogger().warning("furnacexp : " + PAYMENTS + " non écrit (" + e.getMessage() + ").");
+        }
     }
 
     @EventHandler

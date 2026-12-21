@@ -20,6 +20,8 @@ furnacexp:
   usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks furnacexp stats'
   # /shtweaks furnacexp stats. {given} : XP donnée pour des objets sortis à la main, {refused} : XP retenue (objets partis par entonnoir, fours détruits), depuis le démarrage
   stats: '&7&l« &e&lSH &8&l» &7Depuis le démarrage, les fours ont donné &e{given} XP &7pour des objets sortis à la main et retenu &e{refused} XP&7.'
+  # Juste avant le versement de l'XP qui attendait dans les fours de l'île du joueur (la ligne « +X EXP (/exp) » suit).
+  versement: '&7&l« &a&lSH &8&l» &7L''XP qui attendait dans les fours de votre île vous est versée.'
 
 signedit:
   vip-required: '&7&l« &c&lSH &8&l» &7Grade &cVIP &7requis pour modifier les pancartes.'

@@ -3,6 +3,8 @@
 # ============================================================================
 #  Un joueur qui tue un mob reçoit quelques SHCoins, avec un texte flottant
 #  que lui seul voit (packetevents ; sans lui, le gain arrive sans texte).
+#  Section exp : un peu d'XP pour chaque mob de spawner qu'il tue lui-même,
+#  un mob par coup ; une pile tuée d'un coup (chute, vide, feu) ne donne rien.
 #
 #  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
 #  mobmoney relit ce seul fichier : s'il est illisible, le module garde ses
@@ -58,6 +60,74 @@ floating-text:
   seconds: 2
   # Les gains qui arrivent pendant qu'un texte est affiché s'y ajoutent au lieu d'en faire un autre.
   combine: true
+exp:
+  enabled: true
+  # XP du seul mob tué, jamais celle de toute la pile. Une valeur décimale se joue au hasard : 0.4 = 40 % de chance
+  # de gagner 1 XP. 0 : ce mob ne donne pas d'XP. Valeurs autour de 20 % de l'XP vanilla du mob.
+  # L'XP va directement dans la barre du joueur, sans orbe au sol.
+  # Seulement les mobs nés d'un spawner ; false : aussi les mobs naturels (qui donnent déjà leur XP vanilla).
+  spawner-only: true
+  # Morts qui donnent de l'XP (DamageCause), et seulement si le coup vient du tueur lui-même (son arme ou un
+  # projectile qu'il a tiré) : une chute, le vide, le feu, la lave ou l'étouffement juste après son coup ne comptent pas.
+  causes:
+    - ENTITY_ATTACK
+    - ENTITY_SWEEP_ATTACK
+    - PROJECTILE
+  # Son joué au tueur quand il gagne de l'XP.
+  sound:
+    enabled: true
+    name: entity.experience_orb.pickup
+    volume: 0.2
+    pitch: 1.0
+  mobs:
+    ZOMBIE: 1
+    ZOMBIE_VILLAGER: 1
+    HUSK: 1
+    DROWNED: 1
+    SKELETON: 1
+    STRAY: 1
+    BOGGED: 1
+    SPIDER: 1
+    CAVE_SPIDER: 1
+    CREEPER: 1
+    ENDERMAN: 1
+    WITCH: 1
+    WITHER_SKELETON: 1
+    PIGLIN: 1
+    ZOMBIFIED_PIGLIN: 1
+    HOGLIN: 1
+    ZOGLIN: 1
+    SILVERFISH: 1
+    PHANTOM: 1
+    VINDICATOR: 1
+    PILLAGER: 1
+    GHAST: 1
+    SHULKER: 1
+    BLAZE: 2
+    GUARDIAN: 2
+    BREEZE: 2
+    EVOKER: 2
+    ENDERMITE: 0.6
+    RAVAGER: 4
+    PIGLIN_BRUTE: 4
+    SLIME: 0.4
+    MAGMA_CUBE: 0.4
+    PIG: 0.4
+    COW: 0.4
+    MOOSHROOM: 0.4
+    SHEEP: 0.4
+    CHICKEN: 0.4
+    RABBIT: 0.4
+    GOAT: 0.4
+    SQUID: 0.4
+    GLOW_SQUID: 0.4
+    COD: 0.4
+    SALMON: 0.4
+    TROPICAL_FISH: 0.4
+    PUFFERFISH: 0.4
+    TURTLE: 0.4
+    FROG: 0.4
+    ARMADILLO: 0.4
 # La table : un bloc par type de mob (nom du jeu, EntityType), montant tiré entre min et max, chance en pourcent.
 # Un mob absent de la table ne rapporte rien. Exemple, à remplacer par les valeurs du serveur.
 mobs:

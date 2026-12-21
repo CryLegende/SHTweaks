@@ -9,12 +9,17 @@ import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Ageable;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
@@ -38,6 +43,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * source « mobs » d'après le nom de cette classe (regles-par-classe de son sources.yml).
  * <p>
  * Une pile WildStacker tuée d'un coup arrive comme un seul événement de mort : un seul gain, comme avant.
+ * <p>
+ * Section exp : le joueur gagne aussi un peu d'XP pour chaque mob qu'il tue lui-même, d'un coup d'arme ou d'un
+ * projectile (causes de la section). L'XP d'un seul mob par mort, jamais celle de la pile : une pile tuée d'un coup par
+ * une chute, le vide ou le feu ne donne rien, même juste après un coup du joueur. L'XP va directement dans sa barre,
+ * comme celle des minerais d'un générateur ; une valeur décimale se joue au hasard (0,4 = 40 % de chance d'1 XP).
  */
 public final class MobMoneyModule extends Module {
 
@@ -49,10 +59,17 @@ public final class MobMoneyModule extends Module {
     private record Settings(Map<EntityType, Mob> mobs, Set<String> disabledWorlds, Set<SpawnReason> excludedReasons,
                             boolean babies, boolean creative, double lootingPercent,
                             String sound, float soundVolume, float soundPitch,
-                            Particle particle, int particleCount, double particleHeight) {
+                            Particle particle, int particleCount, double particleHeight, Exp exp) {
     }
 
-    private volatile Settings settings = new Settings(Map.of(), Set.of(), Set.of(), true, true, 0, "", 1f, 1f, null, 0, 0);
+    /** XP des mobs tués par le joueur lui-même : par type de mob, causes de mort acceptées, son au gain. */
+    private record Exp(boolean enabled, boolean spawnerOnly, Map<EntityType, Double> mobs, Set<DamageCause> causes,
+                       String sound, float soundVolume, float soundPitch) {
+    }
+
+    private static final Exp NO_EXP = new Exp(false, true, Map.of(), Set.of(), "", 0f, 1f);
+
+    private volatile Settings settings = new Settings(Map.of(), Set.of(), Set.of(), true, true, 0, "", 1f, 1f, null, 0, 0, NO_EXP);
     private MobMoneyTexts texts;
 
     @Override
@@ -102,8 +119,42 @@ public final class MobMoneyModule extends Module {
                 soundOn ? sound.getString("name", "entity.item.pickup") : "",
                 soundOn ? (float) sound.getDouble("volume", 0.5) : 0f, soundOn ? (float) sound.getDouble("pitch", 1) : 1f,
                 particleType, particle == null ? 0 : particle.getInt("count", 5),
-                particle == null ? 0 : particle.getDouble("height", 3));
+                particle == null ? 0 : particle.getDouble("height", 3), readExp(config.getConfigurationSection("exp")));
         startTexts(config.getConfigurationSection("floating-text"));
+    }
+
+    private Exp readExp(ConfigurationSection config) {
+        if (config == null || !config.getBoolean("enabled", true)) {
+            return NO_EXP;
+        }
+        Map<EntityType, Double> mobs = new EnumMap<>(EntityType.class);
+        ConfigurationSection table = config.getConfigurationSection("mobs");
+        if (table != null) {
+            for (String key : table.getKeys(false)) {
+                EntityType type = entityType(key);
+                double value = table.getDouble(key, -1);
+                if (type == null) {
+                    warn("exp.mobs." + key, "type de mob inconnu, ignoré.");
+                } else if (value < 0 || (!table.isInt(key) && !table.isDouble(key))) {
+                    warn("exp.mobs." + key, "nombre positif attendu, ignoré.");
+                } else if (value > 0) {
+                    mobs.put(type, value);
+                }
+            }
+        }
+        Set<DamageCause> causes = EnumSet.noneOf(DamageCause.class);
+        for (String name : config.getStringList("causes")) {
+            try {
+                causes.add(DamageCause.valueOf(name.toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException e) {
+                warn("exp.causes", "cause inconnue « " + name + " ».");
+            }
+        }
+        ConfigurationSection sound = config.getConfigurationSection("sound");
+        boolean soundOn = sound != null && sound.getBoolean("enabled", true);
+        return new Exp(true, config.getBoolean("spawner-only", true), mobs, causes,
+                soundOn ? sound.getString("name", "entity.experience_orb.pickup") : "",
+                soundOn ? (float) sound.getDouble("volume", 0.2) : 0f, soundOn ? (float) sound.getDouble("pitch", 1) : 1f);
     }
 
     private static EntityType entityType(String key) {
@@ -173,11 +224,8 @@ public final class MobMoneyModule extends Module {
         }
         Settings s = settings;
         Mob mob = s.mobs.get(entity.getType());
-        if (mob == null) {
-            return;
-        }
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        if (random.nextDouble(100) > mob.chance) {
+        Double exp = s.exp.mobs.get(entity.getType());
+        if (mob == null && exp == null) {
             return;
         }
         if (!s.creative && killer.getGameMode() == GameMode.CREATIVE) {
@@ -188,6 +236,19 @@ public final class MobMoneyModule extends Module {
         }
         if (s.disabledWorlds.contains(entity.getWorld().getName())
                 || s.excludedReasons.contains(entity.getEntitySpawnReason()) || !has(killer, "earn")) {
+            return;
+        }
+        if (mob != null) {
+            money(s, mob, killer);
+        }
+        if (exp != null) {
+            exp(s.exp, exp, entity, killer);
+        }
+    }
+
+    private void money(Settings s, Mob mob, Player killer) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (random.nextDouble(100) > mob.chance) {
             return;
         }
         double base = mob.min < mob.max ? random.nextDouble(mob.min, mob.max) : mob.min;
@@ -206,6 +267,35 @@ public final class MobMoneyModule extends Module {
             return;
         }
         feedback(s, killer, amount.doubleValue());
+    }
+
+    /** XP d'un seul mob, si le joueur l'a tué lui-même (coup d'arme ou projectile qu'il a tiré). */
+    private void exp(Exp e, double value, LivingEntity entity, Player killer) {
+        if (e.spawnerOnly && entity.getEntitySpawnReason() != SpawnReason.SPAWNER) {
+            return;
+        }
+        EntityDamageEvent last = entity.getLastDamageCause();
+        if (!(last instanceof EntityDamageByEntityEvent byEntity) || !e.causes.contains(last.getCause())) {
+            return;
+        }
+        Entity damager = byEntity.getDamager();
+        if (damager instanceof Projectile projectile) {
+            damager = projectile.getShooter() instanceof Entity shooter ? shooter : null;
+        }
+        if (damager == null || !damager.getUniqueId().equals(killer.getUniqueId())) {
+            return;
+        }
+        int points = (int) Math.floor(value);
+        if (value - points > 0 && ThreadLocalRandom.current().nextDouble() < value - points) {
+            points++;
+        }
+        if (points <= 0) {
+            return;
+        }
+        killer.giveExp(points);
+        if (!e.sound.isEmpty()) {
+            killer.playSound(killer.getLocation(), e.sound, e.soundVolume, e.soundPitch);
+        }
     }
 
     /** Son, particule et texte flottant, pour le seul joueur qui gagne l'argent. */
