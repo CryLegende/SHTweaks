@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks.modules;
 
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldguard.WorldGuard;
@@ -153,6 +154,14 @@ final class EssentialsTempBlocks extends EssentialsFeature {
     public void onBlockDrop(BlockDropItemEvent event) {
         if (pending.containsKey(key(event.getBlock()))) {
             event.setCancelled(true);
+        }
+    }
+
+    // Un bloc suivi qui perd son support (torche, rail, tapis...) disparaît sans rien laisser tomber : il n'a rien coûté
+    @EventHandler
+    public void onDestroy(BlockDestroyEvent event) {
+        if (pending.containsKey(key(event.getBlock()))) {
+            event.setWillDrop(false);
         }
     }
 
