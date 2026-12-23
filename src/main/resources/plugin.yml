@@ -8,7 +8,7 @@ authors:
 description: Petits réglages de gameplay d'Opale, un module par réglage (le module appletree est le code de Topicfly).
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
 # packetevents : texte flottant du module mobmoney, envoyé par paquets au seul joueur qui gagne (sans lui, pas de texte) ;
-# fonction loadingscreen du module essentials.
+# contours des blocs freinés du module redstonelimit ; fonction loadingscreen du module essentials.
 # WorldGuard : entrée et sortie des régions du module essentials (zones, tempblocks, entityplace), régions du module raccourcis (touche F et shift + clic droit).
 # PlaceholderAPI : placeholders %shtweaks_<module>_<clé>%.
 # SHLogs : journal du module cropsloots (sans lui, rien n'est écrit).
@@ -72,7 +72,7 @@ permissions:
     description: Voir combien d'annonces de classement sont parties et ce qu'elles coûtent (/shtweaks islandrank stats).
     default: op
   shtweaks.admin.redstonelimit:
-    description: Voir les allumages de redstone comptés, refusés et relancés, et leur coût (/shtweaks redstonelimit stats).
+    description: Voir les allumages de redstone comptés, refusés et relancés, et leur coût (/shtweaks redstonelimit stats), et les blocs freinés de toutes les îles (show).
     default: op
   shtweaks.admin.void:
     description: Placer le point de retour du vide du monde où l'on se trouve (/shtweaks void set).

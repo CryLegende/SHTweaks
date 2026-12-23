@@ -64,6 +64,13 @@ refill:
   player-disabled: '&7&l« &a&lSH &8&l» &7Recharge automatique &acoupée &7pour &a{player}&7.'
   # Barre d'action, quand la pile vient d'une autre page de SHInventoryPages. {page} : numéro de la page. Vide : rien.
   from-page: '&7Repris de votre &epage {page}'
+  # Barre d'action, à chaque recharge. {item} : nom de l'objet, {count} : ce qu'il en reste dans tout l'inventaire du
+  # joueur, pile en main et autres pages comprises. Vide : rien.
+  remaining: '&e{item} &7: il en reste &e{count}'
+  # La même quand il n'en reste presque plus (modules/refill.yml, remaining.low-stacks).
+  remaining-low: '&6{item} &7: plus que &6{count}'
+  # Entre from-page et remaining, quand les deux s'affichent.
+  separator: ' &8• '
   # /shtweaks refill stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Recharge automatique, &e{stats}&7.'
 
@@ -106,7 +113,22 @@ redstonelimit:
   slowed: '&7&l« &6&lSH &8&l» &7Cette redstone va &6trop vite&7. Chaque bloc s''allume &6{max} fois &7toutes les &6{seconds} secondes&7, la suite fume puis repart un peu après.'
   # Même chose quand c'est tout le chunk qui a trop d'allumages. {max} : allumages permis au chunk par période.
   slowed-chunk: '&7&l« &6&lSH &8&l» &7Trop de &6redstone &7dans ce chunk. Il ne laisse passer que &6{max} allumages &7toutes les &6{seconds} secondes&7, la suite fume puis repart un peu après.'
-  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks redstonelimit stats'
+  # Ajouté à la fin de l'avertissement des membres de l'île et du staff, qui se clique alors en entier : les blocs freinés
+  # sont entourés pour le joueur seul (modules/redstonelimit.yml, show). Vide : l'avertissement ne se clique pas.
+  show-button: ' &6&l[Voir les blocs]'
+  show-hover: '&7Cliquez pour entourer en rouge les blocs freinés'
+  # Après le clic. {count} : blocs entourés, {seconds} : durée des contours, {radius} : distance regardée
+  shown: '&7&l« &6&lSH &8&l» &6{count} blocs freinés &7en &crouge &7pendant &6{seconds} secondes&7.'
+  shown-one: '&7&l« &6&lSH &8&l» &61 bloc freiné &7en &crouge &7pendant &6{seconds} secondes&7.'
+  shown-far: '&7&l« &6&lSH &8&l» &7Aucun bloc freiné à moins de &6{radius} blocs &7de vous.'
+  shown-none: '&7&l« &a&lSH &8&l» &7Aucun bloc n''est freiné &aen ce moment&7.'
+  # Ligne en plus quand d'autres blocs freinés de l'île ne sont pas entourés (trop loin, ou en trop). {rest} : leur nombre,
+  # {distance} {x} {y} {z} : le plus proche
+  shown-rest: '&8 • &6{rest} autres&7, le plus proche à &6{distance} blocs &8({x} {y} {z})'
+  shown-rest-one: '&8 • &61 autre &7à &6{distance} blocs &8({x} {y} {z})'
+  # Clic loin de son île
+  show-elsewhere: '&7&l« &c&lSH &8&l» &7Allez &csur votre île &7pour voir ses blocs freinés.'
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks redstonelimit &7<&estats&7|&eshow&7>'
   # /shtweaks redstonelimit stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Limite de redstone, &e{stats}&7.'
 

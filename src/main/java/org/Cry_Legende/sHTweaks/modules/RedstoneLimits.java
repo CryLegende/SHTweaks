@@ -46,6 +46,13 @@ final class RedstoneLimits {
         return ALLOWED;
     }
 
+    /** Allumages demandés à ce bloc pendant la période, refusés compris. */
+    int tries(UUID world, int x, int y, int z) {
+        WorldCounts counts = worlds.get(world);
+        AtomicInteger counter = counts == null ? null : counts.blocks.get(blockKey(x, y, z));
+        return counter == null ? 0 : counter.get();
+    }
+
     private static AtomicInteger counter(Map<Long, AtomicInteger> map, long key) {
         // get d'abord : pas de verrou ni d'objet créé quand le compteur existe déjà
         AtomicInteger counter = map.get(key);

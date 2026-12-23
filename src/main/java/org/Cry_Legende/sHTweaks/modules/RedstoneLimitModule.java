@@ -1,8 +1,14 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.TextColor;
 import org.Cry_Legende.sHTweaks.Module;
+import org.Cry_Legende.sHTweaks.SHTweaks;
 import org.Cry_Legende.sHTweaks.modules.RedstoneBlocks.ChunkRef;
+import org.Cry_Legende.sHTweaks.modules.SlowedBlocks.Slowed;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -12,6 +18,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -24,8 +31,13 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.PluginManager;
 
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,6 +46,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Predicate;
 
 /**
  * Freine la redstone trop rapide (horloges, machines à lag). Pendant une période, chaque bloc peut s'allumer un nombre
@@ -46,6 +59,10 @@ import java.util.concurrent.atomic.LongAdder;
  * <p>
  * Les allumages arrivent de plusieurs fils à la fois (mondes et régions) : compteurs et listes sont concurrents, et
  * le changement de période se fait entre deux ticks, sur le fil principal.
+ * <p>
+ * L'avertissement d'un membre de l'île se clique : les blocs freinés autour de lui sont entourés, pour lui seul
+ * ({@link RedstoneOutlines}). Ils sont pris dans la période en cours et dans celle d'avant, gardée seulement quand un bloc
+ * y a été refusé ; rien d'autre n'est retenu ni calculé tant que personne ne clique.
  */
 public final class RedstoneLimitModule extends Module {
 
@@ -56,6 +73,8 @@ public final class RedstoneLimitModule extends Module {
     }
 
     private volatile Period period = new Period();
+    /** La période qui vient de finir, si un bloc y a été refusé ; null sinon. */
+    private volatile Period previous;
 
     private NamespacedKey key;
     private long periodTicks;
@@ -78,6 +97,27 @@ public final class RedstoneLimitModule extends Module {
     /** Dernier avertissement envoyé à chaque joueur, en millisecondes. */
     private final Map<UUID, Long> notified = new ConcurrentHashMap<>();
 
+    /** Un clic par seconde au plus : les suivants sont ignorés. */
+    private static final long SHOW_PAUSE_MILLIS = 1000;
+    /** Premier client qui sait renvoyer un clic au serveur sans passer par une commande (1.21.6). */
+    private static final int CLICK_PROTOCOL = 771;
+    private static final String ADMIN = "shtweaks.admin.redstonelimit";
+
+    /** Contours envoyés en paquets ; null sans PacketEvents ou avec show.enabled: false, l'avertissement ne se clique pas. */
+    private RedstoneOutlines outlines;
+    /** Îles de SuperiorSkyblock2 ; null sans lui, seul le staff voit alors les blocs freinés. */
+    private RedstoneIslands islands;
+    private boolean via;
+    private int showRadius;
+    private int showMax;
+    private int showSeconds;
+    private int showColor;
+    private BlockData showFrame;
+    /** Le clic de l'avertissement : le même pour tous, valable tant que le serveur tourne. */
+    private ClickEvent<?> click;
+    /** Dernier clic de chaque joueur, en millisecondes. */
+    private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
+
     private final LongAdder counted = new LongAdder();
     private final LongAdder samples = new LongAdder();
     private final LongAdder sampleNanos = new LongAdder();
@@ -86,6 +126,8 @@ public final class RedstoneLimitModule extends Module {
     private final LongAdder replayRounds = new LongAdder();
     private final LongAdder replayNanos = new LongAdder();
     private final LongAdder pistons = new LongAdder();
+    private final LongAdder shows = new LongAdder();
+    private final LongAdder showNanos = new LongAdder();
     private long startedAt;
 
     @Override
@@ -139,6 +181,8 @@ public final class RedstoneLimitModule extends Module {
         notifyRadius = Math.max(0, config.getDouble("notify.radius", 16));
         notifyCooldownMillis = Math.max(0, config.getLong("notify.cooldown-seconds", 300)) * 1000L;
 
+        loadShow(config);
+
         period = new Period();
         // Rechargement : reprend les blocs gardés dans les chunks déjà chargés
         if (replay) {
@@ -154,11 +198,52 @@ public final class RedstoneLimitModule extends Module {
         repeat(this::nextPeriod, periodTicks, periodTicks);
     }
 
+    /** Section show : les blocs freinés entourés au clic sur l'avertissement. */
+    private void loadShow(ConfigurationSection config) {
+        showRadius = Math.clamp(config.getInt("show.radius", 64), 1, 256);
+        showMax = Math.clamp(config.getInt("show.max-blocks", 200), 1, 1000);
+        showSeconds = Math.clamp(config.getInt("show.seconds", 15), 1, 300);
+        TextColor color = TextColor.fromHexString(config.getString("show.color", "#FF3030").trim());
+        if (color == null) {
+            warn("show.color", "« " + config.getString("show.color") + " » n'est pas une couleur #RRGGBB, rouge utilisé.");
+            color = TextColor.color(0xFF3030);
+        }
+        showColor = color.value();
+        Material frame = org.Cry_Legende.sHTweaks.NomsJeu.materiau(config.getString("show.frame", "RED_STAINED_GLASS"), null, null);
+        if (frame == null || !frame.isBlock() || frame.isAir()) {
+            warn("show.frame", "bloc inconnu « " + config.getString("show.frame") + " », RED_STAINED_GLASS utilisé.");
+            frame = Material.RED_STAINED_GLASS;
+        }
+        showFrame = frame.createBlockData();
+        PluginManager plugins = plugin.getServer().getPluginManager();
+        islands = plugins.isPluginEnabled("SuperiorSkyblock2") ? new RedstoneIslands() : null;
+        via = plugins.isPluginEnabled("ViaVersion");
+        outlines = config.getBoolean("show.enabled", true) && plugins.isPluginEnabled("packetevents")
+                ? new RedstoneOutlines(plugin) : null;
+        // Par le plugin et non par cette instance : un avertissement encore dans le chat se clique après un rechargement
+        SHTweaks tweaks = plugin;
+        String module = id();
+        click = outlines == null ? null : ClickEvent.callback(audience -> {
+            if (audience instanceof Player player && tweaks.isEnabled()) {
+                tweaks.getServer().getScheduler().runTask(tweaks, () -> {
+                    if (tweaks.activeModule(module) instanceof RedstoneLimitModule active) {
+                        active.show(player);
+                    }
+                });
+            }
+        }, options -> options.uses(ClickCallback.UNLIMITED_USES).lifetime(Duration.ofDays(2)));
+    }
+
     @Override
     protected void unload() {
         // Les blocs refusés de la période en cours sont gardés dans leur chunk : relancés au prochain démarrage
         Period last = period;
         period = new Period();
+        previous = null;
+        if (outlines != null) {
+            outlines.clear();
+        }
+        clicked.clear();
         if (replay) {
             for (Map.Entry<ChunkRef, Set<Integer>> entry : last.refused.entrySet()) {
                 ChunkRef ref = entry.getKey();
@@ -241,6 +326,7 @@ public final class RedstoneLimitModule extends Module {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         notified.remove(event.getPlayer().getUniqueId());
+        clicked.remove(event.getPlayer().getUniqueId());
     }
 
     /** Blocs gardés dans le chunk : à relancer à la fin de la période en cours. */
@@ -321,8 +407,98 @@ public final class RedstoneLimitModule extends Module {
                 continue;
             }
             notified.put(player.getUniqueId(), now);
-            player.sendMessage(text);
+            player.sendMessage(clickable(player, at) ? withClick(player, text) : text);
         }
+    }
+
+    /** Vrai si ce joueur peut faire entourer les blocs freinés de cet endroit : membre de l'île, ou staff. */
+    private boolean clickable(Player player, Location at) {
+        return outlines != null && !text("show-button").isEmpty()
+                && (player.hasPermission(ADMIN) || (islands != null && islands.member(player, at)));
+    }
+
+    /** L'avertissement suivi de son bouton : toute la ligne se clique. */
+    private Component withClick(Player player, Component text) {
+        // Un client d'avant 1.21.6 ne connaît que le clic qui lance une commande
+        int protocol = via ? ViaSupport.protocol(player) : 0;
+        Component line = text.append(message("show-button")).clickEvent(protocol > 0 && protocol < CLICK_PROTOCOL
+                ? ClickEvent.runCommand("/shtweaks " + id() + " show") : click);
+        Component hover = message("show-hover");
+        return hover.equals(Component.empty()) ? line : line.hoverEvent(HoverEvent.showText(hover));
+    }
+
+    /**
+     * Fil principal : entoure pour ce joueur les blocs freinés autour de lui, les plus actifs d'abord, et lui dit où sont
+     * les autres. Seuls ceux de l'île où il se tient comptent.
+     */
+    private void show(Player player) {
+        long now = System.currentTimeMillis();
+        Long last = clicked.put(player.getUniqueId(), now);
+        if (!player.isOnline() || outlines == null || (last != null && now - last < SHOW_PAUSE_MILLIS)) {
+            return;
+        }
+        Location at = player.getLocation();
+        if (!player.hasPermission(ADMIN) && (islands == null || !islands.member(player, at))) {
+            send(player, "show-elsewhere");
+            return;
+        }
+        long started = System.nanoTime();
+        World world = player.getWorld();
+        SlowedBlocks slowed = SlowedBlocks.sort(slowed(world, at, islands == null ? null : islands.chunks(at)), showRadius, showMax);
+        List<Block> blocks = new ArrayList<>(slowed.near().size());
+        for (Slowed block : slowed.near()) {
+            blocks.add(world.getBlockAt(block.x(), block.y(), block.z()));
+        }
+        outlines.show(player, blocks, showFrame, showColor, showSeconds);
+        shows.increment();
+        showNanos.add(System.nanoTime() - started);
+        int count = blocks.size();
+        if (count == 0) {
+            send(player, slowed.rest() == 0 ? "shown-none" : "shown-far", "radius", String.valueOf(showRadius));
+        } else {
+            send(player, count == 1 ? "shown-one" : "shown", "count", String.valueOf(count), "seconds", String.valueOf(showSeconds));
+        }
+        Slowed nearest = slowed.nearest();
+        if (nearest != null) {
+            send(player, slowed.rest() == 1 ? "shown-rest-one" : "shown-rest", "rest", String.valueOf(slowed.rest()),
+                    "distance", String.valueOf(Math.round(nearest.distance())), "x", String.valueOf(nearest.x()),
+                    "y", String.valueOf(nearest.y()), "z", String.valueOf(nearest.z()));
+        }
+    }
+
+    /**
+     * Les blocs refusés de la période en cours et de celle d'avant dans ce monde.
+     *
+     * @param here chunks à regarder, null : tous
+     */
+    private List<Slowed> slowed(World world, Location at, Predicate<ChunkRef> here) {
+        Period current = period;
+        Period ended = previous;
+        Map<ChunkRef, Set<Integer>> blocks = new HashMap<>();
+        for (Period one : ended == null ? List.of(current) : List.of(current, ended)) {
+            for (Map.Entry<ChunkRef, Set<Integer>> entry : one.refused.entrySet()) {
+                ChunkRef ref = entry.getKey();
+                if (ref.world().equals(world.getUID()) && (here == null || here.test(ref))) {
+                    blocks.computeIfAbsent(ref, r -> new HashSet<>()).addAll(entry.getValue());
+                }
+            }
+        }
+        List<Slowed> found = new ArrayList<>();
+        blocks.forEach((ref, packed) -> {
+            for (int one : packed) {
+                Block block = RedstoneBlocks.unpack(world, ref, one);
+                int x = block.getX();
+                int y = block.getY();
+                int z = block.getZ();
+                double dx = x + 0.5 - at.getX();
+                double dy = y + 0.5 - at.getY();
+                double dz = z + 0.5 - at.getZ();
+                int tries = current.limits.tries(world.getUID(), x, y, z)
+                        + (ended == null ? 0 : ended.limits.tries(world.getUID(), x, y, z));
+                found.add(new Slowed(x, y, z, tries, Math.sqrt(dx * dx + dy * dy + dz * dz)));
+            }
+        });
+        return found;
     }
 
     /**
@@ -333,6 +509,7 @@ public final class RedstoneLimitModule extends Module {
         Period ended = period;
         Period next = new Period();
         period = next;
+        previous = outlines == null || ended.refused.isEmpty() ? null : ended;
         if (!replay || ended.refused.isEmpty()) {
             return;
         }
@@ -369,11 +546,11 @@ public final class RedstoneLimitModule extends Module {
         long rounds = replayRounds.sum();
         return String.format(Locale.ROOT,
                 "%d min, %d allumages comptés (%.2f µs chacun), %d refusés, %d blocs relancés (%.2f ms par relance), "
-                        + "%d poussées de piston refusées",
+                        + "%d poussées de piston refusées, blocs freinés montrés %d fois (%.0f µs chacune)",
                 (System.nanoTime() - startedAt) / 60_000_000_000L,
                 counted.sum(), n == 0 ? 0.0 : sampleNanos.sum() / 1000.0 / n,
                 refusals.sum(), replays.sum(), rounds == 0 ? 0.0 : replayNanos.sum() / 1_000_000.0 / rounds,
-                pistons.sum());
+                pistons.sum(), shows.sum(), shows.sum() == 0 ? 0.0 : showNanos.sum() / 1000.0 / shows.sum());
     }
 
     @Override
@@ -381,10 +558,19 @@ public final class RedstoneLimitModule extends Module {
         return true;
     }
 
+    /** /shtweaks redstonelimit show : le clic d'un client ancien. Ouverte à tous, {@link #show} vérifie le droit du joueur. */
+    @Override
+    protected boolean open(String sub, String[] args) {
+        return args.length == 1 && args[0].equalsIgnoreCase("show") && outlines != null;
+    }
+
     @Override
     protected void command(CommandSender sender, String[] args) {
         if (args.length == 1 && args[0].equalsIgnoreCase("stats")) {
             send(sender, "stats", "stats", stats());
+        } else if (args.length == 1 && args[0].equalsIgnoreCase("show") && sender instanceof Player player) {
+            // La commande peut venir du fil d'un monde
+            plugin.getServer().getScheduler().runTask(plugin, () -> show(player));
         } else {
             send(sender, "usage");
         }
@@ -392,6 +578,6 @@ public final class RedstoneLimitModule extends Module {
 
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
-        return args.length == 1 ? List.of("stats") : List.of();
+        return args.length == 1 ? List.of("stats", "show") : List.of();
     }
 }

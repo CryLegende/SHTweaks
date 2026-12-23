@@ -11,7 +11,7 @@ import java.util.logging.Logger;
 
 /**
  * Lien du module refill avec SHInventoryPages : une pile prise dans les autres pages du joueur quand la page portée n'a
- * plus l'objet. Seule classe qui référence SHInventoryPages : chargée seulement quand il est activé. L'API est relue à
+ * plus l'objet, et le compte de ce qu'il en reste dans toutes ses pages. Seule classe qui référence SHInventoryPages : chargée seulement quand il est activé. L'API est relue à
  * chaque prise : un SHInventoryPages rechargé ne laisse aucune référence périmée.
  */
 final class RefillPages {
@@ -63,5 +63,14 @@ final class RefillPages {
         }
         PageTake take = api.takeFromStoredPages(player, wanted, wanted.getMaxStackSize());
         return take.isEmpty() ? null : new Taken(take.item(), take.page());
+    }
+
+    /**
+     * Thread principal : exemplaires de {@code item} dans l'inventaire porté, la seconde main et toutes les autres pages
+     * du joueur, ou -1 si SHInventoryPages ne répond plus.
+     */
+    int count(Player player, ItemStack item) {
+        ISHInventoryPagesAPI api = Bukkit.getServicesManager().load(ISHInventoryPagesAPI.class);
+        return api == null ? -1 : api.countItems(player, item);
     }
 }

@@ -36,6 +36,7 @@ enabled: true
 # Sa première recharge lui envoie refill.tip (messages.yml), une seule fois.
 # Avec SHInventoryPages (2.5.0 ou plus), quand la page portée n'a plus l'objet, une pile est prise dans les autres
 # pages du joueur, pages réservées sautées, et refill.from-page dit laquelle dans la barre d'action.
+# À chaque recharge, la barre d'action dit aussi combien il reste de l'objet (remaining).
 #
 # Recharge active pour un joueur qui n'a rien choisi dans /settings.
 default-on: true
@@ -53,6 +54,13 @@ stack-choice: LARGEST
 hotbar: true
 # Prendre la pile dans les autres pages de SHInventoryPages quand la page portée n'a plus l'objet.
 pages: true
+# Dire dans la barre d'action, à chaque recharge, combien il reste de cet objet : pile en main, inventaire porté et toutes
+# les autres pages (refill.remaining dans messages.yml). Compté une fois par recharge, jamais à chaque bloc posé.
+remaining:
+  # false : la barre d'action ne dit que la page d'où vient la pile.
+  enabled: true
+  # Quand il reste ce nombre de piles ou moins, refill.remaining-low remplace refill.remaining. 0 : jamais.
+  low-stacks: 1
 sound:
   # Son joué au joueur à chaque recharge (nom Bukkit ou clé Minecraft) ; vide : aucun son.
   # ITEM_BUNDLE_REMOVE_ONE : le bruit d'un objet qu'on sort d'un sac.

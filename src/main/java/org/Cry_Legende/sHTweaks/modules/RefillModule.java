@@ -55,6 +55,10 @@ import java.util.stream.Collectors;
  * utilisé ({@link ItemStack#isSimilar}). Avec SHInventoryPages, quand la page portée n'en a plus, une pile est prise
  * dans les autres pages du joueur ({@link RefillPages}) et une ligne de la barre d'action dit laquelle.</p>
  *
+ * <p>À chaque recharge, la barre d'action dit aussi combien il reste de cet objet dans tout l'inventaire du joueur, autres
+ * pages comprises. Le compte n'est fait qu'à ce moment-là, jamais à chaque bloc posé. Si un autre plugin vient d'y écrire
+ * un message, la ligne attend qu'il ait été lu ({@link ActionBarSharing}), puis recompte.</p>
+ *
  * <p>Les écouteurs ne font que noter la case à surveiller, sans lire les données du joueur : un aliment mangé arrive sur
  * le thread de son monde. Une seule tâche, sur le thread principal, contrôle à chaque tick les cases notées, une fois
  * l'objet consommé ; elle ne fait rien quand aucune case n'est notée. Le planificateur Bukkit passe avant la phase où
@@ -94,6 +98,20 @@ public final class RefillModule extends Module {
     private float pitch;
     /** Prise dans les autres pages de SHInventoryPages ; null sans lui, s'il est trop ancien, ou avec pages: false. */
     private RefillPages pages;
+    /** Dire à chaque recharge combien il reste de l'objet (remaining). */
+    private boolean remaining;
+    /** Piles restantes à partir desquelles le texte change de ton ; 0 : jamais. */
+    private int lowStacks;
+    /** refill.remaining et refill.remaining-low, découpés une fois. */
+    private TextTemplate remainingText;
+    private TextTemplate remainingLowText;
+
+    /** Une ligne de la barre d'action qui attend la fin du message d'un autre plugin : elle part au tick « at ». */
+    private record Waiting(ItemStack item, int slot, int page, int at) {
+    }
+
+    /** La ligne en attente de chaque joueur, une au plus. */
+    private final Map<UUID, Waiting> waiting = new ConcurrentHashMap<>();
     /** Barre d'action refill.from-page déjà mise en forme, par numéro de page (vide : rien à envoyer). */
     private final Map<Integer, Component> fromPageBars = new ConcurrentHashMap<>();
 
@@ -107,6 +125,8 @@ public final class RefillModule extends Module {
     private final LongAdder pageCalls = new LongAdder();
     private final LongAdder pageNanos = new LongAdder();
     private final LongAdder pageRefills = new LongAdder();
+    private final LongAdder counts = new LongAdder();
+    private final LongAdder countNanos = new LongAdder();
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -126,6 +146,10 @@ public final class RefillModule extends Module {
         }
         volume = (float) Math.max(0.0, config.getDouble("sound.volume", 0.7));
         pitch = (float) Math.clamp(config.getDouble("sound.pitch", 1.0), 0.5, 2.0);
+        remaining = config.getBoolean("remaining.enabled", true);
+        lowStacks = Math.max(0, config.getInt("remaining.low-stacks", 1));
+        remainingText = new TextTemplate(message("remaining"));
+        remainingLowText = new TextTemplate(message("remaining-low"));
         pages = null;
         if (config.getBoolean("pages", true)) {
             Plugin inventoryPages = plugin.getServer().getPluginManager().getPlugin("SHInventoryPages");
@@ -149,6 +173,7 @@ public final class RefillModule extends Module {
     @Override
     protected void unload() {
         pending.clear();
+        waiting.clear();
         if (watches.sum() > 0) {
             plugin.getLogger().info("refill : " + stats());
         }
@@ -158,12 +183,13 @@ public final class RefillModule extends Module {
     private String stats() {
         return String.format(Locale.ROOT,
                 "%d min, %d clics suivis (%.1f µs chacun), %d cases contrôlées (%.1f µs chacune), %d recharges dont %d "
-                        + "depuis une autre page (%d recherches dans les pages, %.1f µs chacune)",
+                        + "depuis une autre page (%d recherches dans les pages, %.1f µs chacune), %d comptes de ce qui "
+                        + "reste (%.1f µs chacun)",
                 (System.nanoTime() - startedAt) / 60_000_000_000L,
                 watches.sum(), average(watchNanos, watches),
                 checks.sum(), average(checkNanos, checks),
                 refills.sum() + pageRefills.sum(), pageRefills.sum(),
-                pageCalls.sum(), average(pageNanos, pageCalls));
+                pageCalls.sum(), average(pageNanos, pageCalls), counts.sum(), average(countNanos, counts));
     }
 
     private static double average(LongAdder nanos, LongAdder count) {
@@ -214,6 +240,7 @@ public final class RefillModule extends Module {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         pending.remove(event.getPlayer().getUniqueId());
+        waiting.remove(event.getPlayer().getUniqueId());
     }
 
     /** Note la case si l'objet tenu est le dernier de son stack et peut être consommé. */
@@ -253,8 +280,11 @@ public final class RefillModule extends Module {
                 name -> worlds.contains(name.toLowerCase(Locale.ROOT)));
     }
 
-    /** Tâche de chaque tick : les cases notées depuis le passage précédent. */
+    /** Tâche de chaque tick : les cases notées depuis le passage précédent, puis les lignes qui ont assez attendu. */
     private void settleAll() {
+        if (!waiting.isEmpty()) {
+            tellWaiting();
+        }
         if (pending.isEmpty()) {
             return;
         }
@@ -293,7 +323,7 @@ public final class RefillModule extends Module {
                 inventory.setItem(slot, stack);
                 inventory.setItem(from, null);
                 refills.increment();
-                refilled(player);
+                refilled(player, entry.getValue(), slot, 0);
             } else if (pages != null) {
                 fromOtherPage(player, inventory, slot, entry.getValue());
             }
@@ -313,11 +343,7 @@ public final class RefillModule extends Module {
         // Retirée de sa page : posée tout de suite, la case est vide et rien d'autre ne tourne sur ce thread
         inventory.setItem(slot, taken.item());
         pageRefills.increment();
-        refilled(player);
-        Component bar = fromPageBars.computeIfAbsent(taken.page(), page -> message("from-page", "page", String.valueOf(page)));
-        if (!bar.equals(Component.empty())) {
-            player.sendActionBar(bar);
-        }
+        refilled(player, wanted, slot, taken.page());
     }
 
     /** Joueur vivant, en survie ou aventure, dans un monde de la liste, recharge active pour lui. */
@@ -373,8 +399,12 @@ public final class RefillModule extends Module {
         return best;
     }
 
-    /** Une recharge faite : l'astuce la première fois, puis le son s'il y en a un. */
-    private void refilled(Player player) {
+    /**
+     * Une recharge faite : l'astuce la première fois, le son s'il y en a un, puis la ligne de la barre d'action.
+     *
+     * @param page page d'où vient la pile, 0 quand elle vient de l'inventaire porté
+     */
+    private void refilled(Player player, ItemStack item, int slot, int page) {
         PersistentDataContainer data = player.getPersistentDataContainer();
         if (!data.has(tipKey)) {
             data.set(tipKey, PersistentDataType.BYTE, (byte) 1);
@@ -383,6 +413,78 @@ public final class RefillModule extends Module {
         if (sound != null) {
             player.playSound(player, sound, SoundCategory.PLAYERS, volume, pitch);
         }
+        int held = ActionBarSharing.ticksHeld(player, plugin.getName());
+        if (held > 0) {
+            waiting.put(player.getUniqueId(), new Waiting(item, slot, page, Bukkit.getCurrentTick() + held));
+        } else {
+            tell(player, item, page);
+        }
+    }
+
+    /** Envoie les lignes dont l'attente est finie, si le joueur a toujours cet objet dans cette case. */
+    private void tellWaiting() {
+        int now = Bukkit.getCurrentTick();
+        for (Map.Entry<UUID, Waiting> entry : waiting.entrySet()) {
+            Waiting line = entry.getValue();
+            if (now < line.at() || !waiting.remove(entry.getKey(), line)) {
+                continue;
+            }
+            Player player = Bukkit.getPlayer(entry.getKey());
+            ItemStack held = player == null ? null : player.getInventory().getItem(line.slot());
+            // Encore un autre message entre-temps : la ligne est abandonnée, la recharge suivante donnera le compte
+            if (held != null && held.isSimilar(line.item()) && ActionBarSharing.ticksHeld(player, plugin.getName()) == 0) {
+                tell(player, line.item(), line.page());
+            }
+        }
+    }
+
+    /** Barre d'action : la page d'où vient la pile, puis combien il reste de l'objet ; rien si les deux textes sont vides. */
+    private void tell(Player player, ItemStack item, int page) {
+        Component from = page <= 0 ? Component.empty()
+                : fromPageBars.computeIfAbsent(page, number -> message("from-page", "page", String.valueOf(number)));
+        Component left = remaining ? remainingLine(player, item) : Component.empty();
+        boolean both = !from.equals(Component.empty()) && !left.equals(Component.empty());
+        Component bar = both ? from.append(message("separator")).append(left) : left.equals(Component.empty()) ? from : left;
+        if (!bar.equals(Component.empty())) {
+            player.sendActionBar(bar);
+        }
+    }
+
+    /** « Pierre taillée : il en reste 1 240 », pile en main comprise, d'un autre ton quand il n'en reste presque plus. */
+    private Component remainingLine(Player player, ItemStack item) {
+        if (remainingText.isEmpty() && remainingLowText.isEmpty()) {
+            return Component.empty();
+        }
+        long started = System.nanoTime();
+        int count = count(player, item);
+        counts.increment();
+        countNanos.add(System.nanoTime() - started);
+        TextTemplate text = count <= (long) lowStacks * item.getMaxStackSize() ? remainingLowText : remainingText;
+        if (text.isEmpty()) {
+            return Component.empty();
+        }
+        // Le nom que le joueur lit sur l'objet : celui d'une enclume, ou celui du jeu dans sa langue
+        Component custom = item.getData(DataComponentTypes.CUSTOM_NAME);
+        return text.fill("item", custom != null ? custom : Component.translatable(item),
+                "count", Component.text(TextTemplate.grouped(count)));
+    }
+
+    /** Exemplaires de cet objet que le joueur a encore : toutes ses pages, ou l'inventaire porté et la seconde main. */
+    private int count(Player player, ItemStack item) {
+        int count = pages == null ? -1 : pages.count(player, item);
+        if (count >= 0) {
+            return count;
+        }
+        count = 0;
+        PlayerInventory inventory = player.getInventory();
+        for (int slot = FIRST_HOTBAR_SLOT; slot <= LAST_STORAGE_SLOT; slot++) {
+            count += amount(inventory.getItem(slot), item);
+        }
+        return count + amount(inventory.getItem(OFF_HAND_SLOT), item);
+    }
+
+    private static int amount(ItemStack stack, ItemStack wanted) {
+        return stack != null && stack.isSimilar(wanted) ? stack.getAmount() : 0;
     }
 
     private boolean isOn(Player player) {

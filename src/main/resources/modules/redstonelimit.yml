@@ -12,10 +12,13 @@
 #    /shtweaks redstonelimit stats
 #      Allumages comptés, refusés et relancés, et coût mesuré depuis le
 #      démarrage du module.
+#    /shtweaks redstonelimit show
+#      Entoure les blocs freinés autour de soi, comme un clic sur
+#      l'avertissement (staff partout, un joueur sur son île).
 #
 #  Permissions :
 #    shtweaks.admin.redstonelimit
-#      /shtweaks redstonelimit (op)
+#      /shtweaks redstonelimit, et les blocs freinés de toutes les îles (op)
 #
 #  Textes : section redstonelimit de messages.yml.
 # ============================================================================
@@ -66,3 +69,16 @@ notify:
   # slowed-chunk), au plus une fois toutes les cooldown-seconds secondes chacun. 0 : personne.
   radius: 16
   cooldown-seconds: 300
+show:
+  # true : l'avertissement d'un membre de l'île se clique, et les blocs freinés autour de lui sont entourés, pour lui
+  # seul, même derrière un mur. Un message dit où sont les autres. Demande PacketEvents.
+  enabled: true
+  # Distance, en blocs, jusqu'à laquelle les blocs freinés sont entourés.
+  radius: 64
+  # Blocs entourés au maximum, les plus actifs d'abord.
+  max-blocks: 200
+  # Durée des contours, en secondes.
+  seconds: 15
+  # Couleur du contour, et bloc dessiné autour de chaque bloc freiné (nom du bloc).
+  color: "#FF3030"
+  frame: RED_STAINED_GLASS

@@ -67,6 +67,14 @@ public abstract class Module implements Listener {
         command(sender, args);
     }
 
+    /**
+     * Vrai si la sous-commande « sub » suivie de ces arguments est ouverte à tous les joueurs, sans permission
+     * d'administration : le module vérifie lui-même qui peut quoi. Elle n'est proposée à personne avec Tab.
+     */
+    protected boolean open(String sub, String[] args) {
+        return false;
+    }
+
     /** Propositions pour le dernier argument de la sous-commande « sub ». */
     protected List<String> complete(String sub, CommandSender sender, String[] args) {
         return complete(sender, args);

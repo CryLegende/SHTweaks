@@ -578,12 +578,21 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             return true;
         }
         args = arguments(label, args);
+        String action = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
+        // Ouverte à tous (le clic d'un message) : le module vérifie le droit du joueur
+        Module open = args.length > 1 ? moduleOf(action) : null;
+        if (open != null) {
+            String[] rest = Arrays.copyOfRange(args, 1, args.length);
+            if (open.open(action, rest)) {
+                open.command(action, sender, rest);
+                return true;
+            }
+        }
         List<String> allowed = allowed(sender);
         if (allowed.isEmpty()) {
             messages.send(sender, "command.no-permission");
             return true;
         }
-        String action = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
         if (!allowed.contains(action)) {
             messages.send(sender, "command.usage-line", "subcommands", String.join("&7|&e", allowed));
             return true;
