@@ -52,6 +52,14 @@ class RepriseTest {
         };
     }
 
+    @Test
+    void anEmojiAcrossABlockOfTheYamlReaderIsNotAnError() throws Exception {
+        for (int before = 1018; before <= 1026; before++) {
+            String text = "#" + "x".repeat(before - 1) + "\uD83C\uDF84\nenabled: true\n";
+            assertEquals(Map.of("enabled", true), Reprise.leaves(text, "essai.yml"), "émoji au caractère " + before);
+        }
+    }
+
     private static void copyTree(Path from, Path to) throws IOException {
         try (Stream<Path> files = Files.walk(from)) {
             for (Path file : files.toList()) {

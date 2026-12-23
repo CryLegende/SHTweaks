@@ -22,8 +22,9 @@ import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -37,7 +38,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * objet explicatif) et ajoute des recettes, avec un livre de recettes pour les joueurs.
  * <p>
  * Les recettes gardent l'espace de noms « shcustomcrafting » : les joueurs les ont dans leur livre de recettes sous ce
- * nom. Les recettes vanilla retirées sont gardées d'un chargement à l'autre pour pouvoir être rétablies à chaud.
+ * nom.
+ * <p>
+ * À chaque ajout ou retrait, le serveur renvoie à tous les joueurs leurs recettes, leurs progrès et les étiquettes du
+ * jeu (addRecipe et removeRecipe le font même avec resendRecipes à false). Les changements partent donc groupés, un
+ * retrait puis un ajout, et rien ne part quand le fichier relu donne les mêmes recettes. Un module qui s'arrête pour de
+ * bon retire ses recettes et rend les recettes vanilla : le chargement suivant les retrouve.
  */
 public final class CustomCraftingModule extends Module {
 
@@ -46,14 +52,15 @@ public final class CustomCraftingModule extends Module {
         return new NamespacedKey("shcustomcrafting", id);
     }
 
-    // Recettes vanilla retirées, gardées d'un chargement à l'autre (le serveur ne les rend pas tant qu'on ne les remet pas)
+    // Recettes vanilla retirées, gardées d'un /shtweaks reload à l'autre (le serveur ne les rend pas de lui-même)
     private static final Map<NamespacedKey, Recipe> REMOVED_VANILLA = new ConcurrentHashMap<>();
+
+    // Recettes du module en place sur le serveur, dans l'ordre du fichier, gardées d'un /shtweaks reload à l'autre
+    private static final Map<NamespacedKey, Recipe> REGISTERED = new LinkedHashMap<>();
 
     // Recettes enregistrées au chargement d'avant : celles qui ne reviennent pas sont retirées du livre des joueurs en ligne
     private static final Set<NamespacedKey> PREVIOUS = ConcurrentHashMap.newKeySet();
 
-    // Recettes enregistrées par le module (pour les retirer au rechargement)
-    private final List<NamespacedKey> registered = new ArrayList<>();
     // Recettes à afficher dans le livre des joueurs
     private final Set<NamespacedKey> bookRecipes = ConcurrentHashMap.newKeySet();
     // Crafts bloqués : l'objet résultat sert uniquement d'affichage
@@ -66,42 +73,29 @@ public final class CustomCraftingModule extends Module {
     private final List<String> unknownDisabled = new ArrayList<>();
     private final List<String> problems = new ArrayList<>();
     private final List<String> notRestored = new ArrayList<>();
-    private int restored;
 
     @Override
     protected void load(ConfigurationSection settings) {
+        List<NamespacedKey> remove = new ArrayList<>();
+        List<Recipe> add = new ArrayList<>();
         // Recettes vanilla : celles de la liste sont retirées (et mémorisées), celles qui n'y sont plus sont rétablies
         Set<NamespacedKey> disabled = new LinkedHashSet<>();
         for (String raw : settings.getStringList("recettes-desactivees")) {
             NamespacedKey key = NamespacedKey.fromString(raw);
-            if (key == null) {
-                unknownDisabled.add(raw);
-                continue;
-            }
-            disabled.add(key);
-            if (REMOVED_VANILLA.containsKey(key)) {
-                continue;
-            }
-            Recipe recipe = Bukkit.getRecipe(key);
-            if (recipe == null || !Bukkit.removeRecipe(key)) {
-                unknownDisabled.add(raw);
-                continue;
-            }
-            REMOVED_VANILLA.put(key, recipe);
-        }
-        for (Iterator<Map.Entry<NamespacedKey, Recipe>> it = REMOVED_VANILLA.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<NamespacedKey, Recipe> entry = it.next();
-            if (disabled.contains(entry.getKey())) {
-                continue;
-            }
-            if (Bukkit.addRecipe(entry.getValue())) {
-                restored++;
+            Recipe recipe = key == null ? null : Bukkit.getRecipe(key);
+            if (recipe != null && disabled.add(key)) {
+                REMOVED_VANILLA.put(key, recipe);
+                remove.add(key);
+            } else if (key != null && REMOVED_VANILLA.containsKey(key)) {
+                disabled.add(key);
             } else {
-                notRestored.add(entry.getKey().toString());
+                unknownDisabled.add(raw);
             }
-            it.remove();
         }
+        List<NamespacedKey> restored = REMOVED_VANILLA.keySet().stream().filter(key -> !disabled.contains(key)).toList();
+        restored.forEach(key -> add.add(REMOVED_VANILLA.get(key)));
 
+        Map<NamespacedKey, Recipe> wanted = new LinkedHashMap<>();
         ConfigurationSection blockedSection = settings.getConfigurationSection("crafts-bloques");
         if (blockedSection != null) {
             for (String id : blockedSection.getKeys(false)) {
@@ -112,7 +106,7 @@ public final class CustomCraftingModule extends Module {
                 }
                 ItemStack display = displayItem(s.getConfigurationSection("affichage"));
                 NamespacedKey key = key("bloque_" + id);
-                if (registerShaped(key, s, display)) {
+                if (keep(wanted, key, shaped(key, s, display))) {
                     blocked.add(key);
                     blockedSummary.add(id);
                 }
@@ -135,8 +129,7 @@ public final class CustomCraftingModule extends Module {
                 NamespacedKey key = key(id);
                 ItemStack out = new ItemStack(result, Math.max(1, s.getInt("quantite", 1)));
                 boolean shaped = "shaped".equalsIgnoreCase(s.getString("type"));
-                boolean ok = shaped ? registerShaped(key, s, out) : registerShapeless(key, s, out);
-                if (!ok) {
+                if (!keep(wanted, key, shaped ? shaped(key, s, out) : shapeless(key, s, out))) {
                     continue;
                 }
                 recipeSummary.put(id, (shaped ? "shaped" : "shapeless") + ", " + result.name().toLowerCase(Locale.ROOT)
@@ -150,6 +143,21 @@ public final class CustomCraftingModule extends Module {
                 }
             }
         }
+        // Une recette vanilla rétablie passerait devant celles du module : elles sont remises après elle
+        if (!add.isEmpty() || !same(REGISTERED, wanted)) {
+            remove.addAll(REGISTERED.keySet());
+            add.addAll(wanted.values());
+            REGISTERED.clear();
+            REGISTERED.putAll(wanted);
+        }
+        change(remove, add);
+        for (NamespacedKey key : restored) {
+            REMOVED_VANILLA.remove(key);
+            if (!Bukkit.hasRecipe(key)) {
+                notRestored.add(key.toString());
+            }
+        }
+
         for (String raw : unknownDisabled) {
             warn("recettes-desactivees", raw + " n'existe pas.");
         }
@@ -158,26 +166,73 @@ public final class CustomCraftingModule extends Module {
         }
         // Les joueurs en ligne perdent les recettes qui n'existent plus et découvrent les nouvelles
         Set<NamespacedKey> gone = new HashSet<>(PREVIOUS);
-        gone.removeAll(registered);
+        gone.removeAll(wanted.keySet());
         PREVIOUS.clear();
-        PREVIOUS.addAll(registered);
+        PREVIOUS.addAll(wanted.keySet());
         Bukkit.getOnlinePlayers().forEach(p -> {
             if (!gone.isEmpty()) {
                 p.undiscoverRecipes(gone);
             }
             p.discoverRecipes(bookRecipes);
         });
-        plugin.getLogger().info("customcrafting : " + registered.size() + " recettes enregistrées, "
-                + REMOVED_VANILLA.size() + " recettes vanilla désactivées.");
+        plugin.getLogger().info("customcrafting : " + wanted.size() + " recettes enregistrées, "
+                + REMOVED_VANILLA.size() + " recettes vanilla désactivées"
+                + (remove.isEmpty() && add.isEmpty() ? ", rien n'a changé." : "."));
     }
 
     @Override
     protected void unload() {
-        registered.forEach(Bukkit::removeRecipe);
-        registered.clear();
         bookRecipes.clear();
         blocked.clear();
         nameFilters.clear();
+        // Relancé aussitôt : le chargement part de ce qui est en place. Arrêt du serveur : rien à rendre
+        if (restarting() || Bukkit.isStopping()) {
+            return;
+        }
+        List<Recipe> vanilla = new ArrayList<>();
+        REMOVED_VANILLA.forEach((key, recipe) -> {
+            if (!Bukkit.hasRecipe(key)) {
+                vanilla.add(recipe);
+            }
+        });
+        change(REGISTERED.keySet(), vanilla);
+        REGISTERED.clear();
+        REMOVED_VANILLA.clear();
+    }
+
+    /** Un retrait puis un ajout, groupés : à chaque appel, le serveur renvoie tout aux joueurs en ligne. */
+    private static void change(Collection<NamespacedKey> remove, Collection<Recipe> add) {
+        if (!remove.isEmpty()) {
+            Bukkit.removeRecipes(remove);
+        }
+        if (!add.isEmpty()) {
+            Bukkit.addRecipes(add);
+        }
+    }
+
+    /** Les recettes en place sont-elles déjà celles du fichier, dans le même ordre (la dernière ajoutée l'emporte) ? */
+    private static boolean same(Map<NamespacedKey, Recipe> placed, Map<NamespacedKey, Recipe> wanted) {
+        if (!List.copyOf(placed.keySet()).equals(List.copyOf(wanted.keySet()))) {
+            return false;
+        }
+        for (Map.Entry<NamespacedKey, Recipe> entry : wanted.entrySet()) {
+            // Un rechargement des données du serveur (/minecraft:reload) les perd toutes
+            if (!Bukkit.hasRecipe(entry.getKey()) || !same(placed.get(entry.getKey()), entry.getValue())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean same(Recipe a, Recipe b) {
+        if (!a.getResult().equals(b.getResult())) {
+            return false;
+        }
+        if (a instanceof ShapedRecipe x && b instanceof ShapedRecipe y) {
+            return Arrays.equals(x.getShape(), y.getShape()) && x.getChoiceMap().equals(y.getChoiceMap());
+        }
+        return a instanceof ShapelessRecipe x && b instanceof ShapelessRecipe y
+                && x.getChoiceList().equals(y.getChoiceList());
     }
 
     private void problem(String key, String... placeholders) {
@@ -186,12 +241,13 @@ public final class CustomCraftingModule extends Module {
         problems.add(text);
     }
 
-    private boolean registerShaped(NamespacedKey key, ConfigurationSection s, ItemStack result) {
+    /** Recette à forme, ou null s'il y manque quelque chose (le problème est noté). */
+    private ShapedRecipe shaped(NamespacedKey key, ConfigurationSection s, ItemStack result) {
         List<String> shape = s.getStringList("forme");
         ConfigurationSection ingredients = s.getConfigurationSection("ingredients");
         if (shape.isEmpty() || ingredients == null) {
             problem("problem-missing-shape", "id", key.getKey());
-            return false;
+            return null;
         }
         ShapedRecipe recipe = new ShapedRecipe(key, result);
         recipe.shape(shape.toArray(new String[0]));
@@ -199,32 +255,37 @@ public final class CustomCraftingModule extends Module {
             Material material = Material.matchMaterial(ingredients.getString(symbol, ""));
             if (material == null || symbol.length() != 1) {
                 problem("problem-invalid-ingredient", "id", key.getKey(), "ingredient", symbol);
-                return false;
+                return null;
             }
             recipe.setIngredient(symbol.charAt(0), material);
         }
-        return add(recipe, key);
+        return recipe;
     }
 
-    private boolean registerShapeless(NamespacedKey key, ConfigurationSection s, ItemStack result) {
+    /** Recette sans forme, ou null si un ingrédient est inconnu (le problème est noté). */
+    private ShapelessRecipe shapeless(NamespacedKey key, ConfigurationSection s, ItemStack result) {
         ShapelessRecipe recipe = new ShapelessRecipe(key, result);
         for (String raw : s.getStringList("ingredients")) {
             Material material = Material.matchMaterial(raw);
             if (material == null) {
                 problem("problem-unknown-ingredient", "id", key.getKey(), "ingredient", raw);
-                return false;
+                return null;
             }
             recipe.addIngredient(material);
         }
-        return add(recipe, key);
+        return recipe;
     }
 
-    private boolean add(Recipe recipe, NamespacedKey key) {
-        if (!Bukkit.addRecipe(recipe)) {
+    /** Retient la recette pour le serveur ; refusée si une autre porte déjà son nom. */
+    private boolean keep(Map<NamespacedKey, Recipe> wanted, NamespacedKey key, Recipe recipe) {
+        if (recipe == null) {
+            return false;
+        }
+        if (wanted.containsKey(key) || !REGISTERED.containsKey(key) && Bukkit.hasRecipe(key)) {
             problem("problem-refused", "id", key.getKey());
             return false;
         }
-        registered.add(key);
+        wanted.put(key, recipe);
         return true;
     }
 

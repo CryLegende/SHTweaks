@@ -31,6 +31,7 @@ public abstract class Module implements Listener {
     private final List<BukkitTask> tasks = new ArrayList<>();
     private final List<ScheduledTask> scheduledTasks = new ArrayList<>();
     private final List<PluginCommand> commands = new ArrayList<>();
+    private boolean restarting;
 
     /** Lit le fichier du module ; appelé avant l'enregistrement des écouteurs. */
     protected abstract void load(ConfigurationSection config);
@@ -107,6 +108,11 @@ public abstract class Module implements Listener {
         return plugin.isReloading();
     }
 
+    /** Pendant {@link #unload} : vrai si le module est relancé aussitôt par /shtweaks reload, faux s'il s'arrête pour de bon. */
+    protected final boolean restarting() {
+        return restarting;
+    }
+
     /** Fichier et option, pour les avertissements : « modules/void.yml › worlds.spawn ». */
     protected final String path(String key) {
         return ModuleFiles.fileName(id) + " › " + key;
@@ -164,7 +170,7 @@ public abstract class Module implements Listener {
         } catch (RuntimeException | LinkageError e) {
             // Rien de ce qu'il a pris ne doit lui survivre : tâches et commande sont rendues
             try {
-                stop();
+                stop(false);
             } catch (RuntimeException ignored) {
                 // unload sur un module à moitié lu : l'erreur d'origine compte seule
             }
@@ -172,7 +178,8 @@ public abstract class Module implements Listener {
         }
     }
 
-    final void stop() {
+    final void stop(boolean restarting) {
+        this.restarting = restarting;
         HandlerList.unregisterAll(this);
         tasks.forEach(BukkitTask::cancel);
         tasks.clear();

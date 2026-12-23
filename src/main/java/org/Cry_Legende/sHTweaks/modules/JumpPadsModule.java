@@ -23,6 +23,8 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.world.WorldLoadEvent;
+import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.StringUtil;
 import org.bukkit.util.Vector;
@@ -37,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,6 +64,8 @@ public final class JumpPadsModule extends Module {
     private final Map<String, JumpPad> pads = new ConcurrentHashMap<>();
     // Cases (clé de bloc) où se trouve une plaque, par monde : filtre rapide pour PlayerMoveEvent
     private final Map<String, Set<Long>> padCells = new ConcurrentHashMap<>();
+    // Mondes des plaques (vide : pas chargé), cherchés de nouveau quand un monde se charge ou se décharge
+    private final Map<String, Optional<World>> worlds = new ConcurrentHashMap<>();
     private final Set<UUID> launched = ConcurrentHashMap.newKeySet();
     private final Set<UUID> fallProtected = ConcurrentHashMap.newKeySet();
     // Joueurs à qui le module a donné allowFlight pour la durée du vol
@@ -435,6 +440,16 @@ public final class JumpPadsModule extends Module {
         }
     }
 
+    @EventHandler
+    public void onWorldLoad(WorldLoadEvent event) {
+        worlds.clear();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldUnload(WorldUnloadEvent event) {
+        worlds.clear();
+    }
+
     // ------------------------------------------------------------------ cercle de particules
 
     /**
@@ -454,7 +469,7 @@ public final class JumpPadsModule extends Module {
             byWorld.computeIfAbsent(pad.world, world -> new ArrayList<>()).add(pad);
         }
         for (Map.Entry<String, List<JumpPad>> entry : byWorld.entrySet()) {
-            World world = Bukkit.getWorld(entry.getKey());
+            World world = worlds.computeIfAbsent(entry.getKey(), name -> Optional.ofNullable(Bukkit.getWorld(name))).orElse(null);
             if (world == null) {
                 continue;
             }

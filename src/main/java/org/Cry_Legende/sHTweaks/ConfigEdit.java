@@ -13,7 +13,6 @@ import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +44,7 @@ final class ConfigEdit {
         List<String> lines = new ArrayList<>(text.lines().toList());
         Node root;
         try {
-            root = new Yaml(new SafeConstructor(new LoaderOptions())).compose(new StringReader(text));
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).compose(FusionYaml.lecteur(text));
         } catch (YAMLException e) {
             throw new InvalidConfigurationException("fichier illisible");
         }
@@ -116,7 +115,7 @@ final class ConfigEdit {
         List<String> lines = new ArrayList<>(text.lines().toList());
         Node root;
         try {
-            root = new Yaml(new SafeConstructor(new LoaderOptions())).compose(new StringReader(text));
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).compose(FusionYaml.lecteur(text));
         } catch (YAMLException e) {
             throw new InvalidConfigurationException("fichier illisible");
         }

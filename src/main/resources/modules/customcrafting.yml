@@ -6,9 +6,10 @@
 #  pour les joueurs.
 #
 #  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
-#  customcrafting relit ce seul fichier et réapplique les recettes : les
+#  customcrafting relit ce seul fichier et applique ce qui a changé : les
 #  recettes vanilla sorties de la liste sont rétablies, celles qui y entrent
-#  sont retirées. Un fichier illisible ne change rien : le module garde ses
+#  sont retirées. Module coupé, ses recettes partent et les recettes vanilla
+#  reviennent. Un fichier illisible ne change rien : le module garde ses
 #  réglages d'avant et la console donne la ligne fautive.
 #
 #  Commandes :

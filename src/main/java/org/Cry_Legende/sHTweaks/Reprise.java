@@ -574,7 +574,7 @@ final class Reprise {
     static Map<String, Object> leaves(String text, String name) throws Echec {
         Object root;
         try {
-            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(text);
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(FusionYaml.lecteur(text));
         } catch (YAMLException e) {
             throw new Echec(name + " illisible : " + firstLine(e));
         }

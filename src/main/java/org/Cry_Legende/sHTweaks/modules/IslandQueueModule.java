@@ -66,13 +66,19 @@ public final class IslandQueueModule extends Module {
     protected void load(ConfigurationSection config) {
         intervalSeconds = Math.max(1, config.getInt("creation-interval-seconds", 10));
         timeoutSeconds = Math.max(1, config.getInt("creation-timeout-seconds", 60));
-        schematicName = config.getString("schematic", "default");
+        schematicName = config.getString("schematic", "normal");
         try {
             if (SuperiorSkyblockAPI.getGrid() == null) {
                 throw new IllegalStateException("SuperiorSkyblockAPI.getGrid() a retourné null.");
             }
         } catch (NoClassDefFoundError | Exception e) {
             throw new IllegalStateException("l'API SuperiorSkyblock2 n'a pas pu être chargée : " + e);
+        }
+        SchematicManager schematics = SuperiorSkyblockAPI.getSchematics();
+        List<String> loaded = schematics.getSchematics();
+        if (schematics.getSchematic(schematicName) == null && !loaded.isEmpty()) {
+            warn("schematic", "le modèle d'île « " + schematicName + " » n'existe pas, « " + loaded.getFirst()
+                    + " » est pris à sa place. Modèles chargés : " + String.join(", ", loaded) + ".");
         }
         if (!reloading()) {
             NEXT_SLOT.set(System.currentTimeMillis());

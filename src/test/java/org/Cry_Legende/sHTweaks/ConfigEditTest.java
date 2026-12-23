@@ -101,6 +101,17 @@ class ConfigEditTest {
     }
 
     @Test
+    void anEmojiAcrossABlockOfTheYamlReaderIsNotAnError() throws InvalidConfigurationException {
+        // Le lecteur YAML lit par blocs de 1024 caractères : un émoji (deux caractères) peut tomber à cheval sur deux
+        for (int before = 1018; before <= 1026; before++) {
+            String config = "#" + "x".repeat(before - 1) + "\uD83C\uDF84\n" + CONFIG;
+            String result = ConfigEdit.setEntry(config, "modules.void.worlds", "spawn", POINT);
+            assertEquals("1/70/2", read(result).getString("modules.void.worlds.spawn.position"), "émoji au caractère " + before);
+            assertTrue(ConfigEdit.removeEntry(config, "modules.void.worlds", "spawn").startsWith(config.substring(0, before + 2)));
+        }
+    }
+
+    @Test
     void refusesAMissingSection() {
         assertThrows(InvalidConfigurationException.class,
                 () -> ConfigEdit.setEntry(CONFIG, "modules.nothing.worlds", "spawn", POINT));

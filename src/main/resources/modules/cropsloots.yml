@@ -6,8 +6,8 @@
 #  choisi parmi les objets rangés dans cropsloots/loots.yml (objets
 #  personnalisés, clés de caisse...). Seules comptent les cultures mûres (blé,
 #  carottes...) récoltées sans Toucher de soie ; une pastèque ou une citrouille
-#  doit tenir à sa tige ; une culture sans âge (cactus, canne à sucre, kelp) a
-#  un délai par bloc.
+#  doit tenir à sa tige. Cactus, canne à sucre et kelp ne peuvent pas être
+#  réglés ici : rien n'y distingue un bloc mûr d'un bloc posé.
 #
 #  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
 #  cropsloots relit ce fichier et cropsloots/loots.yml : si l'un est illisible,
@@ -63,13 +63,6 @@ crops:
     exp: 3
     chance-exp: 30
     chance-item: 1
-  CACTUS:
-    enabled: true
-    exp: 1
-    chance-exp: 5
-    chance-item: 1
-# Délai, en secondes, avant qu'une culture sans âge (cactus, canne à sucre, kelp) rapporte de nouveau au même endroit.
-special-cooldown: 60
 logs:
   # Dossier de SHLogs où le journal est écrit.
   folder: SHCropsLoots

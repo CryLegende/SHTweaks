@@ -36,6 +36,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -53,6 +54,8 @@ public final class CropsLootsModule extends Module {
 
     private static final List<String> SUBCOMMANDS = List.of("add", "remove", "list", "give", "reload", "stats");
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+    // Leur âge ne dit que quand le bloc suivant pousse, jamais qu'elles sont mûres : elles ne rapportent rien
+    private static final Set<Material> NEVER_RIPE = Set.of(Material.CACTUS, Material.SUGAR_CANE, Material.KELP);
 
     /**
      * Réglages d'une culture.
@@ -78,10 +81,6 @@ public final class CropsLootsModule extends Module {
         }
     }
 
-    /** Position d'un bloc, pour le délai des cultures sans âge. */
-    private record Spot(UUID world, int x, int y, int z) {
-    }
-
     /** Récoltes récompensées d'un joueur depuis le dernier résumé écrit dans le journal. */
     private static final class Tally {
         final LongAdder harvests = new LongAdder();
@@ -92,7 +91,6 @@ public final class CropsLootsModule extends Module {
     }
 
     private volatile Map<Material, Crop> crops = Map.of();
-    private long specialCooldownMs;
     private String logFolder;
     private long summaryMillis;
     private boolean lootLines;
@@ -106,7 +104,6 @@ public final class CropsLootsModule extends Module {
     private final List<String> unreadable = new ArrayList<>();
     private final List<String> unknownCrops = new ArrayList<>();
 
-    private final Map<Spot, Long> lastSpecial = new ConcurrentHashMap<>();
     private final Map<UUID, Tally> tallies = new ConcurrentHashMap<>();
     private volatile long lastSummary;
 
@@ -118,7 +115,6 @@ public final class CropsLootsModule extends Module {
 
     @Override
     protected void load(ConfigurationSection config) {
-        specialCooldownMs = Math.max(0, config.getLong("special-cooldown", 60)) * 1000L;
         logFolder = config.getString("logs.folder", "SHCropsLoots");
         summaryMillis = Math.max(0, config.getLong("logs.summary-minutes", 10)) * 60_000L;
         lootLines = config.getBoolean("logs.loot-lines", true);
@@ -130,11 +126,9 @@ public final class CropsLootsModule extends Module {
         startedAt = System.nanoTime();
         // Une récolte ne s'écrit jamais ligne par ligne dans le journal : un résumé par joueur, toutes les N minutes
         repeatAsync(task -> {
-            long now = System.currentTimeMillis();
-            if (summaryMillis > 0 && now - lastSummary >= summaryMillis - 1000L) {
+            if (summaryMillis > 0 && System.currentTimeMillis() - lastSummary >= summaryMillis - 1000L) {
                 writeSummary();
             }
-            lastSpecial.values().removeIf(at -> now - at >= specialCooldownMs);
         }, 1, 1, TimeUnit.MINUTES);
     }
 
@@ -160,6 +154,11 @@ public final class CropsLootsModule extends Module {
             if (material == null) {
                 warn("crops." + key, "culture inconnue, ignorée.");
                 unknownCrops.add(key);
+                continue;
+            }
+            if (NEVER_RIPE.contains(material)) {
+                warn("crops." + key, "cactus, canne à sucre et kelp ne rapportent rien (rien n'y distingue un bloc mûr) :"
+                        + " culture ignorée, à retirer du fichier.");
                 continue;
             }
             String[] names = null;
@@ -207,7 +206,7 @@ public final class CropsLootsModule extends Module {
         handledNanos.add(System.nanoTime() - begin);
     }
 
-    /** Vrai si la culture compte : mûre (sans Toucher de soie), fruit d'une tige, ou culture sans âge hors délai. */
+    /** Vrai si la culture compte : mûre (sans Toucher de soie) ou fruit d'une tige. */
     private boolean ripe(Block block, Material material, Player player) {
         BlockData data = block.getBlockData();
         if (data instanceof Ageable ageable) {
@@ -219,16 +218,6 @@ public final class CropsLootsModule extends Module {
         }
         if (material == Material.MELON || material == Material.PUMPKIN) {
             return grownOnStem(block, material == Material.MELON ? Material.ATTACHED_MELON_STEM : Material.ATTACHED_PUMPKIN_STEM);
-        }
-        if (material == Material.CACTUS || material == Material.SUGAR_CANE || material == Material.KELP) {
-            long now = System.currentTimeMillis();
-            Spot spot = new Spot(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
-            Long previous = lastSpecial.get(spot);
-            if (previous != null && now < previous + specialCooldownMs) {
-                return false;
-            }
-            lastSpecial.put(spot, now);
-            return true;
         }
         return false;
     }

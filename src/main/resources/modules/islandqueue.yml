@@ -27,8 +27,9 @@ enabled: false
 # Délai, en secondes, entre deux créations d'îles. Un nouvel intervalle s'applique à partir du prochain créneau.
 creation-interval-seconds: 5
 
-# Schematic SuperiorSkyblock2 des îles créées par la file. S'il n'existe pas, le premier schematic chargé est pris.
-schematic: "default"
+# Modèle d'île SuperiorSkyblock2 des îles créées par la file : nom d'un fichier de plugins/SuperiorSkyblock2/schematics,
+# sans son extension. S'il n'existe pas, le premier modèle chargé est pris et la console donne la liste des modèles.
+schematic: "normal"
 
 # Temps maximum, en secondes, laissé à SuperiorSkyblock2 pour finir une île de la file. Au-delà, le joueur reçoit
 # creation-failed.

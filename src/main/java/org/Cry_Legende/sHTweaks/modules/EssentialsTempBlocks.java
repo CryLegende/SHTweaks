@@ -44,7 +44,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Dans les régions WorldGuard listées, un bloc posé n'est pas consommé : il disparaît après {@code delay} secondes,
- * sans drop, avec un hologramme de compte à rebours. Les blocs de {@code blacklist} ne peuvent pas être posés.
+ * sans drop, avec un hologramme de compte à rebours. Les blocs de {@code blacklist} ne peuvent pas être posés, ni, sauf
+ * {@code falling-blocks}, ceux qui tombent : un bloc tombé n'est plus à l'endroit suivi et resterait pour toujours.
  * <p>
  * Les blocs encore en place à l'arrêt (ou au rechargement) sont retirés tout de suite ; ceux qu'un arrêt brutal a
  * laissés, notés dans tempblocks.yml, le sont au démarrage suivant. Les poses arrivent de plusieurs fils de région :
@@ -60,7 +61,7 @@ final class EssentialsTempBlocks extends EssentialsFeature {
 
     /** Réglages de la section, remplacés d'un bloc. */
     private record Settings(int delay, String format, double height, Color background, boolean shadow, boolean seeThrough,
-                            Map<String, Set<String>> regions, Set<Material> blacklist) {
+                            Map<String, Set<String>> regions, Set<Material> blacklist, boolean fallingBlocks) {
     }
 
     /** Un bloc posé en attente de disparition. */
@@ -109,7 +110,7 @@ final class EssentialsTempBlocks extends EssentialsFeature {
         settings = new Settings(Math.max(1, config.getInt("delay", 15)), config.getString("hologram-format", "&d⚠ %time%s"),
                 config.getDouble("hologram-height", 0.5), color(config.getString("hologram-background")),
                 config.getBoolean("hologram-shadow", true), config.getBoolean("hologram-see-through", true),
-                regions, Collections.unmodifiableSet(blocked));
+                regions, Collections.unmodifiableSet(blocked), config.getBoolean("falling-blocks", false));
         dataFile = new File(plugin.getDataFolder(), DATA);
         cleanUp();
     }
@@ -167,7 +168,7 @@ final class EssentialsTempBlocks extends EssentialsFeature {
         Material type = event.getBlockPlaced().getType();
         // Annulé : le bloc n'est pas consommé
         event.setCancelled(true);
-        if (s.blacklist().contains(type)) {
+        if (s.blacklist().contains(type) || !s.fallingBlocks() && type.hasGravity()) {
             return;
         }
         String key = key(block);

@@ -130,9 +130,9 @@ zones:
 # ----------------------------------------------------------------------------
 #  Dans les régions WorldGuard de regions, un bloc posé n'est pas consommé : il
 #  disparaît après delay secondes, sans drop, avec un hologramme de compte à
-#  rebours. Les blocs de blacklist ne peuvent pas être posés. Les blocs encore
-#  en place à l'arrêt du serveur sont retirés au démarrage suivant
-#  (tempblocks.yml, ne pas modifier).
+#  rebours. Les blocs de blacklist, et ceux qui tombent (falling-blocks), ne
+#  peuvent pas être posés. Les blocs encore en place à l'arrêt du serveur sont
+#  retirés au démarrage suivant (tempblocks.yml, ne pas modifier).
 #  Demande WorldGuard : sans lui, la fonction reste coupée.
 tempblocks:
   enabled: true
@@ -154,6 +154,9 @@ tempblocks:
   # Liste des blocs qui ne doivent pas être placés (noms du jeu : CHEST ou minecraft:chest). Un nom inconnu est
   # signalé dans la console et ignoré.
   blacklist: []
+  # Blocs soumis à la gravité (sable, gravier, enclume, poudre de béton...). false : ils ne peuvent pas être posés.
+  # true : ils se posent, mais un bloc qui tombe n'est plus à l'endroit surveillé et reste là où il atterrit.
+  falling-blocks: false
 
 # ----------------------------------------------------------------------------
 #  Fonction : loadingscreen

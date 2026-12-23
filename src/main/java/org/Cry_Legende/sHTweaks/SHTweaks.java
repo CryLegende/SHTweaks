@@ -222,7 +222,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         List<String> ids = new ArrayList<>(active.keySet());
         Collections.reverse(ids);
         for (String id : ids) {
-            stop(id);
+            stop(id, false);
         }
         if (legacyItemsInstalled) {
             legacyItemsInstalled = false;
@@ -341,13 +341,14 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     /** Arrête le module s'il tourne, puis le relance avec ce fichier s'il est activé et que ses plugins sont là. */
     private void restart(ModuleType type, YamlConfiguration config) {
         String id = type.id();
-        stop(id);
+        boolean enabled = config.getBoolean("enabled");
+        String missing = type.missingPlugin(getServer().getPluginManager());
+        stop(id, enabled && missing == null);
         stopped.remove(id);
-        if (!config.getBoolean("enabled")) {
+        if (!enabled) {
             stopped.put(id, new String[]{"command.module-off"});
             return;
         }
-        String missing = type.missingPlugin(getServer().getPluginManager());
         if (missing != null) {
             getLogger().warning("Module " + id + " coupé : " + missing + " absent.");
             stopped.put(id, new String[]{"command.module-missing", "plugin", missing});
@@ -363,11 +364,12 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         }
     }
 
-    private void stop(String id) {
+    /** @param restarting vrai si le module est relancé aussitôt */
+    private void stop(String id, boolean restarting) {
         Module module = active.remove(id);
         if (module != null) {
             try {
-                module.stop();
+                module.stop(restarting);
             } catch (RuntimeException e) {
                 getLogger().warning("Arrêt du module " + id + " : " + e);
             }

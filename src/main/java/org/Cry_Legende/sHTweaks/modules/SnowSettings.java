@@ -62,7 +62,7 @@ record SnowSettings(
                 Math.max(1, config.getInt("interval-ticks", 11)),
                 config.getBoolean("stop-in-rain", true),
                 ignored,
-                Math.max(1, config.getInt("roof.cache-seconds", 10)) * 20,
+                Math.max(1, config.getInt("roof.cache-seconds", 600)) * 20,
                 Math.max(0, config.getDouble("max-distance", 32)),
                 Math.max(0, config.getDouble("lod.distance", 0)),
                 Math.min(1, Math.max(0, config.getDouble("lod.far-fraction", 1))));

@@ -70,5 +70,7 @@ roof:
   ignored-blocks:
     - barrier
   # Durée pendant laquelle la hauteur du toit de chaque colonne est gardée en mémoire (en secondes).
-  # Un toit posé ou retiré est pris en compte au plus tard après ce délai.
-  cache-seconds: 10
+  # Un toit posé ou retiré est pris en compte au plus tard après ce délai. Les relire coûte cher : baissez cette durée
+  # (10) seulement si les toits d'un de ces mondes changent souvent. Après une construction, /shtweaks reload snow
+  # oublie tout ce qui est en mémoire.
+  cache-seconds: 600
