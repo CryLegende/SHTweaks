@@ -40,7 +40,7 @@ public final class LoadingScreen {
             loaded = ClientLoaded.create();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             // Sans elle, un client qui n'envoie jamais son « chargé » serait ignoré du serveur pendant 3 secondes
-            plugin.getLogger().log(Level.SEVERE, "loadingscreen : cannot reach the server's loaded-client handling, the loading screen stays", e);
+            plugin.getLogger().log(Level.SEVERE, "loadingscreen : impossible de prévenir le serveur qu'un client est prêt, l'écran de chargement reste", e);
         }
         available = loaded != null;
         entities = new ClientEntities();

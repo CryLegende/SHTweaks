@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHTweaks;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
@@ -14,9 +14,6 @@ import java.nio.charset.StandardCharsets;
  * reprend le texte livré dans le jar.
  */
 public final class Messages {
-
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexCharacter('#').hexColors().build();
 
     private final YamlConfiguration file;
 
@@ -46,14 +43,13 @@ public final class Messages {
     public void send(CommandSender to, String key, String... replacements) {
         String text = text(key, replacements);
         if (text != null) {
-            to.sendMessage(LEGACY.deserialize(text));
+            to.sendMessage(Couleurs.composant(text));
         }
     }
 
     /** Message « key » mis en forme, remplacements faits ; {@link Component#empty()} s'il est vide ou absent. */
     public Component component(String key, String... replacements) {
-        String text = text(key, replacements);
-        return text == null ? Component.empty() : LEGACY.deserialize(text);
+        return Couleurs.composant(text(key, replacements));
     }
 
     /** Texte du message, remplacements faits, codes couleur gardés ; null s'il est vide ou absent. */

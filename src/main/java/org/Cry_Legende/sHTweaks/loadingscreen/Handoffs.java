@@ -88,7 +88,7 @@ final class Handoffs {
     private final LongAdder confirmed = new LongAdder();
     private final LongAdder timeouts = new LongAdder();
     private final LongAdder aborted = new LongAdder();
-    private volatile Settings settings;
+    private final Settings settings;
 
     Handoffs(SHTweaks plugin, ClientLoaded loaded, ClientEntities entities, Settings settings) {
         this.plugin = plugin;
@@ -96,10 +96,6 @@ final class Handoffs {
         this.entities = entities;
         this.settings = settings;
         this.resyncKey = new NamespacedKey(plugin, "resync");
-    }
-
-    void configure(Settings settings) {
-        this.settings = settings;
     }
 
     long handled() {
@@ -284,7 +280,7 @@ final class Handoffs {
         try {
             loaded.mark(player);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not tell the server that " + player.getName() + " is loaded", e);
+            plugin.getLogger().log(Level.WARNING, "loadingscreen : le serveur n'a pas pu être prévenu que le client de " + player.getName() + " est prêt", e);
         }
     }
 
@@ -336,8 +332,13 @@ final class Handoffs {
             player.getScheduler().run(plugin, task -> resync(player), null);
         }
         if (settings.debug()) {
-            plugin.getLogger().info(handoff.user.getName() + " " + handoff.route + ": " + result.name().toLowerCase()
-                + " after " + (System.nanoTime() - handoff.start) / 1_000_000L + " ms");
+            String end = switch (result) {
+                case CONFIRMED -> "arrivée confirmée";
+                case TIMEOUT -> "délai dépassé";
+                case ABORTED -> "interrompu";
+            };
+            plugin.getLogger().info("loadingscreen : " + handoff.user.getName() + ", " + handoff.route + ", " + end
+                + " après " + (System.nanoTime() - handoff.start) / 1_000_000L + " ms");
         }
     }
 
@@ -382,7 +383,7 @@ final class Handoffs {
                     try {
                         resync(player);
                     } catch (RuntimeException e) {
-                        plugin.getLogger().log(Level.WARNING, "Could not give the gravity back to " + player.getName(), e);
+                        plugin.getLogger().log(Level.WARNING, "loadingscreen : gravité non rendue à " + player.getName(), e);
                     }
                 }
             }

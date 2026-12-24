@@ -2,6 +2,7 @@ package org.Cry_Legende.sHTweaks.modules;
 
 import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.sHTweaks.modules.ElevageGroups.Snap;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -191,7 +192,7 @@ public final class ElevageModule extends Module {
             if (type.equalsIgnoreCase("category:animal")) {
                 animals = true;
             } else {
-                EntityType parsed = entityType(type);
+                EntityType parsed = NomsJeu.entite(type, null, null);
                 if (parsed == null) {
                     warn("profiles." + name + ".types", "type inconnu « " + type + " », ignoré.");
                 } else {
@@ -223,7 +224,7 @@ public final class ElevageModule extends Module {
     private Set<EntityType> entityTypes(List<String> names, String where) {
         Set<EntityType> types = new HashSet<>();
         for (String name : names) {
-            EntityType type = entityType(name);
+            EntityType type = NomsJeu.entite(name, null, null);
             if (type == null) {
                 plugin.getLogger().warning(where + " : type inconnu « " + name + " », ignoré.");
             } else {
@@ -231,14 +232,6 @@ public final class ElevageModule extends Module {
             }
         }
         return types;
-    }
-
-    private static EntityType entityType(String name) {
-        try {
-            return EntityType.valueOf(name.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
     }
 
     // ---------------------------------------------------------------- un cycle

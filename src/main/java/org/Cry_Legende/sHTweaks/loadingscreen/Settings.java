@@ -28,11 +28,11 @@ record Settings(
             }
         }
         if (!found) {
-            logger.warning(where + " › minimum-client-version : unknown version " + wanted + ", 1.21.5 used.");
+            logger.warning(where + " › minimum-client-version : version « " + wanted + " » inconnue, 1.21.5 utilisée.");
         }
         // Below 1.21.5 the client has no loaded-confirmation packet, the screen stays for those clients
         if (!minimum.isNewerThanOrEquals(ClientVersion.V_1_21_5)) {
-            logger.warning(where + " › minimum-client-version : " + wanted + " is older than 1.21.5, 1.21.5 used.");
+            logger.warning(where + " › minimum-client-version : " + wanted + " est plus ancienne que 1.21.5, 1.21.5 utilisée.");
             minimum = ClientVersion.V_1_21_5;
         }
         return new Settings(
