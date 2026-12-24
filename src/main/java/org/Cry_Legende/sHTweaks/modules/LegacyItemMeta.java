@@ -27,7 +27,7 @@ import java.util.zip.GZIPOutputStream;
  * Paper 1.21.11 ne reprend plus de « internal » que les AttributeModifiers et le BlockEntityTag : les
  * tags racine posés par les plugins (AdvancedChest, tool-type de WildTools, bCashNote/bWithdrawXp de
  * SHWithdraw, voucher, luckyblock_type, ItemTagType...) sont jetés et l'objet perd sa fonction, dans
- * AdvancedChests, SHInventoryPages, ChestShop, SHAuctions et les configs. On prend la place de l'alias
+ * SHInventoryPages, SHAuctions, les coffres et les configs. On prend la place de l'alias
  * « ItemMeta » pour déplacer ces tags dans « custom », que Paper relit dans minecraft:custom_data,
  * puis on délègue à la désérialisation de Paper.
  */
