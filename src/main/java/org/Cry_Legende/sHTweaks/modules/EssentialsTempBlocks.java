@@ -9,7 +9,7 @@ import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.Cry_Legende.sHTweaks.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;

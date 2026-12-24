@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import org.Cry_Legende.sHTweaks.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
 
 import java.util.EnumSet;

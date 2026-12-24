@@ -27,6 +27,7 @@ import org.Cry_Legende.sHTweaks.modules.SnowModule;
 import org.Cry_Legende.sHTweaks.modules.TrouvaillesModule;
 import org.Cry_Legende.sHTweaks.modules.VisitesModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;

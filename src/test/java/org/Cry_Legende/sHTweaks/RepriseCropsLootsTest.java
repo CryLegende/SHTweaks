@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks;
 
+import org.Cry_Legende.socle.FusionYaml;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;

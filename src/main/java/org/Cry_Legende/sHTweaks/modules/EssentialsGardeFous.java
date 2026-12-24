@@ -3,7 +3,7 @@ package org.Cry_Legende.sHTweaks.modules;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import org.Cry_Legende.sHTweaks.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.GameRules;
 import org.bukkit.Material;
 import org.bukkit.Tag;

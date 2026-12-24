@@ -9,6 +9,7 @@ import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.sHTweaks.SHTweaks;
 import org.Cry_Legende.sHTweaks.modules.RedstoneBlocks.ChunkRef;
 import org.Cry_Legende.sHTweaks.modules.SlowedBlocks.Slowed;
+import org.Cry_Legende.socle.ViaSupport;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -139,7 +140,7 @@ public final class RedstoneLimitModule extends Module {
         ConfigurationSection types = config.getConfigurationSection("per-block-types");
         if (types != null) {
             for (String name : types.getKeys(false)) {
-                Material material = org.Cry_Legende.sHTweaks.NomsJeu.materiau(name, null, null);
+                Material material = org.Cry_Legende.socle.NomsJeu.materiau(name, null, null);
                 if (material == null || !material.isBlock()) {
                     warn("per-block-types", "bloc inconnu « " + name + " », ignoré.");
                 } else {
@@ -209,7 +210,7 @@ public final class RedstoneLimitModule extends Module {
             color = TextColor.color(0xFF3030);
         }
         showColor = color.value();
-        Material frame = org.Cry_Legende.sHTweaks.NomsJeu.materiau(config.getString("show.frame", "RED_STAINED_GLASS"), null, null);
+        Material frame = org.Cry_Legende.socle.NomsJeu.materiau(config.getString("show.frame", "RED_STAINED_GLASS"), null, null);
         if (frame == null || !frame.isBlock() || frame.isAir()) {
             warn("show.frame", "bloc inconnu « " + config.getString("show.frame") + " », RED_STAINED_GLASS utilisé.");
             frame = Material.RED_STAINED_GLASS;

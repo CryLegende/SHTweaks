@@ -2,9 +2,9 @@ package org.Cry_Legende.sHTweaks.modules;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
-import org.Cry_Legende.sHTweaks.Dons;
+import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.sHTweaks.Module;
-import org.Cry_Legende.sHTweaks.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;

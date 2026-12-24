@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks;
 
+import org.Cry_Legende.socle.FusionYaml;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;

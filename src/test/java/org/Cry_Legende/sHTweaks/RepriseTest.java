@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks;
 
+import org.Cry_Legende.socle.FusionYaml;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;

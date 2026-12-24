@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
-import org.Cry_Legende.sHTweaks.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
