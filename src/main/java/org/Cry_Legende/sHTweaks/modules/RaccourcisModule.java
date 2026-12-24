@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -16,17 +17,20 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 
 /**
@@ -100,13 +104,14 @@ public final class RaccourcisModule extends Module {
     private List<Action> actions = List.of();
     private boolean menuActive;
     private boolean menuForOldClients;
-    private String newSince;
+    /** Première arrivée à partir de laquelle un joueur a le menu sans l'avoir choisi, en millisecondes. */
+    private long menuFrom;
     private boolean viaVersion;
     private boolean worldGuard;
     private boolean placeholders;
     /** Appui en attente d'un second (action « attente-ticks »), avec son numéro. */
-    private final java.util.Map<UUID, Long> waitingPress = new ConcurrentHashMap<>();
-    private final java.util.concurrent.atomic.AtomicLong presses = new java.util.concurrent.atomic.AtomicLong();
+    private final Map<UUID, Long> waitingPress = new ConcurrentHashMap<>();
+    private final AtomicLong presses = new AtomicLong();
 
     // Réglages du shift + clic droit
     private boolean clickEnabled;
@@ -118,7 +123,8 @@ public final class RaccourcisModule extends Module {
 
     // Joueurs qui ont coupé la touche, en mémoire pour ne pas relire data.yml à chaque touche
     private final Set<String> disabledPlayers = ConcurrentHashMap.newKeySet();
-    private final Object saveLock = new Object();
+    /** Un choix a changé depuis la dernière écriture de la liste. */
+    private final AtomicBoolean unsaved = new AtomicBoolean();
     private File dataFile;
 
     @Override
@@ -126,7 +132,6 @@ public final class RaccourcisModule extends Module {
         worldGuard = plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard");
         viaVersion = plugin.getServer().getPluginManager().isPluginEnabled("ViaVersion");
         placeholders = plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
-        waitingPress.clear();
 
         keyEnabled = config.getBoolean("touche-f.enabled", false);
         List<Action> read = new ArrayList<>();
@@ -153,14 +158,18 @@ public final class RaccourcisModule extends Module {
         }
         actions = List.copyOf(read);
         menuActive = config.getBoolean("touche-f.menu.actif", true);
-        newSince = config.getString("touche-f.menu.nouveaux-depuis", "").trim();
+        // Écrite sans guillemets, la date arrive déjà lue par le lecteur YAML
+        String date = config.get("touche-f.menu.nouveaux-depuis", "") instanceof Date parsed
+                ? parsed.toInstant().atZone(ZoneOffset.UTC).toLocalDate().toString() : config.getString("touche-f.menu.nouveaux-depuis", "");
+        Long from = startOf(date);
+        if (from == null) {
+            warn("touche-f.menu.nouveaux-depuis", "date « " + date + " » illisible (AAAA-MM-JJ attendu), téléportation pour tous ceux qui n'ont rien choisi.");
+        }
+        menuFrom = from == null ? Long.MAX_VALUE : from;
         menuForOldClients = config.getBoolean("touche-f.menu.anciens-clients", true);
 
         dataFile = new File(plugin.getDataFolder(), "raccourcis/data.yml");
-        disabledPlayers.clear();
-        if (keyEnabled) {
-            loadDisabled();
-        }
+        loadDisabled();
 
         clickEnabled = config.getBoolean("interaction.enabled", false);
         if (clickEnabled && !worldGuard) {
@@ -193,25 +202,32 @@ public final class RaccourcisModule extends Module {
         if (!dataFile.exists()) {
             return;
         }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(dataFile);
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(dataFile);
+        } catch (IOException | InvalidConfigurationException e) {
+            // Le module ne démarre pas : partir d'une liste vide effacerait le choix de tous les joueurs à la première écriture
+            throw new IllegalStateException("raccourcis/data.yml illisible", e);
+        }
         disabledPlayers.addAll(yaml.getStringList("disabled-players"));
     }
 
-    /** Écrit la liste à côté puis la met en place d'un coup. */
-    private void saveDisabled() {
-        synchronized (saveLock) {
-            YamlConfiguration yaml = new YamlConfiguration();
-            yaml.set("disabled-players", new ArrayList<>(disabledPlayers));
-            File temp = new File(dataFile.getParentFile(), dataFile.getName() + ".ecriture");
-            try {
-                dataFile.getParentFile().mkdirs();
-                yaml.save(temp);
-                Files.move(temp.toPath(), dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException e) {
-                plugin.getLogger().severe("raccourcis : impossible de sauvegarder data.yml : " + e.getMessage());
-            } finally {
-                temp.delete();
-            }
+    @Override
+    protected void unload() {
+        saveDisabled();
+    }
+
+    /** Récrit la liste si un choix a changé depuis la dernière écriture. */
+    private synchronized void saveDisabled() {
+        if (!unsaved.getAndSet(false)) {
+            return;
+        }
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("disabled-players", new ArrayList<>(disabledPlayers));
+        try {
+            DataFiles.write(dataFile.toPath(), yaml.saveToString());
+        } catch (IOException e) {
+            plugin.getLogger().severe("raccourcis : impossible de sauvegarder data.yml : " + e.getMessage());
         }
     }
 
@@ -226,6 +242,7 @@ public final class RaccourcisModule extends Module {
         } else {
             disabledPlayers.add(uuid);
         }
+        unsaved.set(true);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, this::saveDisabled);
     }
 
@@ -245,24 +262,27 @@ public final class RaccourcisModule extends Module {
     }
 
     /**
-     * Mode d'un joueur qui n'a rien choisi : menu rapide s'il est arrivé sur ce serveur à partir de « menu.nouveaux-depuis »
-     * (heure de Paris), téléportation sinon. Date vide : menu pour tous. « menu.actif: false » : téléportation pour tous.
+     * Mode d'un joueur qui n'a rien choisi : menu rapide s'il est arrivé sur ce serveur à partir de « menu.nouveaux-depuis »,
+     * téléportation sinon. « menu.actif: false » : téléportation pour tous.
      */
     private Mode defaultMode(Player player) {
-        if (!menuActive) {
-            return Mode.TELEPORTATION;
-        }
-        if (newSince.isEmpty()) {
-            return Mode.MENU;
-        }
-        long threshold;
-        try {
-            threshold = LocalDate.parse(newSince).atStartOfDay(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();
-        } catch (DateTimeParseException e) {
+        if (!menuActive || menuFrom == Long.MAX_VALUE) {
             return Mode.TELEPORTATION;
         }
         long first = player.getFirstPlayed();
-        return first == 0 || first >= threshold ? Mode.MENU : Mode.TELEPORTATION;
+        return first == 0 || first >= menuFrom ? Mode.MENU : Mode.TELEPORTATION;
+    }
+
+    /** Minuit, heure de Paris, au début de ce jour (AAAA-MM-JJ) ; tout le monde pour une date vide, null si elle est illisible. */
+    static Long startOf(String date) {
+        if (date.isBlank()) {
+            return Long.MIN_VALUE;
+        }
+        try {
+            return LocalDate.parse(date.strip()).atStartOfDay(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     /** Enregistre le mode : rien passe par la liste des désactivés, menu et téléportation par les données du joueur. */

@@ -8,7 +8,7 @@
 #  propre enabled. /shtweaks reload raccourcis relit ce seul fichier : s'il est
 #  illisible, le module garde ses réglages d'avant et la console donne la ligne
 #  fautive. La liste des joueurs qui ont coupé la touche F est dans
-#  raccourcis/data.yml (dossier de SHTweaks) et n'est jamais relue.
+#  raccourcis/data.yml (dossier de SHTweaks), relue en même temps.
 #
 #  Touche F (section touche-f) : la première action dont les conditions sont remplies s'exécute, l'échange vanilla
 #  est annulé. Un joueur choisit son mode (menu de réglages, ou /shtweaks raccourcis mode).
@@ -66,18 +66,21 @@ touche-f:
   actions:
     staff:
       permission: "shfkey.staff"
-      world: ["none"]
+      world:
+        - "none"
       region: "none"
       commands:
         - "tell %player% Action réservée au staff"
     zoneSpawn:
       permission: "none"
-      world: ["world"]
+      world:
+        - "world"
       region: "spawn"
       commands: []
     playerToSpawn:
       permission: "none"
-      world: ["world_nether"]
+      world:
+        - "world_nether"
       region: "none"
       commands:
         - "spawn"
