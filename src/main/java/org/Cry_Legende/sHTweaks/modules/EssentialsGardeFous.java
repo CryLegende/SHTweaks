@@ -99,6 +99,7 @@ final class EssentialsGardeFous extends EssentialsFeature {
             send(event.getPlayer(), "crafter");
         } else if (type == Material.DRIED_GHAST && r.happyGhast()) {
             event.setCancelled(true);
+            send(event.getPlayer(), "ghast");
         }
     }
 
@@ -142,13 +143,10 @@ final class EssentialsGardeFous extends EssentialsFeature {
     // annule le changement de bloc juste avant : la statue reste, la hache n'est pas abîmée.
     @EventHandler(ignoreCancelled = true)
     public void onStatueReanimate(EntityChangeBlockEvent event) {
-        if (rules.copperGolem() && isGolemStatue(event.getBlock().getType()) && !isGolemStatue(event.getTo())) {
+        if (rules.copperGolem() && Tag.COPPER_GOLEM_STATUES.isTagged(event.getBlock().getType())
+                && !Tag.COPPER_GOLEM_STATUES.isTagged(event.getTo())) {
             event.setCancelled(true);
         }
-    }
-
-    private static boolean isGolemStatue(Material material) {
-        return material.name().endsWith("COPPER_GOLEM_STATUE");
     }
 
     // ---- Lance ----

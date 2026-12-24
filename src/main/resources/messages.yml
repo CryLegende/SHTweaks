@@ -216,6 +216,8 @@ essentials:
 gardefous:
   # Pose du crafter (bloquer-crafter).
   crafter: '&7&l« &c&lSH &8&l» &7Le &ccrafter &7est désactivé sur SkyHand.'
+  # Pose d'un ghast séché (bloquer-ghast-heureux).
+  ghast: '&7&l« &c&lSH &8&l» &7Le &cghast séché &7est désactivé sur SkyHand.'
   # Brassage d'une potion de potions-bloquees.
   potion: '&7&l« &c&lSH &8&l» &7Cette potion est &cdésactivée &7sur SkyHand.'
   # Remplissage d'un bundle (bloquer-bundle).

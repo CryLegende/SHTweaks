@@ -209,9 +209,10 @@ loadingscreen:
 # ----------------------------------------------------------------------------
 #  Fonction : gardefous
 # ----------------------------------------------------------------------------
-#  Nouveautés 1.20.3 -> 26.x bloquées sur Opale. Les recettes (crafter, selle,
-#  lodestone, lances, ghast séché) sont retirées par SHCustomCrafting.
-#  Textes joueurs (crafter, potion, bundle) : section gardefous de messages.yml.
+#  Nouveautés du jeu bloquées sur Opale. Les recettes (crafter, selle, lodestone,
+#  lances, ghast séché) sont retirées par le module customcrafting
+#  (recettes-desactivees).
+#  Textes joueurs (crafter, ghast, potion, bundle) : section gardefous de messages.yml.
 gardefous:
   enabled: true
   # Crafter : ne peut être ni posé ni utilisé (compression automatique lingots -> blocs)
@@ -227,15 +228,15 @@ gardefous:
 
   # Bundle (craftable depuis 1.21.2) : on ne peut plus le remplir. Ses actions (remplir / vider)
   # sont ignorées par les menus des anciens plugins, qui laissent alors sortir leurs objets. Le vider
-  # reste possible pour récupérer le contenu des bundles déjà faits ; sa recette est retirée par SHCustomCrafting.
+  # reste possible pour récupérer le contenu des bundles déjà faits ; sa recette est retirée par le module
+  # customcrafting.
   bloquer-bundle: true
 
   # Barre de localisation (1.21.6) : montre la direction des autres joueurs
   barre-localisation: false
 
   # Marchand ambulant : plus d'apparition naturelle (règle de jeu spawn_wandering_traders mise à false
-  # dans tous les mondes, y compris ceux chargés plus tard). Les marchands déjà présents restent ;
-  # leur commerce est coupé par SHVillagerNerf (disableVillagerTrading).
+  # dans tous les mondes, y compris ceux chargés plus tard). Les marchands déjà présents restent.
   bloquer-marchand-ambulant: true
 
   # Potions 1.21 qui font apparaître des mobs ou des blocs à la mort (Suintement = slimes et
@@ -249,7 +250,7 @@ gardefous:
   # Cube de soufre (26.2) : aucune apparition naturelle, par spawner, seau, dispenser ou reproduction. Seuls /summon
   # et les oeufs (admins) restent possibles ; aucune source n'en distribue sur Opale.
   # Pourquoi ici et pas par le flag WorldGuard deny-spawn : ce flag se pose monde par monde (une vingtaine de mondes,
-  # dont les donjons et les îles que PhantomWorlds crée en cours de route), alors que cette garde couvre tous les mondes.
+  # dont des mondes créés en cours de route), alors que cette garde couvre tous les mondes.
   # Risque que cette garde ferme : un cube qui a avalé du TNT (archétype explosif, mèche 120 ticks, puissance 3) casse les
   # blocs d'une île que SuperiorSkyblock2 protège pourtant contre le TNT ordinaire. Si un cube entre un jour en jeu :
   # gamerule tnt_explodes false dans les mondes d'îles (testé : le cube ne s'amorce plus).
@@ -258,9 +259,9 @@ gardefous:
   # Lance (1.21.11) : plafond des dégâts BRUTS (avant armure) d'un coup de lance contre un JOUEUR, en points de vie
   # (8 = un coup d'épée en netherite, 1.21 vanilla). 0 = pas de plafond. Les mobs et les boss ne sont pas limités.
   # Le coup chargé vaut floor(vitesse relative en blocs/s x multiplicateur de la lance) + l'attaque de base : Mach 1
-  # (Speed III) donne environ 9 blocs/s, un cheval au galop 14. Les recettes sont retirées par SHCustomCrafting, le
-  # datapack sh-enchantements retire Lunge de la table d'enchantement, et la lance donnée par le boss Creaking est
-  # livrée avec une portée de 3 blocs (composant attack_range, voir RandomCommand creaking-rewards).
+  # (Speed III) donne environ 9 blocs/s, un cheval au galop 14. Les recettes sont retirées par le module customcrafting,
+  # le datapack sh-enchantements retire Lunge de la table d'enchantement, et la lance donnée par le boss Creaking est
+  # livrée avec une portée de 3 blocs (composant attack_range).
   lance-degats-max-joueur: 8.0
 
   # Lances dans le butin des mobs : un cavalier zombie apparu naturellement tient une lance en fer, les zombies et piglins

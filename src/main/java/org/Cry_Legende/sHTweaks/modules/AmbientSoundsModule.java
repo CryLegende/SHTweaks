@@ -51,7 +51,7 @@ public final class AmbientSoundsModule extends Module {
     private static final float MIN_PITCH = 0.5F;
     private static final float MAX_PITCH = 2.0F;
 
-    /** Sons d'un même monde, résolu à chaque passage : il peut être chargé après le démarrage (PhantomWorlds). */
+    /** Sons d'un même monde, résolu à chaque passage : il peut être chargé après le démarrage. */
     private record Zone(String world, List<Ambient> sounds) {
     }
 
