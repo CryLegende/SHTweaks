@@ -119,7 +119,7 @@ public final class TrouvaillesModule extends Module {
             ConfigurationSection one = section.getConfigurationSection(name);
             try {
                 if (one != null) {
-                    read.put(name, Moment.read(name, one));
+                    read.put(name, Moment.read(name, one, problem -> warn("moments." + name, problem)));
                 }
             } catch (IllegalArgumentException e) {
                 warn("moments." + name, e.getMessage() + ", moment ignoré.");

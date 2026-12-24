@@ -1,14 +1,16 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Particle;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Une réponse du jeu, lue dans modules/trouvailles.yml : des notes, des particules, un coup de caméra et un texte au-dessus du
@@ -22,9 +24,6 @@ import java.util.Locale;
 record Moment(String name, List<Note> notes, List<Burst> bursts, float camera, int cameraTicks, TextTemplate text, float size,
               int ticks, long restMillis) {
 
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexCharacter('#').hexColors().build();
-
     /** @param pitch NaN : la hauteur du moment, qui monte quand les trouvailles se suivent */
     record Note(int tick, Key sound, float volume, float pitch) {
     }
@@ -32,37 +31,39 @@ record Moment(String name, List<Note> notes, List<Burst> bursts, float camera, i
     record Burst(int tick, Particle particle, int count, double spread, double speed) {
     }
 
-    /** @throws IllegalArgumentException ligne illisible, avec ce qui ne va pas */
-    static Moment read(String name, ConfigurationSection s) {
+    /**
+     * @param warn reçoit chaque son ou particule que le jeu ne connaît pas : sa ligne est laissée de côté, le reste du moment joue
+     * @throws IllegalArgumentException ligne illisible, avec ce qui ne va pas
+     */
+    static Moment read(String name, ConfigurationSection s, Consumer<String> warn) {
         List<Note> notes = new ArrayList<>();
         for (String line : s.getStringList("notes")) {
             String[] x = words(line, 4);
-            try {
-                notes.add(new Note((int) number(x[0]), Key.key(x[1].toLowerCase(Locale.ROOT)), (float) number(x[2]),
-                        x[3].equals("{hauteur}") ? Float.NaN : (float) number(x[3])));
-            } catch (InvalidKeyException e) {
-                throw new IllegalArgumentException("son « " + x[1] + " » illisible");
+            Sound sound = NomsJeu.son(x[1], null, null);
+            if (sound == null) {
+                warn.accept("son « " + x[1] + " » inconnu, note ignorée.");
+                continue;
             }
+            notes.add(new Note((int) number(x[0]), Registry.SOUND_EVENT.getKeyOrThrow(sound), (float) number(x[2]),
+                    x[3].equals("{hauteur}") ? Float.NaN : (float) number(x[3])));
         }
         List<Burst> bursts = new ArrayList<>();
         for (String line : s.getStringList("particules")) {
             String[] x = words(line, 5);
-            bursts.add(new Burst((int) number(x[0]), particle(x[1]), (int) number(x[2]), number(x[3]), number(x[4])));
+            Particle particle = NomsJeu.particule(x[1], null, null);
+            // DUST prend la couleur de la trouvaille ; les autres particules à couleur ou à bloc n'ont rien à recevoir
+            if (particle == null || particle.getDataType() != Void.class && particle != Particle.DUST) {
+                warn.accept("particule « " + x[1] + " » " + (particle == null ? "inconnue"
+                        : "qui demande un bloc ou une couleur (DUST a celle du minerai)") + ", ligne ignorée.");
+                continue;
+            }
+            bursts.add(new Burst((int) number(x[0]), particle, (int) number(x[2]), number(x[3]), number(x[4])));
         }
         String[] camera = words(s.getString("camera", "0 0"), 2);
         return new Moment(name, List.copyOf(notes), List.copyOf(bursts), Math.clamp((float) number(camera[0]), 0, 15),
-                Math.clamp((int) number(camera[1]), 0, 20), new TextTemplate(LEGACY.deserialize(s.getString("texte", ""))),
+                Math.clamp((int) number(camera[1]), 0, 20), new TextTemplate(Couleurs.composant(s.getString("texte", ""))),
                 (float) Math.clamp(s.getDouble("taille", 1.2), 0.2, 5), Math.clamp(s.getInt("duree", 20), 8, 100),
                 Math.max(0, (long) (s.getDouble("repos-secondes") * 1000)));
-    }
-
-    private static Particle particle(String name) {
-        Particle particle = Sounds.particle(name);
-        // DUST prend la couleur de la trouvaille ; les autres particules à couleur ou à bloc n'ont rien à recevoir
-        if (particle.getDataType() != Void.class && particle != Particle.DUST) {
-            throw new IllegalArgumentException("la particule « " + name + " » demande un bloc ou une couleur, prenez-en une autre (DUST a la couleur du minerai)");
-        }
-        return particle;
     }
 
     private static String[] words(String line, int n) {
