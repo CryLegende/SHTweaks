@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
+import org.Cry_Legende.socle.Couleurs;
 import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -37,7 +38,6 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 /**
  * Les textes flottants « +X SHCoins » du module mobmoney : des text displays qui n'existent que chez le joueur qui
@@ -69,13 +69,11 @@ final class MobMoneyTexts implements Listener {
     private static final int FULL_BRIGHT = (15 << 4) | (15 << 20);
     /** Visible à travers les blocs, comme un nom de joueur. */
     private static final byte SEE_THROUGH = 0x02;
-    /** Montée par tick de l'ancien porte-armure mobile, gardée pour le même rendu. */
+    /** Montée du texte par tick, en blocs. */
     private static final double RISE_PER_TICK = 0.1;
     /** Plus longue interpolation de position qu'un client accepte, en ticks. */
     private static final int MAX_MOVE_TICKS = 59;
 
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexColors().build();
     private static final Vector3d NO_VELOCITY = new Vector3d(0, 0, 0);
 
     /** Réglages d'affichage, relus à chaque texte. */
@@ -242,7 +240,7 @@ final class MobMoneyTexts implements Listener {
     }
 
     private Component text(double amount) {
-        return LEGACY.deserialize(format.apply(amount));
+        return Couleurs.composant(format.apply(amount));
     }
 
     private static Vector3d position(Location at) {

@@ -3,9 +3,11 @@ package org.Cry_Legende.sHTweaks.modules;
 import com.earth2me.essentials.api.Economy;
 import net.ess3.api.MaxMoneyException;
 import org.Cry_Legende.sHTweaks.Module;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Ageable;
@@ -55,21 +57,21 @@ public final class MobMoneyModule extends Module {
     private record Mob(double min, double max, double chance) {
     }
 
-    /** Réglages lus dans modules/mobmoney.yml, remplacés d'un bloc au rechargement. */
+    /** Réglages lus dans modules/mobmoney.yml, remplacés d'un bloc au rechargement. Son ou particule null : aucun. */
     private record Settings(Map<EntityType, Mob> mobs, Set<String> disabledWorlds, Set<SpawnReason> excludedReasons,
                             boolean babies, boolean creative, double lootingPercent,
-                            String sound, float soundVolume, float soundPitch,
+                            Sound sound, float soundVolume, float soundPitch,
                             Particle particle, int particleCount, double particleHeight, Exp exp) {
     }
 
     /** XP des mobs tués par le joueur lui-même : par type de mob, causes de mort acceptées, son au gain. */
     private record Exp(boolean enabled, boolean spawnerOnly, Map<EntityType, Double> mobs, Set<DamageCause> causes,
-                       String sound, float soundVolume, float soundPitch) {
+                       Sound sound, float soundVolume, float soundPitch) {
     }
 
-    private static final Exp NO_EXP = new Exp(false, true, Map.of(), Set.of(), "", 0f, 1f);
+    private static final Exp NO_EXP = new Exp(false, true, Map.of(), Set.of(), null, 0f, 1f);
 
-    private volatile Settings settings = new Settings(Map.of(), Set.of(), Set.of(), true, true, 0, "", 1f, 1f, null, 0, 0, NO_EXP);
+    private volatile Settings settings = new Settings(Map.of(), Set.of(), Set.of(), true, true, 0, null, 1f, 1f, null, 0, 0, NO_EXP);
     private MobMoneyTexts texts;
 
     @Override
@@ -79,7 +81,7 @@ public final class MobMoneyModule extends Module {
         if (table != null) {
             for (String key : table.getKeys(false)) {
                 ConfigurationSection entry = table.getConfigurationSection(key);
-                EntityType type = entityType(key);
+                EntityType type = NomsJeu.entite(key, null, null);
                 if (type == null || entry == null) {
                     warn("mobs." + key, "type de mob inconnu, ignoré.");
                     continue;
@@ -102,25 +104,41 @@ public final class MobMoneyModule extends Module {
                 warn("excluded-spawn-reasons", "origine inconnue « " + name + " ».");
             }
         }
-        ConfigurationSection sound = config.getConfigurationSection("sound");
-        boolean soundOn = sound != null && sound.getBoolean("enabled", true);
-        ConfigurationSection particle = config.getConfigurationSection("particle");
-        Particle particleType = null;
-        if (particle != null && particle.getBoolean("enabled", true)) {
-            try {
-                particleType = Particle.valueOf(particle.getString("type", "HAPPY_VILLAGER").toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                warn("particle.type", "particule inconnue, aucune.");
-            }
-        }
         settings = new Settings(mobs, Set.copyOf(config.getStringList("disabled-worlds")), excluded,
                 config.getBoolean("babies", true), config.getBoolean("creative", true),
                 config.getDouble("looting-percent"),
-                soundOn ? sound.getString("name", "entity.item.pickup") : "",
-                soundOn ? (float) sound.getDouble("volume", 0.5) : 0f, soundOn ? (float) sound.getDouble("pitch", 1) : 1f,
-                particleType, particle == null ? 0 : particle.getInt("count", 5),
-                particle == null ? 0 : particle.getDouble("height", 3), readExp(config.getConfigurationSection("exp")));
+                sound(config, "", "entity.item.pickup"),
+                (float) config.getDouble("sound.volume", 0.5), (float) config.getDouble("sound.pitch", 1),
+                particle(config), config.getInt("particle.count", 5), config.getDouble("particle.height", 3),
+                readExp(config.getConfigurationSection("exp")));
         startTexts(config.getConfigurationSection("floating-text"));
+    }
+
+    /** Son de la section « sound » d'une partie du fichier ; null s'il est coupé, ou inconnu (avec un avertissement). */
+    private Sound sound(ConfigurationSection config, String part, String usual) {
+        String name = config.getString("sound.name", usual);
+        if (!config.getBoolean("sound.enabled", true) || Sounds.silent(name)) {
+            return null;
+        }
+        Sound sound = Sounds.sound(name);
+        if (sound == null) {
+            warn(part + "sound.name", "son inconnu « " + name + " », ignoré.");
+        }
+        return sound;
+    }
+
+    /** Particule du gain ; null si elle est coupée, ou si elle ne peut pas être montrée telle quelle (avec un avertissement). */
+    private Particle particle(ConfigurationSection config) {
+        String name = config.getString("particle.type", "HAPPY_VILLAGER");
+        if (!config.getBoolean("particle.enabled", true) || Sounds.silent(name)) {
+            return null;
+        }
+        Particle particle = NomsJeu.particule(name, null, null);
+        if (particle == null || particle.getDataType() != Void.class) {
+            warn("particle.type", "particule « " + name + " » inconnue, ou qui demande une couleur ou un bloc en plus, ignorée.");
+            return null;
+        }
+        return particle;
     }
 
     private Exp readExp(ConfigurationSection config) {
@@ -131,7 +149,7 @@ public final class MobMoneyModule extends Module {
         ConfigurationSection table = config.getConfigurationSection("mobs");
         if (table != null) {
             for (String key : table.getKeys(false)) {
-                EntityType type = entityType(key);
+                EntityType type = NomsJeu.entite(key, null, null);
                 double value = table.getDouble(key, -1);
                 if (type == null) {
                     warn("exp.mobs." + key, "type de mob inconnu, ignoré.");
@@ -150,19 +168,9 @@ public final class MobMoneyModule extends Module {
                 warn("exp.causes", "cause inconnue « " + name + " ».");
             }
         }
-        ConfigurationSection sound = config.getConfigurationSection("sound");
-        boolean soundOn = sound != null && sound.getBoolean("enabled", true);
         return new Exp(true, config.getBoolean("spawner-only", true), mobs, causes,
-                soundOn ? sound.getString("name", "entity.experience_orb.pickup") : "",
-                soundOn ? (float) sound.getDouble("volume", 0.2) : 0f, soundOn ? (float) sound.getDouble("pitch", 1) : 1f);
-    }
-
-    private static EntityType entityType(String key) {
-        try {
-            return EntityType.valueOf(key.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+                sound(config, "exp.", "entity.experience_orb.pickup"),
+                (float) config.getDouble("sound.volume", 0.2), (float) config.getDouble("sound.pitch", 1));
     }
 
     /** Texte flottant par paquets ; sans PacketEvents, ou coupé, le gain arrive sans texte. */
@@ -293,7 +301,7 @@ public final class MobMoneyModule extends Module {
             return;
         }
         killer.giveExp(points);
-        if (!e.sound.isEmpty()) {
+        if (e.sound != null) {
             killer.playSound(killer.getLocation(), e.sound, e.soundVolume, e.soundPitch);
         }
     }
@@ -301,7 +309,7 @@ public final class MobMoneyModule extends Module {
     /** Son, particule et texte flottant, pour le seul joueur qui gagne l'argent. */
     private void feedback(Settings s, Player killer, double amount) {
         Location at = killer.getLocation();
-        if (!s.sound.isEmpty()) {
+        if (s.sound != null) {
             killer.playSound(at, s.sound, s.soundVolume, s.soundPitch);
         }
         if (s.particle != null) {
