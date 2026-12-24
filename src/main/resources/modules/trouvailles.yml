@@ -1,0 +1,134 @@
+# ============================================================================
+#  SHTweaks · module trouvailles
+# ============================================================================
+#  Ce que le hasard du jeu donne déjà se voit et s'entend. Un joueur casse un
+#  minerai sorti d'un générateur (à lave et eau, ou bloc générateur), ou trouve
+#  un objet caché dans sa récolte : le jeu lui répond par quelques notes, et le
+#  nom de ce qu'il a trouvé apparaît au-dessus du viseur dès que c'est assez
+#  rare. Le module ne donne rien et ne change aucune chance.
+#
+#  La réponse suit la vraie chance du bloc dans le générateur qui l'a sorti :
+#  plus c'est rare, plus c'est grand. Changer les pourcentages d'un générateur
+#  suffit, il n'y a rien à reprendre ici. Rien pour la casse automatique, un
+#  minerai posé à la main ou le mode créatif. Tout part au seul joueur concerné.
+#
+#  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
+#  trouvailles relit ce seul fichier : s'il est illisible, le module garde ses
+#  réglages d'avant et la console donne la ligne fautive.
+#
+#  Commandes :
+#    /shtweaks trouvailles <on|off|toggle> <joueur>
+#      Allume ou éteint les trouvailles d'un joueur connecté (/settings).
+#    /shtweaks trouvailles essai <joueur> <moment> [bloc]
+#      Joue un moment devant un joueur, avec le nom et la couleur de ce
+#      minerai, pour l'écouter et le régler.
+#    /shtweaks trouvailles stats
+#      Réponses jouées et coût mesuré depuis le démarrage du module.
+#
+#  Permissions :
+#    shtweaks.admin.trouvailles
+#      /shtweaks trouvailles (op)
+#
+#  Placeholders :
+#    %shtweaks_trouvailles_status%
+#      enabled si elles sont allumées pour le joueur, disabled s'il les a
+#      éteintes.
+#
+#  Il faut packetevents pour le texte et la caméra ; sans lui, le reste marche.
+#  Textes : section trouvailles de messages.yml ; celui des récoltes est dans la
+#  section cropsloots.
+# ============================================================================
+
+enabled: true
+# Allumées pour un joueur qui n'a rien choisi dans /settings.
+allume: true
+
+# « chance moment » : une trouvaille dont la chance est au plus ce nombre, en %, joue ce moment (la plus petite ligne qui la
+# couvre). Plus courante que toutes les lignes, elle ne dit rien : un générateur temporaire qui sort du charbon un bloc sur
+# cinq reste silencieux.
+seuils:
+  - "0.5 grand"
+  - "1.5 moyen"
+  - "4 petit"
+  - "10 leger"
+
+# Deux trouvailles à moins de ce nombre de secondes : les notes écrites {hauteur} montent d'un ton, sept fois au plus.
+suite-secondes: 12
+
+# Les blocs d'un générateur qui comptent comme une trouvaille, et la couleur de leur nom. Un bloc absent (granite, terre...)
+# ne dit jamais rien, même rare.
+blocs:
+  COAL_ORE: "#C4C4C4"
+  IRON_ORE: "#F0C8A8"
+  COPPER_ORE: "#F08A5D"
+  GOLD_ORE: "#FFD23F"
+  REDSTONE_ORE: "#FF5B4E"
+  LAPIS_ORE: "#6E9BFF"
+  DIAMOND_ORE: "#5CF2E3"
+  EMERALD_ORE: "#3BE477"
+  NETHER_QUARTZ_ORE: "#FFF3E6"
+  NETHER_GOLD_ORE: "#FFD23F"
+  ANCIENT_DEBRIS: "#E0A080"
+  GLOWSTONE: "#FFE08A"
+  GILDED_BLACKSTONE: "#FFC45E"
+  SUSPICIOUS_GRAVEL: "#E8D8B0"
+
+# Les moments, du plus discret au plus grand. À écouter avec /shtweaks trouvailles essai <joueur> <moment>.
+#   notes          « tick son volume hauteur ». Le tick compte depuis le début (20 par seconde). 1.0 est la note de base, 1.26
+#                  la tierce, 1.5 la quinte, 2.0 l'octave.
+#   particules     « tick PARTICULE nombre étalement vitesse ». DUST prend la couleur du minerai.
+#   camera         « force ticks » : le champ de vision se resserre (en %, 15 au plus) puis revient. Le réglage « Effets de
+#                  champ de vision » du jeu l'atténue chez qui le veut.
+#   texte          Au-dessus du viseur. {nom} : ce que donne le minerai, dans la langue du joueur. Vide : pas de texte.
+#   taille, duree  Taille du texte, et temps où il reste, en ticks.
+#   repos-secondes Ce moment se tait si une autre trouvaille vient d'avoir lieu il y a moins de ce nombre de secondes.
+moments:
+  # Un bloc sur dix à un sur vingt-cinq : le charbon d'un générateur à lave. Une note et un peu de poussière, sans texte : le nom
+  # est déjà sur l'objet au sol.
+  leger:
+    notes:
+      - "0 block.note_block.chime 0.25 {hauteur}"
+    particules:
+      - "0 DUST 5 0.3 0"
+    repos-secondes: 3
+  # Un sur vingt-cinq à un sur soixante-cinq : le fer.
+  petit:
+    notes:
+      - "0 block.note_block.chime 0.35 {hauteur}"
+      - "2 block.note_block.bell 0.2 1.5"
+    particules:
+      - "0 DUST 8 0.35 0"
+    texte: "{nom}"
+    taille: 1.2
+    duree: 20
+  # Un sur soixante-cinq à un sur deux cents : l'or.
+  moyen:
+    notes:
+      - "0 block.amethyst_block.chime 0.8 1.0"
+      - "0 block.note_block.bell 0.4 1.0"
+      - "2 block.note_block.bell 0.4 1.26"
+      - "4 block.note_block.bell 0.45 1.5"
+    particules:
+      - "0 DUST 16 0.45 0"
+      - "0 WAX_ON 8 0.45 0.2"
+    camera: "5 3"
+    texte: "&l{nom} !"
+    taille: 1.3
+    duree: 28
+  # Plus rare qu'un bloc sur deux cents : le diamant, le cuivre, l'objet caché d'une récolte.
+  grand:
+    notes:
+      - "0 block.amethyst_block.chime 1.0 0.8"
+      - "0 block.note_block.bell 0.5 1.0"
+      - "2 block.note_block.bell 0.5 1.26"
+      - "4 block.note_block.bell 0.5 1.5"
+      - "6 block.note_block.bell 0.55 2.0"
+      - "6 entity.player.levelup 0.4 1.3"
+    particules:
+      - "0 DUST 26 0.6 0"
+      - "0 WAX_ON 16 0.6 0.3"
+      - "4 ELECTRIC_SPARK 16 0.7 0.15"
+    camera: "9 4"
+    texte: "&l{nom} !"
+    taille: 1.5
+    duree: 40

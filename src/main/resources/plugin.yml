@@ -15,14 +15,15 @@ description: Petits réglages de gameplay d'Opale, un module par réglage (le mo
 # SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus) ; le module
 # condense compacte toutes ses pages (/condense allpages).
 # ViaVersion : le module raccourcis garde la téléportation aux clients sans dialogues.
-softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion]
+# EliteGenerator : le module trouvailles lit la chance d'un minerai sorti d'un bloc générateur.
+softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion, EliteGenerator]
 
 commands:
   shtweaks:
     description: Administration de SHTweaks.
     # /shcropsloots <...> = /shtweaks cropsloots <...>
     aliases: [shcropsloots]
-    usage: /<command> <reload [module]|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk|furnacexp|elevage|cropsloots|essentials>
+    usage: /<command> <reload [module]|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk|furnacexp|elevage|cropsloots|trouvailles|essentials>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon
@@ -34,7 +35,7 @@ commands:
 
 permissions:
   shtweaks.admin:
-    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, furnacexp, elevage, cropsloots, essentials, raccourcis, jumppads, autotool, customcrafting, islandqueue, snow, appletree).
+    description: Toutes les sous-commandes de /shtweaks (reload, modules, ambientsounds, refill, islandrank, redstonelimit, void, spawnersafk, furnacexp, elevage, cropsloots, trouvailles, essentials, raccourcis, jumppads, autotool, customcrafting, islandqueue, snow, appletree).
     default: op
     children:
       shtweaks.admin.reload: true
@@ -48,6 +49,7 @@ permissions:
       shtweaks.admin.furnacexp: true
       shtweaks.admin.elevage: true
       shtweaks.admin.cropsloots: true
+      shtweaks.admin.trouvailles: true
       shtweaks.admin.essentials: true
       shtweaks.admin.raccourcis: true
       shtweaks.admin.jumppads: true
@@ -88,6 +90,9 @@ permissions:
     default: op
   shtweaks.admin.cropsloots:
     description: Gérer les loots de la récolte (/shtweaks cropsloots, /shcropsloots).
+    default: op
+  shtweaks.admin.trouvailles:
+    description: Allumer ou éteindre les trouvailles d'un joueur, jouer un moment, lire le coût (/shtweaks trouvailles).
     default: op
   shtweaks.admin.essentials:
     description: Voir les zones du module essentials et ce qu'elles coûtent (/shtweaks essentials stats).

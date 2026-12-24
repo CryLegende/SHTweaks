@@ -29,6 +29,8 @@
 #    mobmoney  Quelques SHCoins pour chaque mob tué
 #    elevage   Trop d'animaux au même endroit : freinés, bloqués ou réduits
 #    cropsloots  Récolte de l'île : orbes d'expérience et loots bonus
+#    trouvailles  Un minerai sorti d'un générateur ou un loot de récolte
+#              répond au joueur, d'autant plus fort que sa chance est faible
 #    essentials  Les petites fonctions de base, une section chacune dans son
 #              fichier : zones par région WorldGuard (vitesse, effets, commande
 #              à l'entrée, objets gardés à la mort), blocs temporaires, pas

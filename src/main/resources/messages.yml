@@ -74,6 +74,18 @@ refill:
   # /shtweaks refill stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Recharge automatique, &e{stats}&7.'
 
+trouvailles:
+  # Joueur qui allume ou éteint les trouvailles (menu /settings).
+  enabled: '&7&l« &a&lSH &8&l» &7Les &atrouvailles &7sont allumées.'
+  disabled: '&7&l« &a&lSH &8&l» &7Les &atrouvailles &7sont éteintes.'
+  # /shtweaks trouvailles. {moments} : les moments de modules/trouvailles.yml, {player} : joueur visé
+  usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks trouvailles &7<&eon&7|&eoff&7|&etoggle&7> <&ejoueur&7>, &eessai &7<&ejoueur&7> <&e{moments}&7> [&ebloc&7] ou &estats'
+  player-not-found: '&7&l« &c&lSH &8&l» &c{player} &7est introuvable sur ce serveur.'
+  player-enabled: '&7&l« &a&lSH &8&l» &7Trouvailles &aallumées &7pour &a{player}&7.'
+  player-disabled: '&7&l« &a&lSH &8&l» &7Trouvailles &aéteintes &7pour &a{player}&7.'
+  # /shtweaks trouvailles stats. {stats} : réponses jouées et coût mesuré depuis le démarrage du module
+  stats: '&7&l« &e&lSH &8&l» &7Trouvailles, &e{stats}&7.'
+
 condense:
   # /condense allpages. {items} : objets compactés, {blocks} : blocs obtenus, {pages} : pages où quelque chose a été
   # compacté, inventaire porté compris
@@ -219,8 +231,8 @@ loadingscreen:
   status-unavailable: '&7&l« &c&lSH &8&l» &7La fonction ne peut pas prévenir le serveur du chargement du client : &cl''écran de chargement reste&7.'
 
 cropsloots:
-  # Au joueur dont la récolte donne un loot (texte complet, préfixe compris).
-  loot-found: '&7&l« &bAgriculture &8&l» &7Vous avez trouvé quelque chose en retournant la terre !'
+  # Au joueur dont la récolte donne un loot (texte complet, préfixe compris). {item} : son nom, {count} : sa quantité
+  loot-found: '&7&l« &bAgriculture &8&l» &7Vous avez trouvé &b{count} x {item} &7en retournant la terre !'
   usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots &7<&eadd&7|&eremove&7|&elist&7|&egive&7|&ereload&7|&estats&7>'
   usage-add: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots add <nom>'
   usage-remove: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks cropsloots remove <nom>'

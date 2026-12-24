@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHTweaks.Dons;
 import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.sHTweaks.NomsJeu;
@@ -94,6 +95,8 @@ public final class CropsLootsModule extends Module {
     private String logFolder;
     private long summaryMillis;
     private boolean lootLines;
+    /** cropsloots.loot-found, découpé une fois. */
+    private TextTemplate foundText;
 
     // Loots par nom, remplacés d'un bloc à chaque ajout ou retrait (lus sur les fils de région)
     private volatile Map<String, ItemStack> loots = Map.of();
@@ -118,6 +121,7 @@ public final class CropsLootsModule extends Module {
         logFolder = config.getString("logs.folder", "SHCropsLoots");
         summaryMillis = Math.max(0, config.getLong("logs.summary-minutes", 10)) * 60_000L;
         lootLines = config.getBoolean("logs.loot-lines", true);
+        foundText = new TextTemplate(message("loot-found"));
         crops = readCrops(config.getConfigurationSection("crops"));
         file = new File(plugin.getDataFolder(), "cropsloots/loots.yml");
         readLoots();
@@ -268,7 +272,11 @@ public final class CropsLootsModule extends Module {
             Journal.write(logFolder, "loots", player.getName() + " : loot sur " + material + " en " + at.getWorld().getName()
                     + " " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
         }
-        send(player, "loot-found");
+        // L'objet tombe parmi les récoltes : sans son nom, on ne le voit pas
+        if (!foundText.isEmpty()) {
+            player.sendMessage(foundText.fill("item", loot.effectiveName(), "count", Component.text(loot.getAmount())));
+        }
+        TrouvaillesModule.tell(player, block.getLocation().add(0.5, 0.5, 0.5), crop.chanceItem(), loot.effectiveName());
     }
 
     /** Une ligne par joueur qui a récolté depuis le dernier résumé. */

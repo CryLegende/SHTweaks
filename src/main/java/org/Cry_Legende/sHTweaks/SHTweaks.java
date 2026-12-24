@@ -24,6 +24,7 @@ import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
 import org.Cry_Legende.sHTweaks.modules.SnowModule;
+import org.Cry_Legende.sHTweaks.modules.TrouvaillesModule;
 import org.Cry_Legende.sHTweaks.modules.VisitesModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
@@ -75,6 +76,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds", "exclusions"),
             ModuleType.of(RepriseCropsLoots.MODULE, () -> new CropsLootsModule()).contents("crops")
                     .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER),
+            ModuleType.of("trouvailles", () -> new TrouvaillesModule()).contents("moments", "blocs"),
             ModuleType.of("essentials", () -> new EssentialsModule()).contents(MigrationEssentials.CONTENTS.toArray(String[]::new)),
             // Modules classiques qui ont repris le travail d'un plugin : tant qu'il est installé, le module reste coupé
             ModuleType.of("raccourcis", () -> new RaccourcisModule()).contents("touche-f.actions").retires("SHFKey"),
