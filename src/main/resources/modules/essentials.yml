@@ -366,7 +366,8 @@ sculk:
 #  Fonction : furnacexp
 # ----------------------------------------------------------------------------
 #  L'XP d'un four, d'un fumoir ou d'un haut fourneau n'est donnée que pour les
-#  objets qu'un joueur en sort lui-même : objets pris × XP de leur recette.
+#  objets qu'un joueur en sort lui-même : objets pris × XP de leur recette, tous
+#  ceux de la case de sortie comptant dès la première prise.
 #  L'XP des objets retirés par un entonnoir est perdue. Un four cassé par un
 #  joueur donne l'XP des objets de sa case de sortie ; détruit autrement
 #  (explosion, outil d'édition), il ne donne rien.

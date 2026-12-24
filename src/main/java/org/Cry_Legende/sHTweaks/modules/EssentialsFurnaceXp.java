@@ -12,9 +12,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExpEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.BlastingRecipe;
 import org.bukkit.inventory.CookingRecipe;
+import org.bukkit.inventory.FurnaceInventory;
 import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
@@ -44,10 +47,12 @@ import java.util.function.IntSupplier;
  * <p>
  * Le jeu lance un événement par recette gardée dans le four : {@link FurnaceExtractEvent} quand un joueur prend la
  * sortie, un {@link BlockExpEvent} simple quand le four disparaît (son bloc est déjà remplacé à ce moment ; la meule
- * est le seul autre bloc du jeu qui lance cet événement simple). Au premier événement, la part du joueur est fixée :
- * objets sortis × XP de leur recette. Chaque événement en prend ce qu'il peut, le reste est perdu. Un four cassé par
- * un joueur rend l'XP des objets de sa case de sortie, qui tombent au sol ; détruit autrement (explosion, outil
- * d'édition), il ne rend rien.
+ * est le seul autre bloc du jeu qui lance cet événement simple) ou quand la sortie part d'une touche de chiffre. Au premier événement, la part du joueur est fixée :
+ * objets sortis × XP de leur recette. Le jeu vide la réserve du four à la première prise : les objets encore dans la case
+ * de sortie comptent donc tout de suite, sinon un joueur qui prend sa pile en deux fois perdrait l'XP de la seconde.
+ * Chaque événement prend dans cette part ce qu'il peut, jamais plus que ce que le four gardait ; le reste est perdu. Un
+ * four cassé par un joueur rend l'XP des objets de sa case de sortie, qui tombent au sol ; détruit autrement (explosion,
+ * outil d'édition), il ne rend rien.
  * <p>
  * Versements : furnacexp-versements.yml (à côté de config.yml) liste des joueurs et des points d'XP à leur verser à leur
  * prochaine connexion, par « exp give » (la ligne « +X EXP (/exp) » habituelle), après le message furnacexp.versement.
@@ -60,6 +65,9 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
             Material.FURNACE, FurnaceRecipe.class,
             Material.SMOKER, SmokingRecipe.class,
             Material.BLAST_FURNACE, BlastingRecipe.class);
+
+    /** Case de sortie d'un four. */
+    private static final int OUTPUT = 2;
 
     /** Au-delà, les parts des ticks passés sont retirées (un four cassé sans XP gardée laisse la sienne). */
     private static final int MAX_SHARES = 256;
@@ -187,18 +195,45 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onTake(FurnaceExtractEvent event) {
         Block block = event.getBlock();
-        apply(event, share(block, () -> allowed(block.getType(), event.getItemType(), event.getItemAmount())));
+        apply(event, share(block, () -> {
+            ItemStack rest = output(block);
+            int waiting = rest != null && rest.getType() == event.getItemType() ? rest.getAmount() : 0;
+            return allowed(block.getType(), event.getItemType(), event.getItemAmount() + waiting);
+        }));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
-        if (!FURNACES.containsKey(block.getType()) || !(block.getState(false) instanceof Furnace furnace)) {
+        if (!FURNACES.containsKey(block.getType())) {
             return;
         }
-        ItemStack result = furnace.getInventory().getResult();
-        int left = result == null || result.isEmpty() ? 0 : allowed(block.getType(), result.getType(), result.getAmount());
-        put(Spot.of(block), new Share(Bukkit.getCurrentTick(), left));
+        expect(block);
+    }
+
+    /**
+     * Sortie prise avec une touche de chiffre ou celle de la seconde main : le jeu lance alors l'événement simple, sans dire ce
+     * qui sort. La part du joueur est fixée juste avant.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSwap(InventoryClickEvent event) {
+        if ((event.getClick() == ClickType.NUMBER_KEY || event.getClick() == ClickType.SWAP_OFFHAND) && event.getSlot() == OUTPUT
+                && event.getClickedInventory() instanceof FurnaceInventory furnace && furnace.getLocation() != null) {
+            expect(furnace.getLocation().getBlock());
+        }
+    }
+
+    /** La part de tout ce que contient la case de sortie, pour l'événement qui suit dans ce tick. */
+    private void expect(Block block) {
+        ItemStack rest = output(block);
+        put(Spot.of(block), new Share(Bukkit.getCurrentTick(),
+                rest == null ? 0 : allowed(block.getType(), rest.getType(), rest.getAmount())));
+    }
+
+    /** Ce qui se trouve dans la case de sortie du four, null si elle est vide. */
+    private static ItemStack output(Block block) {
+        ItemStack result = block.getState(false) instanceof Furnace furnace ? furnace.getInventory().getResult() : null;
+        return result == null || result.isEmpty() ? null : result;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -252,10 +287,7 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
         }
         double total = amount * perItem;
         int whole = (int) Math.floor(total);
-        if (total - whole > 0 && ThreadLocalRandom.current().nextDouble() < total - whole) {
-            whole++;
-        }
-        return whole;
+        return ThreadLocalRandom.current().nextDouble() < total - whole ? whole + 1 : whole;
     }
 
     private static Map<Material, Map<Material, Float>> readRecipes() {
