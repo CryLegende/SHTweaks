@@ -16,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityEnterLoveModeEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -539,6 +540,22 @@ public final class ElevageModule extends Module {
     private boolean breedingBlocked(Entity entity) {
         Byte mark = entity.getPersistentDataContainer().get(markKey, PersistentDataType.BYTE);
         return mark != null && (mark & NO_BREED) != 0;
+    }
+
+    /**
+     * Un adulte bloqué à qui on tend sa nourriture : le jeu la retire de la main avant de demander si l'animal peut tomber
+     * amoureux, elle serait perdue à chaque clic. Le clic est donc refusé avant. Un petit se nourrit toujours (il grandit), et
+     * un animal qui s'apprivoise aussi (il se soigne en mangeant).
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFeed(PlayerInteractEntityEvent event) {
+        if (!(event.getRightClicked() instanceof Animals animal) || animal instanceof Tameable || !breedingBlocked(animal)
+                || !animal.canBreed() || animal.isLoveMode()
+                || !animal.isBreedItem(event.getPlayer().getInventory().getItem(event.getHand()))) {
+            return;
+        }
+        event.setCancelled(true);
+        refuse(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
