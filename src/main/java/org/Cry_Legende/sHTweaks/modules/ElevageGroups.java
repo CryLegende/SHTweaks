@@ -6,12 +6,14 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Regroupe des animaux proches, sur des clichés pris à l'avance : aucun appel au serveur, tout se fait hors des fils
- * de région. Un groupe est une chaîne : un animal en fait partie dès qu'un membre est à moins de « distance » blocs
+ * de jeu. Un groupe est une chaîne : un animal en fait partie dès qu'un membre est à moins de « distance » blocs
  * de lui (distance de Chebyshev, la plus grande des trois différences de coordonnées), la chaîne pouvant courir sur
  * des centaines de blocs.
  */
@@ -20,7 +22,21 @@ final class ElevageGroups {
     private ElevageGroups() {
     }
 
-    /** Cliché d'un animal pris sur le fil de sa région. */
+    /** Première place de la tranche « slice » d'une liste de « size » éléments coupée en « slices » tranches égales. */
+    static int sliceStart(int size, int slices, int slice) {
+        return (int) ((long) size * slice / slices);
+    }
+
+    /** Chunks où se trouvent ces animaux. */
+    static int chunks(List<Snap> all) {
+        Set<Long> chunks = new HashSet<>();
+        for (Snap s : all) {
+            chunks.add(pack(s.x >> 4, 0, s.z >> 4));
+        }
+        return chunks.size();
+    }
+
+    /** Cliché d'un animal. */
     static final class Snap {
         final org.bukkit.entity.Mob mob;
         final EntityType type;
@@ -31,14 +47,14 @@ final class ElevageGroups {
         final boolean excluded;
         /** Actions déjà posées : bits de {@link ElevageModule}. */
         final int marks;
-        /** Reste d'un ancien marquage à retirer. */
-        final boolean legacy;
+        /** Pousse encore les autres. */
+        final boolean collidable;
         /** Actions voulues ce cycle. */
         int wanted;
         boolean kill;
 
         Snap(org.bukkit.entity.Mob mob, EntityType type, int x, int y, int z, int ticks, boolean excluded, int marks,
-                boolean legacy) {
+                boolean collidable) {
             this.mob = mob;
             this.type = type;
             this.x = x;
@@ -47,7 +63,18 @@ final class ElevageGroups {
             this.ticks = ticks;
             this.excluded = excluded;
             this.marks = marks;
-            this.legacy = legacy;
+            this.collidable = collidable;
+        }
+
+        /**
+         * Vrai si l'animal a retrouvé ce que ses marques disent retiré : le jeu lui rend ses déplacements et ses collisions
+         * quand son chunk est rechargé.
+         *
+         * @param movementHeld ses objectifs de déplacement sont bien gardés de côté
+         */
+        boolean lost(boolean movementHeld) {
+            return ((wanted & ElevageModule.REMOVE_MOVE) != 0 && !movementHeld)
+                    || ((wanted & ElevageModule.NO_COLLIDE) != 0 && collidable);
         }
 
         boolean visited;

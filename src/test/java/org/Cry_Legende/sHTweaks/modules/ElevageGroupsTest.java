@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ElevageGroupsTest {
@@ -53,5 +54,37 @@ class ElevageGroupsTest {
         List<Snap> all = List.of(at(EntityType.COW, -1, 65, -1), at(EntityType.COW, -3, 65, -2), at(EntityType.COW, 17, 65, 0));
         assertEquals(1, ElevageGroups.groups(all, 2, 5, false, true).size());
         assertEquals(1, ElevageGroups.groups(all, 2, 0, true, true).size());
+        assertEquals(2, ElevageGroups.chunks(all));
+    }
+
+    @Test
+    void slicesCoverEveryAnimalOnce() {
+        for (int size : new int[]{0, 1, 7, 20, 23, 9001}) {
+            for (int slices : new int[]{1, 3, 20}) {
+                int next = 0;
+                for (int slice = 0; slice < slices; slice++) {
+                    assertEquals(next, ElevageGroups.sliceStart(size, slices, slice));
+                    next = ElevageGroups.sliceStart(size, slices, slice + 1);
+                    assertTrue(next - ElevageGroups.sliceStart(size, slices, slice) <= size / slices + 1);
+                }
+                assertEquals(size, next);
+            }
+        }
+    }
+
+    @Test
+    void whatAReloadedChunkGivesBackIsTakenAgain() {
+        Snap back = new Snap(null, EntityType.COW, 0, 65, 0, 0, false, ElevageModule.REMOVE_MOVE | ElevageModule.NO_COLLIDE, true);
+        back.wanted = ElevageModule.NO_COLLIDE;
+        assertTrue(back.lost(false), "les collisions sont revenues");
+        back.wanted = ElevageModule.REMOVE_MOVE;
+        assertTrue(back.lost(false), "les déplacements sont revenus");
+        assertFalse(back.lost(true));
+
+        Snap held = new Snap(null, EntityType.COW, 0, 65, 0, 0, false, ElevageModule.NO_COLLIDE, false);
+        held.wanted = ElevageModule.NO_COLLIDE;
+        assertFalse(held.lost(false));
+        held.wanted = ElevageModule.NO_BREED;
+        assertFalse(held.lost(false));
     }
 }

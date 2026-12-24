@@ -2,7 +2,6 @@ package org.Cry_Legende.sHTweaks.modules;
 
 import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.sHTweaks.modules.ElevageGroups.Snap;
-import org.bukkit.Chunk;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -23,7 +22,6 @@ import org.bukkit.persistence.PersistentDataType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,9 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -42,13 +38,12 @@ import java.util.concurrent.atomic.LongAdder;
  * animaux proches sont regroupés ; selon la taille du groupe, ils perdent leurs déplacements au hasard et leurs
  * collisions, ne se reproduisent plus, ou le surplus est tué.
  * <p>
- * Fils de région : chaque chunk est lu par le fil qui le possède (ordonnanceur de région), jamais l'entité d'une autre
- * région. Le regroupement se fait ensuite hors de tout fil de jeu, sur des clichés ; chaque action est rejouée sur le
- * fil de l'animal (ordonnanceur d'entité). Rien n'est lu ni écrit sur le fil d'une autre région.
+ * La liste des animaux est prise une fois par cycle, puis lue en « spread-ticks » tranches, une par tick, entre deux ticks
+ * des mondes : aucun pic, quel que soit le nombre de chunks. Le regroupement se fait ensuite hors de tout fil de jeu, sur
+ * des clichés ; chaque action est rejouée sur le fil de l'animal (ordonnanceur d'entité).
  * <p>
  * Ce qui est posé sur un animal est noté dans ses données persistantes (bits {@link #REMOVE_MOVE}, {@link #NO_COLLIDE},
- * {@link #NO_BREED}) : un groupe qui se défait rend à ses animaux ce qui leur a été retiré. Les marques de l'ancien
- * plugin FarmControl sont reconnues et remplacées par celles du module.
+ * {@link #NO_BREED}) : un groupe qui se défait rend à ses animaux ce qui leur a été retiré.
  */
 public final class ElevageModule extends Module {
 
@@ -61,10 +56,11 @@ public final class ElevageModule extends Module {
     private static final long CYCLE_TIMEOUT_MS = 5 * 60_000L;
 
     /**
-     * Objectifs retirés (déplacements au hasard) des animaux de cette session. Statique : un /shtweaks reload ne doit
-     * pas faire perdre ce qu'il faut rendre. Les clés sont faibles, un animal déchargé s'en va avec son entrée.
+     * Objectifs retirés (déplacements au hasard) des animaux chargés. Statique : un /shtweaks reload ne doit pas faire
+     * perdre ce qu'il faut rendre. Un objectif tient son animal en mémoire : l'entrée d'un animal parti est retirée au
+     * début de chaque cycle, sinon elle resterait jusqu'au redémarrage.
      */
-    private static final Map<Mob, List<Object[]>> REMOVED_GOALS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Mob, List<Object[]>> REMOVED_GOALS = new ConcurrentHashMap<>();
 
     private record Profile(String name, Set<EntityType> types, boolean animals, int count, int distance, boolean sameChunk,
             boolean pure, int actions, boolean kill) {
@@ -81,22 +77,19 @@ public final class ElevageModule extends Module {
             Exclusions exclusions, List<String> goalNames) {
     }
 
-    /** Un cycle en cours : les clichés arrivent de plusieurs fils. */
+    /** Un cycle en cours : les animaux à lire, puis leurs clichés par monde. Rempli par le fil du serveur, lu ensuite par l'analyse. */
     private static final class Cycle {
-        final Map<String, List<Snap>> byWorld = new ConcurrentHashMap<>();
-        final Set<UUID> seen = ConcurrentHashMap.newKeySet();
-        final AtomicInteger pending = new AtomicInteger(1);
-        final LongAdder regionNanos = new LongAdder();
+        final List<Mob> mobs = new ArrayList<>();
+        final Map<String, List<Snap>> byWorld = new HashMap<>();
         final long startedNanos = System.nanoTime();
         final long startedMs = System.currentTimeMillis();
+        long readNanos;
     }
 
     private volatile Settings settings;
     private volatile Cycle running;
 
     private NamespacedKey markKey;
-    private NamespacedKey legacyData;
-    private NamespacedKey legacyBreeding;
     private final Map<UUID, Long> lastMessage = new ConcurrentHashMap<>();
 
     // Accès aux objectifs de déplacement du serveur : absent, l'action « remove-random-movement » est ignorée
@@ -116,21 +109,17 @@ public final class ElevageModule extends Module {
     private final LongAdder killed = new LongAdder();
     private final LongAdder applied = new LongAdder();
     private final LongAdder goalsRemoved = new LongAdder();
-    private final LongAdder regionNanosTotal = new LongAdder();
+    private final LongAdder readNanosTotal = new LongAdder();
     private final LongAdder analysisNanosTotal = new LongAdder();
     private volatile long lastWallMs;
-    private volatile long lastRegionMs;
+    private volatile long lastReadMs;
     private volatile long lastAnalysisMs;
     private volatile int lastScanned;
     private volatile int lastChunks;
-    private volatile int lastKilled;
-    private volatile int lastApplied;
 
     @Override
     protected void load(ConfigurationSection config) {
         markKey = new NamespacedKey(plugin, "elevage");
-        legacyData = NamespacedKey.fromString("farmcontrol:data");
-        legacyBreeding = NamespacedKey.fromString("farmcontrol:breeding-disabled");
         settings = read(config);
         openGoals(settings.goalNames());
         if (settings.all().isEmpty()) {
@@ -188,7 +177,7 @@ public final class ElevageModule extends Module {
                 ex == null || ex.getBoolean("mounted", true), ex == null ? Set.of() : entityTypes(ex.getStringList("types"), path("exclusions.types")),
                 ex == null ? List.of() : List.copyOf(ex.getStringList("metadata")), ex == null ? 0 : ex.getInt("younger-than"));
         int cycleTicks = Math.max(20, config.getInt("cycle-ticks", 600));
-        // Lecture des chunks étalée sur spread-ticks : jamais plus que la moitié d'un cycle
+        // Lecture étalée sur spread-ticks : jamais plus que la moitié d'un cycle
         int spreadTicks = Math.max(1, Math.min(cycleTicks / 2, config.getInt("spread-ticks", 20)));
         return new Settings(cycleTicks, spreadTicks, perWorld, List.copyOf(all), exclusions,
                 config.getStringList("random-movement-goals"));
@@ -262,32 +251,25 @@ public final class ElevageModule extends Module {
             }
             plugin.getLogger().warning("Module elevage : un cycle n'a pas fini en 5 minutes, abandonné.");
         }
+        REMOVED_GOALS.keySet().removeIf(mob -> !mob.isValid());
         Cycle cycle = new Cycle();
         running = cycle;
-        int chunks = 0;
         for (World world : plugin.getServer().getWorlds()) {
             List<Profile> profiles = profilesOf(s, world.getName());
             if (profiles.isEmpty()) {
                 continue;
             }
-            Chunk[] loaded = world.getLoadedChunks();
-            List<Snap> bucket = Collections.synchronizedList(new ArrayList<>());
-            cycle.byWorld.put(world.getName(), bucket);
-            for (Chunk chunk : loaded) {
-                cycle.pending.incrementAndGet();
-                // Étalé sur spread-ticks : sur un serveur à un seul fil, tous les chunks dans le même tick feraient un pic
-                long delay = 1 + (chunks % s.spreadTicks());
-                chunks++;
-                try {
-                    plugin.getServer().getRegionScheduler().runDelayed(plugin, world, chunk.getX(), chunk.getZ(),
-                            t -> collect(cycle, chunk, bucket, s), delay);
-                } catch (RuntimeException e) {
-                    cycle.pending.decrementAndGet();
+            for (Mob mob : world.getEntitiesByClass(Mob.class)) {
+                if (matches(profiles, mob)) {
+                    cycle.mobs.add(mob);
                 }
             }
         }
-        lastChunks = chunks;
-        finishOne(cycle, s);
+        cycle.readNanos = System.nanoTime() - cycle.startedNanos;
+        for (int slice = 0; slice < s.spreadTicks(); slice++) {
+            int current = slice;
+            plugin.getServer().getGlobalRegionScheduler().runDelayed(plugin, t -> collect(cycle, current, s), slice + 1L);
+        }
     }
 
     private List<Profile> profilesOf(Settings s, String world) {
@@ -295,23 +277,27 @@ public final class ElevageModule extends Module {
         return list != null ? list : s.perWorld().getOrDefault("default", List.of());
     }
 
-    /** Sur le fil de la région du chunk : un cliché de chaque animal retenu. */
-    private void collect(Cycle cycle, Chunk chunk, List<Snap> bucket, Settings s) {
+    /** Une tranche du cycle : un cliché de chaque animal encore là. La dernière lance le regroupement. */
+    private void collect(Cycle cycle, int slice, Settings s) {
+        if (running != cycle) {
+            // Module arrêté ou relancé, cycle abandonné
+            return;
+        }
         long start = System.nanoTime();
-        try {
-            if (chunk.isLoaded() && chunk.isEntitiesLoaded()) {
-                List<Profile> profiles = profilesOf(s, chunk.getWorld().getName());
-                for (Entity entity : chunk.getEntities()) {
-                    if (entity instanceof Mob mob && mob.isValid() && matches(profiles, mob) && cycle.seen.add(mob.getUniqueId())) {
-                        bucket.add(snapshot(mob, s.exclusions()));
-                    }
+        int end = ElevageGroups.sliceStart(cycle.mobs.size(), s.spreadTicks(), slice + 1);
+        for (int i = ElevageGroups.sliceStart(cycle.mobs.size(), s.spreadTicks(), slice); i < end; i++) {
+            Mob mob = cycle.mobs.get(i);
+            try {
+                if (mob.isValid()) {
+                    cycle.byWorld.computeIfAbsent(mob.getWorld().getName(), w -> new ArrayList<>()).add(snapshot(mob, s.exclusions()));
                 }
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("Module elevage : " + mob.getType() + " ignoré : " + e);
             }
-        } catch (RuntimeException e) {
-            plugin.getLogger().warning("Module elevage : chunk " + chunk.getX() + "," + chunk.getZ() + " ignoré : " + e);
-        } finally {
-            cycle.regionNanos.add(System.nanoTime() - start);
-            finishOne(cycle, s);
+        }
+        cycle.readNanos += System.nanoTime() - start;
+        if (slice + 1 == s.spreadTicks()) {
+            plugin.getServer().getAsyncScheduler().runNow(plugin, t -> analyse(cycle, s));
         }
     }
 
@@ -327,19 +313,9 @@ public final class ElevageModule extends Module {
     private Snap snapshot(Mob mob, Exclusions ex) {
         PersistentDataContainer data = mob.getPersistentDataContainer();
         Byte mark = data.get(markKey, PersistentDataType.BYTE);
-        int marks = mark == null ? 0 : mark;
-        boolean legacy = false;
-        if (data.has(legacyData, PersistentDataType.STRING)) {
-            marks |= REMOVE_MOVE | NO_COLLIDE;
-            legacy = true;
-        }
-        if (data.has(legacyBreeding, PersistentDataType.BYTE)) {
-            marks |= NO_BREED;
-            legacy = true;
-        }
         var at = mob.getLocation();
         return new Snap(mob, mob.getType(), at.getBlockX(), at.getBlockY(), at.getBlockZ(),
-                mob.getTicksLived(), excluded(mob, ex), marks, legacy);
+                mob.getTicksLived(), excluded(mob, ex), mark == null ? 0 : mark, mob.isCollidable());
     }
 
     private static boolean excluded(Mob mob, Exclusions ex) {
@@ -357,12 +333,6 @@ public final class ElevageModule extends Module {
         return false;
     }
 
-    private void finishOne(Cycle cycle, Settings s) {
-        if (cycle.pending.decrementAndGet() == 0) {
-            plugin.getServer().getAsyncScheduler().runNow(plugin, t -> analyse(cycle, s));
-        }
-    }
-
     // ---------------------------------------------------------------- regroupement
 
     /** Hors de tout fil de jeu : les groupes, puis ce qu'il faut poser ou tuer. */
@@ -372,12 +342,14 @@ public final class ElevageModule extends Module {
         }
         long start = System.nanoTime();
         int total = 0;
+        int chunks = 0;
         int groupsHit = 0;
         List<Snap> toApply = new ArrayList<>();
         try {
             for (Map.Entry<String, List<Snap>> entry : cycle.byWorld.entrySet()) {
                 List<Snap> alive = new ArrayList<>(entry.getValue());
                 total += alive.size();
+                chunks += ElevageGroups.chunks(alive);
                 for (Profile profile : profilesOf(s, entry.getKey())) {
                     List<Snap> pool = new ArrayList<>();
                     for (Snap snap : alive) {
@@ -399,8 +371,8 @@ public final class ElevageModule extends Module {
                     }
                 }
                 for (Snap snap : entry.getValue()) {
-                    if (snap.kill || snap.wanted != (snap.marks & (REMOVE_MOVE | NO_COLLIDE | NO_BREED)) || snap.legacy
-                            || needsReapply(snap)) {
+                    if (snap.kill || snap.wanted != (snap.marks & (REMOVE_MOVE | NO_COLLIDE | NO_BREED))
+                            || snap.lost(REMOVED_GOALS.containsKey(snap.mob))) {
                         toApply.add(snap);
                     }
                 }
@@ -421,22 +393,16 @@ public final class ElevageModule extends Module {
         grouped.add(groupsHit);
         killed.add(kills);
         applied.add(toApply.size() - kills);
-        regionNanosTotal.add(cycle.regionNanos.sum());
+        readNanosTotal.add(cycle.readNanos);
         analysisNanosTotal.add(analysisNanos);
         lastScanned = total;
-        lastKilled = kills;
-        lastApplied = toApply.size() - kills;
-        lastRegionMs = cycle.regionNanos.sum() / 1_000_000;
+        lastChunks = chunks;
+        lastReadMs = cycle.readNanos / 1_000_000;
         lastAnalysisMs = analysisNanos / 1_000_000;
         lastWallMs = (System.nanoTime() - cycle.startedNanos) / 1_000_000;
         if (running == cycle) {
             running = null;
         }
-    }
-
-    /** Un animal qui doit avoir perdu ses déplacements mais dont l'objectif est revenu (chunk rechargé). */
-    private static boolean needsReapply(Snap snap) {
-        return (snap.wanted & REMOVE_MOVE) != 0 && !REMOVED_GOALS.containsKey(snap.mob);
     }
 
     /** Tue le surplus du groupe, les plus jeunes d'abord, jusqu'à ce qu'il en reste « count - 1 ». */
@@ -491,10 +457,6 @@ public final class ElevageModule extends Module {
             data.remove(markKey);
         } else {
             data.set(markKey, PersistentDataType.BYTE, (byte) wanted);
-        }
-        if (snap.legacy) {
-            data.remove(legacyData);
-            data.remove(legacyBreeding);
         }
     }
 
@@ -575,9 +537,8 @@ public final class ElevageModule extends Module {
     // ---------------------------------------------------------------- reproduction bloquée
 
     private boolean breedingBlocked(Entity entity) {
-        PersistentDataContainer data = entity.getPersistentDataContainer();
-        Byte mark = data.get(markKey, PersistentDataType.BYTE);
-        return (mark != null && (mark & NO_BREED) != 0) || data.has(legacyBreeding, PersistentDataType.BYTE);
+        Byte mark = entity.getPersistentDataContainer().get(markKey, PersistentDataType.BYTE);
+        return mark != null && (mark & NO_BREED) != 0;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -587,14 +548,19 @@ public final class ElevageModule extends Module {
         }
         event.setCancelled(true);
         if (event.getHumanEntity() instanceof Player player) {
-            long now = System.currentTimeMillis();
-            Long last = lastMessage.put(player.getUniqueId(), now);
-            if (last == null || now - last > MESSAGE_GAP_MS) {
-                send(player, "breeding-disabled");
-            }
-            if (lastMessage.size() > 512) {
-                lastMessage.values().removeIf(time -> now - time > 10_000);
-            }
+            refuse(player);
+        }
+    }
+
+    /** Dit au joueur que la reproduction est bloquée, au plus une fois par demi-seconde. */
+    private void refuse(Player player) {
+        long now = System.currentTimeMillis();
+        Long last = lastMessage.put(player.getUniqueId(), now);
+        if (last == null || now - last > MESSAGE_GAP_MS) {
+            send(player, "breeding-disabled");
+        }
+        if (lastMessage.size() > 512) {
+            lastMessage.values().removeIf(time -> now - time > 10_000);
         }
     }
 
@@ -624,13 +590,13 @@ public final class ElevageModule extends Module {
                 "scanned", String.valueOf(lastScanned),
                 "chunks", String.valueOf(lastChunks),
                 "wall", String.valueOf(lastWallMs),
-                "region", String.valueOf(lastRegionMs),
+                "region", String.valueOf(lastReadMs),
                 "analysis", String.valueOf(lastAnalysisMs),
                 "killed", String.valueOf(killed.sum()),
                 "applied", String.valueOf(applied.sum()),
                 "goals", String.valueOf(goalsRemoved.sum()),
                 "groups", String.valueOf(grouped.sum()),
-                "avgregion", String.format(Locale.ROOT, "%.1f", regionNanosTotal.sum() / 1e6 / n),
+                "avgregion", String.format(Locale.ROOT, "%.1f", readNanosTotal.sum() / 1e6 / n),
                 "avganalysis", String.format(Locale.ROOT, "%.1f", analysisNanosTotal.sum() / 1e6 / n));
     }
 

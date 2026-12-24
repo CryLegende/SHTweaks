@@ -11,8 +11,8 @@
 #
 #  Commandes :
 #    /shtweaks elevage stats
-#      Dernier cycle et moyenne : animaux vus, temps passé sur les fils de
-#      région et hors des fils de jeu.
+#      Dernier cycle et moyenne : animaux vus, temps pris sur le jeu et hors
+#      du jeu.
 #
 #  Permissions :
 #    shtweaks.admin.elevage
@@ -24,7 +24,7 @@
 enabled: true
 # Tous les cycle-ticks (600 = 30 s), les animaux proches sont regroupés : un animal fait partie d'un groupe dès qu'un
 # membre est à moins de « distance » blocs de lui (la plus grande des trois différences de coordonnées), et le
-# groupe peut courir sur des centaines de blocs. Chaque chunk est lu par le fil de région qui le possède.
+# groupe peut courir sur des centaines de blocs.
 # Ce que fait un profil quand un groupe atteint « count » animaux (les exclus comptent mais ne sont pas touchés) :
 #   remove-random-movement  l'animal ne se déplace plus au hasard
 #   disable-collisions      l'animal ne pousse plus les autres
@@ -33,9 +33,8 @@ enabled: true
 # Quand le groupe se défait, ce qui a été retiré est rendu. « pure : true » : un groupe par espèce.
 # « types » : category:animal (tous les animaux) ou des types du jeu (VILLAGER...). distance : same-chunk = un
 # groupe par chunk.
-# Permissions : aucune (le module ne touche que des animaux). /shtweaks elevage stats : coût mesuré.
 cycle-ticks: 600
-# Lecture des chunks étalée sur ce nombre de ticks (un morceau par tick) : pas de pic au début de chaque cycle.
+# Lecture des animaux étalée sur ce nombre de ticks (un morceau par tick) : pas de pic au début de chaque cycle.
 spread-ticks: 20
 # Profils appliqués par monde : default pour tous, ou le nom d'un monde pour le remplacer (liste vide : aucun).
 # Les profils qui tuent passent avant les autres.
@@ -56,7 +55,8 @@ profiles:
     actions:
       - remove-random-movement
       - disable-collisions
-  # Reproduction bloquée à partir de 20 animaux de la même espèce
+  # Reproduction bloquée à partir de 20 animaux de la même espèce. Le joueur lit ces nombres dans messages.yml
+  # (elevage.breeding-disabled), avec ceux des villageois : les changer aussi là-bas.
   soft-limit:
     types:
       - category:animal

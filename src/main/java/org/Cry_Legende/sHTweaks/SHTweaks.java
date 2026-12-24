@@ -73,7 +73,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("kittycannon", () -> new KittycannonModule()),
             ModuleType.of("void", () -> new VoidModule()).contents("worlds"),
             ModuleType.of("mobmoney", () -> new MobMoneyModule(), "Essentials").contents("mobs"),
-            ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds", "exclusions"),
+            ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds"),
             ModuleType.of("cropsloots", () -> new CropsLootsModule()).contents("crops").dataFiles("cropsloots/loots.yml"),
             ModuleType.of("trouvailles", () -> new TrouvaillesModule()).contents("moments", "blocs"),
             ModuleType.of("essentials", () -> new EssentialsModule())
