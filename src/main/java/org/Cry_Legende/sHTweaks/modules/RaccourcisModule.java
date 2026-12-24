@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import org.Cry_Legende.sHTweaks.Module;
+import org.Cry_Legende.socle.Variables;
 import org.Cry_Legende.socle.ViaSupport;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -387,7 +388,7 @@ public final class RaccourcisModule extends Module {
         boolean isOpCheck = !action.asOp() || player.isOp();
         boolean isInRegion = action.region().equals("none") || worldGuard && RaccourcisRegions.inRegion(player, action.region());
         return hasPermission && isInWorld && isOpCheck && isInRegion && action.conditions().stream()
-                .allMatch(c -> holds(c, text -> placeholders ? me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, text) : text));
+                .allMatch(c -> holds(c, text -> placeholders ? Variables.remplacer(player, text) : text));
     }
 
     private void executeCommands(Player player, List<String> commands, boolean asOp) {

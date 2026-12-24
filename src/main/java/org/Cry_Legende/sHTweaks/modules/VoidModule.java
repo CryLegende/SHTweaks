@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.Cry_Legende.sHTweaks.Module;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -130,7 +130,7 @@ public final class VoidModule extends Module {
     }
 
     private static boolean inCombat(Player player) {
-        return PlaceholderAPI.setPlaceholders(player, "%shcombat_en_combat%").equals("oui");
+        return Variables.remplacer(player, "%shcombat_en_combat%").equals("oui");
     }
 
     /** Mort par le vide, comme au jeu ; le dernier adversaire, s'il est encore connecté, en est le tueur. */
@@ -139,7 +139,7 @@ public final class VoidModule extends Module {
         if (!inCombat(player)) {
             return;
         }
-        Player opponent = plugin.getServer().getPlayerExact(PlaceholderAPI.setPlaceholders(player, "%shcombat_adversaire%"));
+        Player opponent = plugin.getServer().getPlayerExact(Variables.remplacer(player, "%shcombat_adversaire%"));
         if (opponent != null) {
             player.setKiller(opponent);
         }
