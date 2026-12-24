@@ -91,9 +91,10 @@ Les fonctions ultra basiques, avec très peu d'options, qui ne méritent ni un p
 |---|---|
 | `%shtweaks_ambientsounds_status%` | `enabled` si le joueur entend les sons d'ambiance, `disabled` s'il les a coupés |
 | `%shtweaks_refill_status%` | `enabled` si la recharge automatique est active pour le joueur, `disabled` s'il l'a coupée |
-| `%shtweaks_invitations_par%` | Les membres des îles qui l'invitent en ce moment, `;Tom;Lea;` |
+| `%shtweaks_invitations_par%` | Les membres des îles qui l'invitent en ce moment, `;Tom;tom;Lea;lea;` |
+| `%shtweaks_invitations_attente%` | Les joueurs que son île invite en ce moment, à lire : `Tom, Lea` |
 | `%shtweaks_invitations_recues%` | Combien d'îles l'invitent en ce moment |
-| `%shtweaks_invitations_envoyees%` | Les joueurs que son île invite en ce moment, `;Tom;Lea;` |
+| `%shtweaks_invitations_envoyees%` | Les joueurs que son île invite en ce moment, `;Tom;tom;Lea;lea;` |
 | `%shtweaks_raccourcis_mode%` | `menu`, `teleportation` ou `rien` : le mode de la touche F du joueur |
 | `%shtweaks_raccourcis_utilisee%` | `oui` dès que la touche F a ouvert le menu une fois, sinon `non` |
 | `%shtweaks_raccourcis_is_enabled%` | `false` quand la touche F est coupée pour le joueur (mode `rien`) |

@@ -12,11 +12,13 @@
 #
 #  Placeholders :
 #    %shtweaks_invitations_par%
-#      les membres des îles qui l'invitent en ce moment, « ;Tom;Lea; »
+#      les membres des îles qui l'invitent en ce moment, « ;Tom;tom;Lea;lea; »
+#    %shtweaks_invitations_attente%
+#      les joueurs que son île invite en ce moment, à lire : « Tom, Lea »
 #    %shtweaks_invitations_recues%
 #      combien d'îles l'invitent en ce moment
 #    %shtweaks_invitations_envoyees%
-#      les joueurs que son île invite en ce moment, « ;Tom;Lea; ».
+#      les joueurs que son île invite en ce moment, « ;Tom;tom;Lea;lea; ».
 #  Chercher « ;Tom; » dans la liste ne trouve pas « Tomas ».
 # ============================================================================
 

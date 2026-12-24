@@ -8,7 +8,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
+import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Dit aux menus quelles invitations d'île sont encore valables (modules/invitations.yml) : SuperiorSkyblock2 les oublie au bout
@@ -28,6 +30,10 @@ public final class InvitationsModule extends Module {
             Island island = self.getIsland();
             return island == null ? "" : list(island.getInvitedPlayers());
         }
+        if (key.equals("attente")) {
+            Island island = self.getIsland();
+            return island == null ? "" : island.getInvitedPlayers().stream().map(SuperiorPlayer::getName).collect(Collectors.joining(", "));
+        }
         if (key.equals("recues")) {
             return String.valueOf(self.getInvites().size());
         }
@@ -37,8 +43,12 @@ public final class InvitationsModule extends Module {
         return null;
     }
 
-    /** « ;Tom;Lea; » : encadrés, pour qu'un menu cherche « ;Tom; » sans trouver « Tomas ». */
+    /**
+     * « ;Tom;tom;Lea;lea; » : encadrés, pour qu'un menu cherche « ;Tom; » sans trouver « Tomas », et aussi en minuscules, pour
+     * un pseudo tapé sans majuscules (DeluxeMenus compare lettre à lettre).
+     */
     static String list(Collection<SuperiorPlayer> players) {
-        return players.isEmpty() ? "" : players.stream().map(SuperiorPlayer::getName).collect(Collectors.joining(";", ";", ";"));
+        return players.isEmpty() ? "" : players.stream().map(SuperiorPlayer::getName)
+                .flatMap(name -> Stream.of(name, name.toLowerCase(Locale.ROOT)).distinct()).collect(Collectors.joining(";", ";", ";"));
     }
 }
