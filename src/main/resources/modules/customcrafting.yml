@@ -27,7 +27,9 @@
 #    crafts-bloques         forme et ingredients du craft à bloquer, affichage (materiau, nom, lore) de l'objet résultat.
 #    recettes               type (shaped avec forme + ingredients, ou shapeless avec une liste d'ingredients), resultat,
 #                           quantite, livre (true : visible dans le livre de recettes), nom-contient (n'accepte
-#                           l'ingrédient que si son nom contient ce texte).
+#                           l'ingrédient que si son nom contient ce texte). Le nom d'une recette s'écrit en minuscules
+#                           sans accent. Comme dans les recettes du jeu, un seau d'eau, de lave ou de lait laisse son seau
+#                           vide dans la grille, en plus du résultat.
 # ============================================================================
 
 enabled: false
@@ -46,7 +48,10 @@ recettes-desactivees:
 # Crafts bloqués : le résultat affiche un objet explicatif et le craft est refusé.
 crafts-bloques:
   crafter:
-    forme: ['FFF', 'FTF', 'RDR']
+    forme:
+      - 'FFF'
+      - 'FTF'
+      - 'RDR'
     ingredients:
       F: IRON_INGOT
       T: CRAFTING_TABLE
@@ -65,7 +70,10 @@ crafts-bloques:
 recettes:
   neige_poudreuse:
     type: shaped
-    forme: ['SSS', 'SBS', 'SSS']
+    forme:
+      - 'SSS'
+      - 'SBS'
+      - 'SSS'
     ingredients:
       S: SNOWBALL
       B: BUCKET
@@ -73,13 +81,16 @@ recettes:
     livre: true
   poisson_morue:
     type: shapeless
-    ingredients: [COD, WATER_BUCKET]
+    ingredients:
+      - COD
+      - WATER_BUCKET
     resultat: COD_BUCKET
     livre: true
   # Un entonnoir renommé « Entonnoir spécial » redevient un entonnoir classique
   entonnoir_special:
     type: shapeless
-    ingredients: [HOPPER]
+    ingredients:
+      - HOPPER
     nom-contient: 'Entonnoir spécial'
     resultat: HOPPER
     livre: false

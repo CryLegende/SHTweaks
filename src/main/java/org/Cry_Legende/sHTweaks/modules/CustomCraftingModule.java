@@ -6,15 +6,16 @@ import org.bukkit.ChatColor;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.Crafter;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.ShapedRecipe;
@@ -32,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Recettes SkyHand et crafts vanilla désactivés : retire des recettes vanilla, bloque des crafts (le résultat affiche un
@@ -51,6 +53,10 @@ public final class CustomCraftingModule extends Module {
     private static NamespacedKey key(String id) {
         return new NamespacedKey("shcustomcrafting", id);
     }
+
+    private static final Pattern ID = Pattern.compile("[a-z0-9._-]+");
+    /** Plus grande pile que le jeu accepte comme résultat d'une recette. */
+    private static final int MAX_RESULT = 99;
 
     // Recettes vanilla retirées, gardées d'un /shtweaks reload à l'autre (le serveur ne les rend pas de lui-même)
     private static final Map<NamespacedKey, Recipe> REMOVED_VANILLA = new ConcurrentHashMap<>();
@@ -104,6 +110,9 @@ public final class CustomCraftingModule extends Module {
                     problem("problem-blocked-invalid", "id", id);
                     continue;
                 }
+                if (!validId(id)) {
+                    continue;
+                }
                 ItemStack display = displayItem(s.getConfigurationSection("affichage"));
                 NamespacedKey key = key("bloque_" + id);
                 if (keep(wanted, key, shaped(key, s, display))) {
@@ -121,13 +130,16 @@ public final class CustomCraftingModule extends Module {
                     problem("problem-recipe-invalid", "id", id);
                     continue;
                 }
-                Material result = Material.matchMaterial(s.getString("resultat", ""));
+                if (!validId(id)) {
+                    continue;
+                }
+                Material result = item(s.getString("resultat", ""));
                 if (result == null) {
                     problem("problem-unknown-result", "id", id);
                     continue;
                 }
                 NamespacedKey key = key(id);
-                ItemStack out = new ItemStack(result, Math.max(1, s.getInt("quantite", 1)));
+                ItemStack out = new ItemStack(result, Math.clamp(s.getInt("quantite", 1), 1, MAX_RESULT));
                 boolean shaped = "shaped".equalsIgnoreCase(s.getString("type"));
                 if (!keep(wanted, key, shaped ? shaped(key, s, out) : shapeless(key, s, out))) {
                     continue;
@@ -241,7 +253,22 @@ public final class CustomCraftingModule extends Module {
         problems.add(text);
     }
 
-    /** Recette à forme, ou null s'il y manque quelque chose (le problème est noté). */
+    /** Le nom d'une recette devient son identifiant dans le jeu ; un nom impossible est noté. */
+    private boolean validId(String id) {
+        if (ID.matcher(id).matches()) {
+            return true;
+        }
+        problem("problem-invalid-id", "id", id);
+        return false;
+    }
+
+    /** L'objet de ce nom, ou null s'il n'existe pas ou n'est qu'un bloc du décor (eau, feu...). */
+    private static Material item(String name) {
+        Material material = Material.matchMaterial(name);
+        return material == null || material.isAir() || !material.isItem() ? null : material;
+    }
+
+    /** Recette à forme, ou null si elle ne peut pas exister telle qu'elle est écrite (le problème est noté). */
     private ShapedRecipe shaped(NamespacedKey key, ConfigurationSection s, ItemStack result) {
         List<String> shape = s.getStringList("forme");
         ConfigurationSection ingredients = s.getConfigurationSection("ingredients");
@@ -249,24 +276,51 @@ public final class CustomCraftingModule extends Module {
             problem("problem-missing-shape", "id", key.getKey());
             return null;
         }
+        if (!rectangular(shape)) {
+            problem("problem-invalid-shape", "id", key.getKey());
+            return null;
+        }
+        String symbols = String.join("", shape);
         ShapedRecipe recipe = new ShapedRecipe(key, result);
         recipe.shape(shape.toArray(new String[0]));
         for (String symbol : ingredients.getKeys(false)) {
-            Material material = Material.matchMaterial(ingredients.getString(symbol, ""));
-            if (material == null || symbol.length() != 1) {
+            Material material = item(ingredients.getString(symbol, ""));
+            if (material == null || symbol.length() != 1 || symbol.isBlank() || !symbols.contains(symbol)) {
                 problem("problem-invalid-ingredient", "id", key.getKey(), "ingredient", symbol);
                 return null;
             }
             recipe.setIngredient(symbol.charAt(0), material);
         }
+        // Un signe sans ingrédient serait une case vide pour le jeu : la recette coûterait moins que prévu
+        for (char symbol : symbols.toCharArray()) {
+            if (symbol != ' ' && !ingredients.contains(String.valueOf(symbol))) {
+                problem("problem-missing-ingredient", "id", key.getKey(), "ingredient", String.valueOf(symbol));
+                return null;
+            }
+        }
         return recipe;
     }
 
-    /** Recette sans forme, ou null si un ingrédient est inconnu (le problème est noté). */
+    /** Une à trois lignes d'un à trois signes, toutes de la même longueur. */
+    static boolean rectangular(List<String> shape) {
+        int width = shape.isEmpty() ? 0 : shape.getFirst().length();
+        return shape.size() <= 3 && width >= 1 && width <= 3 && shape.stream().allMatch(row -> row.length() == width);
+    }
+
+    /** Recette sans forme, ou null si elle ne peut pas exister telle qu'elle est écrite (le problème est noté). */
     private ShapelessRecipe shapeless(NamespacedKey key, ConfigurationSection s, ItemStack result) {
+        List<String> ingredients = s.getStringList("ingredients");
+        if (ingredients.isEmpty()) {
+            problem("problem-missing-shape", "id", key.getKey());
+            return null;
+        }
+        if (ingredients.size() > 9) {
+            problem("problem-too-many-ingredients", "id", key.getKey());
+            return null;
+        }
         ShapelessRecipe recipe = new ShapelessRecipe(key, result);
-        for (String raw : s.getStringList("ingredients")) {
-            Material material = Material.matchMaterial(raw);
+        for (String raw : ingredients) {
+            Material material = item(raw);
             if (material == null) {
                 problem("problem-unknown-ingredient", "id", key.getKey(), "ingredient", raw);
                 return null;
@@ -290,7 +344,7 @@ public final class CustomCraftingModule extends Module {
     }
 
     private ItemStack displayItem(ConfigurationSection s) {
-        Material material = s == null ? null : Material.matchMaterial(s.getString("materiau", "BARRIER"));
+        Material material = s == null ? null : item(s.getString("materiau", "BARRIER"));
         ItemStack item = new ItemStack(material == null ? Material.BARRIER : material);
         if (s == null) {
             return item;
@@ -314,7 +368,7 @@ public final class CustomCraftingModule extends Module {
             return;
         }
         String filter = nameFilters.get(keyed.getKey());
-        if (filter != null && !matrixMatches(event.getInventory(), filter)) {
+        if (filter != null && !allNamed(event.getInventory().getMatrix(), filter)) {
             event.getInventory().setResult(null);
         }
     }
@@ -345,9 +399,20 @@ public final class CustomCraftingModule extends Module {
         }
     }
 
+    /** Le crafter fabrique sans grille ouverte par un joueur : les mêmes recettes y sont refusées. */
+    @EventHandler(ignoreCancelled = true)
+    public void onCrafter(CrafterCraftEvent event) {
+        NamespacedKey key = event.getRecipe().getKey();
+        String filter = nameFilters.get(key);
+        if (blocked.contains(key) || filter != null && !(event.getBlock().getState(false) instanceof Crafter crafter
+                && allNamed(crafter.getInventory().getContents(), filter))) {
+            event.setCancelled(true);
+        }
+    }
+
     /** Tous les objets non vides de la grille doivent porter un nom contenant le texte demandé. */
-    private static boolean matrixMatches(CraftingInventory inventory, String filter) {
-        for (ItemStack item : inventory.getMatrix()) {
+    private static boolean allNamed(ItemStack[] grid, String filter) {
+        for (ItemStack item : grid) {
             if (item == null || item.getType().isAir()) {
                 continue;
             }

@@ -328,9 +328,13 @@ customcrafting:
   list-problem: '&8• &e{detail}'
   problem-blocked-invalid: 'Craft bloqué {id} : bloc invalide.'
   problem-recipe-invalid: 'Recette {id} : bloc invalide.'
+  problem-invalid-id: 'Recette {id} : son nom ne peut avoir que des minuscules sans accent, des chiffres, un point, _ et -.'
   problem-unknown-result: 'Recette {id} : résultat inconnu.'
   problem-missing-shape: 'Recette {id} : forme ou ingrédients manquants.'
+  problem-invalid-shape: 'Recette {id} : la forme a 3 lignes de 3 signes au plus, toutes de la même longueur.'
   problem-invalid-ingredient: 'Recette {id} : ingrédient {ingredient} invalide.'
+  problem-missing-ingredient: 'Recette {id} : le signe {ingredient} de la forme n''a pas d''ingrédient.'
+  problem-too-many-ingredients: 'Recette {id} : 9 ingrédients au plus.'
   problem-unknown-ingredient: 'Recette {id} : ingrédient {ingredient} inconnu.'
   problem-refused: 'Recette {id} refusée par le serveur (doublon ?).'
 
