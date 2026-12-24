@@ -93,7 +93,8 @@ zones:
   effect-particles: false
   # Les zones : le NOM DU MONDE, puis le NOM DE LA RÉGION WorldGuard (__global__ : tout le monde), puis ses options.
   # Le joueur reçoit les réglages de toutes les régions où il se trouve ; pour un même réglage, la région la plus
-  # prioritaire (priorité WorldGuard) l'emporte, __global__ passant en dernier. Rien n'est lu à chaque pas : seule
+  # prioritaire (priorité WorldGuard) l'emporte, __global__ passant en dernier ; pour keep-inventory et keep-exp, une
+  # seule de ces régions suffit, quelle que soit sa priorité. Rien n'est lu à chaque pas : seule
   # l'entrée dans une région réglée, ou la sortie, compte.
   #
   # Options d'une région (toutes facultatives) :
