@@ -222,7 +222,7 @@ public final class TrouvaillesModule extends Module {
         double pitch;
         synchronized (luck) {
             long since = System.currentTimeMillis() - luck.last;
-            if (since < step.moment().restMillis()) {
+            if (tooSoon(since, step.moment().restMillis(), luck.streak)) {
                 silent.increment();
                 return;
             }
@@ -244,6 +244,11 @@ public final class TrouvaillesModule extends Module {
             }
         }
         return null;
+    }
+
+    /** Le repos d'un moment s'allonge à chaque trouvaille de suite : un mur de générateurs ne sonne pas sans arrêt. */
+    static boolean tooSoon(long sinceLast, long rest, int streak) {
+        return sinceLast < rest * (1 + streak);
     }
 
     static double pitch(int streak) {

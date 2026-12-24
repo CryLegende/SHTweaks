@@ -79,7 +79,7 @@ final class MomentPlayer {
         if (!packets) {
             return;
         }
-        if (moment.camera() > 0 && moment.cameraTicks() > 0) {
+        if (moment.camera() > 0 && moment.cameraTicks() > 0 && MomentPackets.canMoveCamera(player)) {
             MomentPackets.camera(player, moment.camera());
             at(player, moment.cameraTicks(), () -> MomentPackets.camera(player, 0));
         }

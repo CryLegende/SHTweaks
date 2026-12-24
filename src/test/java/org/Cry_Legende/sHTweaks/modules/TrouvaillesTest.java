@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -80,6 +81,26 @@ class TrouvaillesTest {
         for (String name : blocks.getKeys(false)) {
             assertTrue(blocks.getString(name).matches("#[0-9A-F]{6}"), name);
         }
+    }
+
+    @Test
+    void lesReponsesSEspacentQuandLesMineraisSEnchainent() {
+        assertTrue(TrouvaillesModule.tooSoon(900, 1000, 0));
+        assertFalse(TrouvaillesModule.tooSoon(1100, 1000, 0));
+        assertTrue(TrouvaillesModule.tooSoon(1100, 1000, 3));
+        assertFalse(TrouvaillesModule.tooSoon(0, 0, 7), "un moment sans repos répond toujours");
+        // un mur de générateurs qui sort du fer à chaque coup : combien de réponses en une minute
+        int answers = 0;
+        int streak = 0;
+        long last = -60_000;
+        for (long now = 0; now < 60_000; now += 100) {
+            if (!TrouvaillesModule.tooSoon(now - last, 1000, streak)) {
+                streak = now - last <= 12_000 ? Math.min(streak + 1, 7) : 0;
+                last = now;
+                answers++;
+            }
+        }
+        assertTrue(answers <= 12, answers + " réponses par minute");
     }
 
     @Test

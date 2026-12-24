@@ -72,13 +72,18 @@ final class MomentPackets {
     }
 
     /**
+     * Le paquet de la caméra porte aussi l'état du vol : chez un joueur qui peut voler, il pourrait le couper à l'instant où il
+     * décolle. Sur Bedrock (pseudo en « . »), il changerait sa vraie vitesse.
+     */
+    static boolean canMoveCamera(Player player) {
+        return !player.getAllowFlight() && !player.getName().startsWith(".");
+    }
+
+    /**
      * Resserre le champ de vision de « strength » pour cent (0 : le rend). Le client le déduit de la vitesse de marche qu'on lui
      * annonce ; sa vraie vitesse, un attribut du serveur, ne change pas.
      */
     static void camera(Player player, float strength) {
-        if (player.getGameMode() == GameMode.SPECTATOR) {
-            return;
-        }
         float walk = player.getWalkSpeed() / 2;
         // champ = (vitesse / marche annoncée + 1) / 2
         float announced = strength <= 0 ? walk : walk / (1 - 2 * strength / 100);

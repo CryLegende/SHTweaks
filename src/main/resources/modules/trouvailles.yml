@@ -77,11 +77,12 @@ blocs:
 #   notes          « tick son volume hauteur ». Le tick compte depuis le début (20 par seconde). 1.0 est la note de base, 1.26
 #                  la tierce, 1.5 la quinte, 2.0 l'octave.
 #   particules     « tick PARTICULE nombre étalement vitesse ». DUST prend la couleur du minerai.
-#   camera         « force ticks » : le champ de vision se resserre (en %, 15 au plus) puis revient. Le réglage « Effets de
-#                  champ de vision » du jeu l'atténue chez qui le veut.
+#   camera         « force ticks » : le champ de vision se resserre (en %, 15 au plus) puis revient. Rien pour un joueur qui
+#                  peut voler, ni sur Bedrock. Le réglage « Effets de champ de vision » du jeu l'atténue chez qui le veut.
 #   texte          Au-dessus du viseur. {nom} : ce que donne le minerai, dans la langue du joueur. Vide : pas de texte.
 #   taille, duree  Taille du texte, et temps où il reste, en ticks.
-#   repos-secondes Ce moment se tait si une autre trouvaille vient d'avoir lieu il y a moins de ce nombre de secondes.
+#   repos-secondes Ce moment se tait si une autre trouvaille a répondu il y a moins de ce nombre de secondes ; ce temps s'allonge
+#                  d'autant à chaque trouvaille de suite, pour qu'un mur de générateurs ne sonne pas sans arrêt.
 moments:
   # Un bloc sur dix à un sur vingt-cinq : le charbon d'un générateur à lave. Une note et un peu de poussière, sans texte : le nom
   # est déjà sur l'objet au sol.
@@ -101,6 +102,7 @@ moments:
     texte: "{nom}"
     taille: 1.2
     duree: 20
+    repos-secondes: 1
   # Un sur soixante-cinq à un sur deux cents : l'or.
   moyen:
     notes:
