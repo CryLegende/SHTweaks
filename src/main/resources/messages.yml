@@ -284,6 +284,7 @@ jumppads:
   invalid-target: '&7&l« &c&lSH &8&l» &7Une plaque de saut se pose sur une &cplaque de pression &7ou un &cbloc de slime&7.'
   already-exists: '&7&l« &c&lSH &8&l» &7Il y a déjà une plaque de saut &cici&7.'
   invalid-number: '&7&l« &c&lSH &8&l» &c{value} &7n''est pas un nombre valide.'
+  invalid-particle: '&7&l« &c&lSH &8&l» &7La particule &c{value} &7n''est pas utilisable. Essayez &cFLAME&7, &cCLOUD &7ou &cHEART&7.'
   max-power: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas dépasser une puissance de &c{max}&7.'
   created: '&7&l« &a&lSH &8&l» &7Plaque de saut &acréée &7(puissance &a{power}&7, angle &a{angle}°&7).'
   deleted: '&7&l« &a&lSH &8&l» &7Plaque de saut &asupprimée&7.'

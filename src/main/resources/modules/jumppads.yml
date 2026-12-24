@@ -12,8 +12,7 @@
 #  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
 #  jumppads relit ce seul fichier : s'il est illisible, le module garde ses
 #  réglages d'avant et la console donne la ligne fautive. Les plaques de
-#  jumppads/pads.yml ne sont pas relues : celles en mémoire font foi (il l'est
-#  seulement s'il était illisible au démarrage).
+#  jumppads/pads.yml sont relues en même temps, avec la même règle.
 #
 #  Commandes (create, delete, set et info demandent un joueur) :
 #    /shtweaks jumppads create [puissance] [angle] [direction|auto|here]

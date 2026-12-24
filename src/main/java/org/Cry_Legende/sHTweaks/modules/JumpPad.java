@@ -2,7 +2,6 @@ package org.Cry_Legende.sHTweaks.modules;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.List;
@@ -79,9 +78,5 @@ final class JumpPad {
         section.set("direction", direction);
         section.set("particle", particle);
         section.set("permission", permission);
-    }
-
-    Location center(World w) {
-        return new Location(w, x + 0.5, y + (plate == Material.SLIME_BLOCK ? 1.05 : 0.1), z + 0.5);
     }
 }

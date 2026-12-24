@@ -79,7 +79,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("essentials", () -> new EssentialsModule())
                     .contents("zones.areas", "tempblocks.regions", "tempblocks.blacklist", "eggs.worlds"),
             ModuleType.of("raccourcis", () -> new RaccourcisModule()).contents("touche-f.actions"),
-            ModuleType.of("jumppads", () -> new JumpPadsModule()),
+            ModuleType.of("jumppads", () -> new JumpPadsModule()).dataFiles("jumppads/pads.yml"),
             ModuleType.of("autotool", () -> new AutoToolModule()).contents("worlds.list", "block-blacklist"),
             ModuleType.of("customcrafting", () -> new CustomCraftingModule())
                     .contents("recettes-desactivees", "crafts-bloques", "recettes"),

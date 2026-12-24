@@ -8,7 +8,9 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
@@ -31,8 +33,6 @@ import org.bukkit.util.Vector;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -43,6 +43,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -71,10 +72,12 @@ public final class JumpPadsModule extends Module {
     // Joueurs à qui le module a donné allowFlight pour la durée du vol
     private final Set<UUID> flightGranted = ConcurrentHashMap.newKeySet();
     private final Set<BukkitTask> flights = ConcurrentHashMap.newKeySet();
+    /** Traînées des plaques déjà cherchées, par leur nom : un nom faux n'est signalé qu'une fois. */
+    private final Map<String, Particle> trails = new ConcurrentHashMap<>();
     // Plaques illisibles de jumppads/pads.yml, réécrites telles quelles à la sauvegarde
     private final Map<String, Object> unreadablePads = new ConcurrentHashMap<>();
-    // Faux si jumppads/pads.yml n'a pas pu être lu : on ne le réécrit pas
-    private volatile boolean padsReadable = true;
+    /** Une plaque a changé depuis la dernière écriture du fichier. */
+    private final AtomicBoolean unsaved = new AtomicBoolean();
     private File padsFile;
 
     private double maxPower;
@@ -83,9 +86,9 @@ public final class JumpPadsModule extends Module {
     private boolean trailEnabled;
     private Particle.DustOptions trailDust;
     private int trailDensity;
-    private boolean soundEnabled;
+    /** null : aucun son au départ. */
+    private Sound sound;
     private boolean soundWorld;
-    private String soundName;
     private float soundVolume;
     private float soundPitch;
     private boolean visualizerEnabled;
@@ -113,31 +116,31 @@ public final class JumpPadsModule extends Module {
         launchWalking = c.getBoolean("launch-in-walking-direction", true);
         blockTeleporting = c.getBoolean("block-teleporting", true);
         trailEnabled = c.getBoolean("trail.enabled", true);
-        trailDust = new Particle.DustOptions(parseColor(c.getString("trail.color", "red")), 1.0f);
+        trailDust = new Particle.DustOptions(parseColor("trail.color", c.getString("trail.color", "red")), 1.0f);
         trailDensity = Math.max(1, c.getInt("trail.density", 1));
-        soundEnabled = c.getBoolean("sound.enabled", true);
+        String soundName = c.getString("sound.name", "entity.wind_charge.wind_burst");
+        sound = c.getBoolean("sound.enabled", true) ? Sounds.sound(soundName) : null;
+        if (sound == null && c.getBoolean("sound.enabled", true) && !Sounds.silent(soundName)) {
+            warn("sound.name", "son inconnu « " + soundName + " », ignoré.");
+        }
         soundWorld = c.getBoolean("sound.world", false);
-        soundName = c.getString("sound.name", "entity.wind_charge.wind_burst");
         soundVolume = (float) c.getDouble("sound.volume", 0.7);
         soundPitch = (float) c.getDouble("sound.pitch", 1.1);
         visualizerEnabled = c.getBoolean("visualizer.enabled", true);
         visualizerParticle = parseParticle(c.getString("visualizer.particle", "DUST"), Particle.DUST);
-        visualizerDust = new Particle.DustOptions(parseColor(c.getString("visualizer.color", "red")), 1.0f);
+        visualizerDust = new Particle.DustOptions(parseColor("visualizer.color", c.getString("visualizer.color", "red")), 1.0f);
         visualizerRadius = c.getDouble("visualizer.radius", 0.5);
         double viewDistance = c.getDouble("visualizer.view-distance", 32);
         visualizerViewDistanceSquared = viewDistance * viewDistance;
         visualizerSpeed = c.getDouble("visualizer.rotation-speed", 2);
-        // Une particule et non un évènement du monde : END_GATEWAY_SPAWN (l'ancien launch-effect) jouait son propre son
-        // d'explosion à tous les joueurs autour, AFK compris, quel que soit sound.world. Une particule est muette.
         launchParticle = null;
         launchCount = Math.max(1, c.getInt("launch-particle.count", 1));
         if (c.getBoolean("launch-particle.enabled", true)) {
-            Particle p = parseParticle(c.getString("launch-particle.particle", "GUST"), null);
-            if (p != null && p.getDataType() != Void.class) {
-                warn("launch-particle.particle", "la particule « " + p.name() + " » demande des données, prenez-en une sans (GUST, CLOUD, POOF…).");
-                p = null;
+            launchParticle = parseParticle(c.getString("launch-particle.particle", "GUST"), null);
+            if (launchParticle == Particle.DUST) {
+                warn("launch-particle.particle", "la particule « DUST » demande une couleur, prenez-en une sans (GUST, CLOUD, POOF…).");
+                launchParticle = null;
             }
-            launchParticle = p;
         }
         cleanUp = c.getBoolean("clean-up", true);
 
@@ -164,6 +167,7 @@ public final class JumpPadsModule extends Module {
         flightGranted.clear();
         launched.clear();
         fallProtected.clear();
+        savePads();
     }
 
     // ------------------------------------------------------------------ données
@@ -174,17 +178,10 @@ public final class JumpPadsModule extends Module {
             try {
                 yaml.load(padsFile);
             } catch (IOException | InvalidConfigurationException e) {
-                // Une configuration vide serait écrite à la sauvegarde suivante : toutes les plaques seraient effacées
-                padsReadable = false;
-                plugin.getLogger().severe("jumppads/pads.yml illisible, les plaques ne seront pas sauvegardées pour ne pas l'écraser : "
-                        + e.getMessage());
-                return;
+                // Le module ne démarre pas : partir d'une liste vide effacerait toutes les plaques à la première écriture
+                throw new IllegalStateException("jumppads/pads.yml illisible", e);
             }
         }
-        padsReadable = true;
-        pads.clear();
-        padCells.clear();
-        unreadablePads.clear();
         ConfigurationSection root = yaml.getConfigurationSection("JumpPads");
         if (root == null) {
             return;
@@ -222,10 +219,27 @@ public final class JumpPadsModule extends Module {
         return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
     }
 
-    /** Écrit les plaques à côté puis les met en place d'un coup : une écriture interrompue laisse l'ancien fichier. */
+    /** Retire la plaque de la liste et du filtre des déplacements ; faux s'il n'y en a pas à cet endroit. */
+    private boolean removePad(String key) {
+        JumpPad pad = pads.remove(key);
+        if (pad == null) {
+            return false;
+        }
+        Set<Long> cells = padCells.get(pad.world);
+        if (cells != null) {
+            cells.remove(cell(pad.x, pad.y, pad.z));
+        }
+        return true;
+    }
+
+    /** Une plaque a changé : le fichier est récrit hors du fil du jeu. */
+    private void saveSoon() {
+        unsaved.set(true);
+        plugin.getServer().getAsyncScheduler().runNow(plugin, task -> savePads());
+    }
+
     private synchronized void savePads() {
-        if (!padsReadable) {
-            plugin.getLogger().warning("jumppads : pads.yml n'a pas pu être lu, sauvegarde ignorée.");
+        if (!unsaved.getAndSet(false)) {
             return;
         }
         YamlConfiguration yaml = new YamlConfiguration();
@@ -234,15 +248,10 @@ public final class JumpPadsModule extends Module {
             pad.save(root.createSection(pad.key()));
         }
         unreadablePads.forEach(root::set);
-        File temp = new File(padsFile.getParentFile(), padsFile.getName() + ".ecriture");
         try {
-            padsFile.getParentFile().mkdirs();
-            yaml.save(temp);
-            Files.move(temp.toPath(), padsFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            DataFiles.write(padsFile.toPath(), yaml.saveToString());
         } catch (IOException e) {
             plugin.getLogger().severe("jumppads : sauvegarde de pads.yml impossible : " + e.getMessage());
-        } finally {
-            temp.delete();
         }
     }
 
@@ -387,7 +396,8 @@ public final class JumpPadsModule extends Module {
     private Particle resolveTrail(JumpPad pad) {
         String particle = pad.particle;
         if (particle != null) {
-            return particle.equalsIgnoreCase("NONE") ? null : parseParticle(particle, Particle.DUST);
+            return particle.equalsIgnoreCase("NONE") ? null
+                    : trails.computeIfAbsent(particle, name -> parseParticle(name, Particle.DUST));
         }
         return trailEnabled ? Particle.DUST : null;
     }
@@ -397,11 +407,11 @@ public final class JumpPadsModule extends Module {
         if (launchParticle != null) {
             loc.getWorld().spawnParticle(launchParticle, loc.getX(), loc.getY() + 0.2, loc.getZ(), launchCount, 0.2, 0.05, 0.2, 0.0);
         }
-        if (soundEnabled) {
+        if (sound != null) {
             if (soundWorld) {
-                loc.getWorld().playSound(loc, soundName, SoundCategory.PLAYERS, soundVolume, soundPitch);
+                loc.getWorld().playSound(loc, sound, SoundCategory.PLAYERS, soundVolume, soundPitch);
             } else {
-                player.playSound(loc, soundName, SoundCategory.PLAYERS, soundVolume, soundPitch);
+                player.playSound(loc, sound, SoundCategory.PLAYERS, soundVolume, soundPitch);
             }
         }
     }
@@ -434,8 +444,8 @@ public final class JumpPadsModule extends Module {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        if (cleanUp && !pads.isEmpty() && pads.remove(JumpPad.key(event.getBlock().getLocation())) != null) {
-            savePads();
+        if (cleanUp && !pads.isEmpty() && removePad(JumpPad.key(event.getBlock().getLocation()))) {
+            saveSoon();
             send(event.getPlayer(), "broken");
         }
     }
@@ -576,12 +586,8 @@ public final class JumpPadsModule extends Module {
         }
         switch (sub) {
             case "delete" -> {
-                pads.remove(key);
-                Set<Long> cells = padCells.get(pad.world);
-                if (cells != null) {
-                    cells.remove(cell(pad.x, pad.y, pad.z));
-                }
-                savePads();
+                removePad(key);
+                saveSoon();
                 send(player, "deleted");
             }
             case "info" -> {
@@ -607,7 +613,7 @@ public final class JumpPadsModule extends Module {
         if (power == null || angle == null) {
             return;
         }
-        if (power > maxPower && !has(player, "bypass.maxpower")) {
+        if (Math.abs(power) > maxPower && !has(player, "bypass.maxpower")) {
             send(player, "max-power", "max", fmt(maxPower));
             return;
         }
@@ -624,7 +630,7 @@ public final class JumpPadsModule extends Module {
         pad.owners.add(player.getUniqueId().toString());
         pads.put(key, pad);
         indexPad(pad);
-        savePads();
+        saveSoon();
         send(player, "created", "power", fmt(power), "angle", fmt(angle));
     }
 
@@ -642,7 +648,7 @@ public final class JumpPadsModule extends Module {
                 if (v == null) {
                     return;
                 }
-                if (v > maxPower && !has(player, "bypass.maxpower")) {
+                if (Math.abs(v) > maxPower && !has(player, "bypass.maxpower")) {
                     send(player, "max-power", "max", fmt(maxPower));
                     return;
                 }
@@ -668,14 +674,20 @@ public final class JumpPadsModule extends Module {
                     pad.direction = v;
                 }
             }
-            case "particle" -> pad.particle = none ? "NONE" : value.toUpperCase(Locale.ROOT);
+            case "particle" -> {
+                if (!none && parseParticle(value, null) == null) {
+                    send(player, "invalid-particle", "value", value);
+                    return;
+                }
+                pad.particle = none ? "NONE" : value.toUpperCase(Locale.ROOT);
+            }
             case "permission" -> pad.permission = none ? null : value;
             default -> {
                 send(player, "set-usage");
                 return;
             }
         }
-        savePads();
+        saveSoon();
         send(player, "set", "key", field, "value", value);
     }
 
@@ -708,14 +720,23 @@ public final class JumpPadsModule extends Module {
     }
 
     private static boolean isPadMaterial(Material material) {
-        return material == Material.SLIME_BLOCK || material.name().endsWith("_PRESSURE_PLATE");
+        return material == Material.SLIME_BLOCK || Tag.PRESSURE_PLATES.isTagged(material);
     }
 
     private Double parseDouble(CommandSender sender, String raw) {
-        try {
-            return Double.parseDouble(raw);
-        } catch (NumberFormatException e) {
+        Double value = number(raw);
+        if (value == null) {
             send(sender, "invalid-number", "value", raw);
+        }
+        return value;
+    }
+
+    /** Le nombre écrit, null s'il n'en est pas un. « NaN » et « Infinity », que Java accepte, lanceraient le joueur nulle part. */
+    static Double number(String raw) {
+        try {
+            double value = Double.parseDouble(raw);
+            return Double.isFinite(value) ? value : null;
+        } catch (NumberFormatException e) {
             return null;
         }
     }
@@ -724,7 +745,10 @@ public final class JumpPadsModule extends Module {
         return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.1f", value);
     }
 
-    /** Accepte les anciens noms de particules (REDSTONE, SLIME), les noms en capitales et les identifiants du jeu. */
+    /**
+     * Accepte les anciens noms de particules (REDSTONE, SLIME), les noms en capitales et les identifiants du jeu. Une
+     * particule inconnue, ou qui demande plus qu'une couleur (un bloc, un objet...), est signalée et remplacée.
+     */
     private Particle parseParticle(String name, Particle fallback) {
         if (name == null) {
             return fallback;
@@ -737,25 +761,26 @@ public final class JumpPadsModule extends Module {
             return Particle.ITEM_SLIME;
         }
         Particle particle = NomsJeu.particule(name, plugin.getLogger(), "modules/jumppads.yml › particule de plaque de saut");
+        if (particle != null && particle != Particle.DUST && particle.getDataType() != Void.class) {
+            plugin.getLogger().warning("jumppads : la particule « " + name + " » demande des données, prenez-en une sans (GUST, CLOUD, POOF…).");
+            particle = null;
+        }
         return particle == null ? fallback : particle;
     }
 
-    private static Color parseColor(String raw) {
-        if (raw == null) {
-            return Color.RED;
-        }
-        if (raw.startsWith("#") && raw.length() == 7) {
-            try {
-                return Color.fromRGB(Integer.parseInt(raw.substring(1), 16));
-            } catch (NumberFormatException ignored) {
-                return Color.RED;
-            }
-        }
+    /** Couleur #RRGGBB ou nom de couleur ; illisible, rouge avec un avertissement. */
+    private Color parseColor(String key, String raw) {
         try {
-            Object value = Color.class.getField(raw.toUpperCase(Locale.ROOT)).get(null);
-            return value instanceof Color color ? color : Color.RED;
-        } catch (ReflectiveOperationException e) {
-            return Color.RED;
+            if (raw.startsWith("#") && raw.length() == 7) {
+                return Color.fromRGB(Integer.parseInt(raw.substring(1), 16));
+            }
+            if (Color.class.getField(raw.toUpperCase(Locale.ROOT)).get(null) instanceof Color color) {
+                return color;
+            }
+        } catch (NumberFormatException | ReflectiveOperationException e) {
+            // avertissement ci-dessous
         }
+        warn(key, "couleur « " + raw + " » illisible (nom de couleur ou #RRGGBB), rouge à la place.");
+        return Color.RED;
     }
 }
