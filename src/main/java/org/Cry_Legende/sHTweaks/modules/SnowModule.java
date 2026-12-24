@@ -13,7 +13,6 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.LongAdder;
 
@@ -172,10 +171,9 @@ public final class SnowModule extends Module {
     /** Résumé des compteurs depuis le démarrage du module. */
     private String stats() {
         long n = waves.sum();
-        return String.format(Locale.ROOT,
-                "%d min, %d vagues (%.1f µs sur le fil du serveur, %.1f µs en asynchrone par vague), %d joueurs vus, %d flocons envoyés",
-                (System.nanoTime() - startedAt) / 60_000_000_000L, n, n == 0 ? 0.0 : syncNanos.sum() / 1000.0 / n,
-                n == 0 ? 0.0 : asyncNanos.sum() / 1000.0 / n, viewersSeen.sum(), flakes.sum());
+        return text("stats-detail", "minutes", minutesSince(startedAt), "waves", String.valueOf(n),
+                "cost", micros(syncNanos.sum(), n, 1), "asynccost", micros(asyncNanos.sum(), n, 1),
+                "players", String.valueOf(viewersSeen.sum()), "flakes", String.valueOf(flakes.sum()));
     }
 
     @Override

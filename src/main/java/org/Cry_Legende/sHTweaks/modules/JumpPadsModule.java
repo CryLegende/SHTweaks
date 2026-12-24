@@ -709,14 +709,9 @@ public final class JumpPadsModule extends Module {
 
     /** Résumé des compteurs depuis le démarrage du module. */
     private String stats() {
-        long sampled = sampledMoves.sum();
-        long n = passes.sum();
-        return String.format(Locale.ROOT,
-                "%d min, %d plaques, %d déplacements examinés (%.2f µs chacun, un sur 64 mesuré), %d lancers, "
-                        + "cercles : %.1f µs par passage",
-                (System.nanoTime() - startedAt) / 60_000_000_000L, pads.size(), moves.sum(),
-                sampled == 0 ? 0.0 : sampledNanos.sum() / 1000.0 / sampled, launches.sum(),
-                n == 0 ? 0.0 : passNanos.sum() / 1000.0 / n);
+        return text("stats-detail", "minutes", minutesSince(startedAt), "pads", String.valueOf(pads.size()),
+                "moves", String.valueOf(moves.sum()), "cost", micros(sampledNanos.sum(), sampledMoves.sum(), 2),
+                "launches", String.valueOf(launches.sum()), "circlecost", micros(passNanos.sum(), passes.sum(), 1));
     }
 
     private static boolean isPadMaterial(Material material) {

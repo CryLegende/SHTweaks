@@ -543,15 +543,13 @@ public final class RedstoneLimitModule extends Module {
 
     /** Résumé des compteurs depuis le démarrage du module. */
     private String stats() {
-        long n = samples.sum();
         long rounds = replayRounds.sum();
-        return String.format(Locale.ROOT,
-                "%d min, %d allumages comptés (%.2f µs chacun), %d refusés, %d blocs relancés (%.2f ms par relance), "
-                        + "%d poussées de piston refusées, blocs freinés montrés %d fois (%.0f µs chacune)",
-                (System.nanoTime() - startedAt) / 60_000_000_000L,
-                counted.sum(), n == 0 ? 0.0 : sampleNanos.sum() / 1000.0 / n,
-                refusals.sum(), replays.sum(), rounds == 0 ? 0.0 : replayNanos.sum() / 1_000_000.0 / rounds,
-                pistons.sum(), shows.sum(), shows.sum() == 0 ? 0.0 : showNanos.sum() / 1000.0 / shows.sum());
+        return text("stats-detail", "minutes", minutesSince(startedAt),
+                "counted", String.valueOf(counted.sum()), "cost", micros(sampleNanos.sum(), samples.sum(), 2),
+                "refused", String.valueOf(refusals.sum()), "replayed", String.valueOf(replays.sum()),
+                "replaycost", String.format(Locale.ROOT, "%.2f", rounds == 0 ? 0.0 : replayNanos.sum() / 1_000_000.0 / rounds),
+                "pistons", String.valueOf(pistons.sum()), "shows", String.valueOf(shows.sum()),
+                "showcost", micros(showNanos.sum(), shows.sum(), 0));
     }
 
     @Override

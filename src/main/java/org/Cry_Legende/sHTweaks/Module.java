@@ -15,6 +15,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -109,6 +110,16 @@ public abstract class Module implements Listener {
     protected final String text(String key, String... replacements) {
         String text = plugin.messages().text(id + "." + key, replacements);
         return text == null ? "" : text;
+    }
+
+    /** Minutes depuis cet instant ({@link System#nanoTime}), pour un message de mesures. */
+    protected static String minutesSince(long startedNanos) {
+        return String.valueOf((System.nanoTime() - startedNanos) / 60_000_000_000L);
+    }
+
+    /** Durée moyenne en microsecondes, pour un message de mesures ; 0 quand rien n'a été mesuré. */
+    protected static String micros(long nanos, long count, int decimals) {
+        return String.format(Locale.ROOT, "%." + decimals + "f", count == 0 ? 0.0 : nanos / 1000.0 / count);
     }
 
     /** Vrai quand le module démarre à cause de /shtweaks reload, sur un serveur qui tourne. */

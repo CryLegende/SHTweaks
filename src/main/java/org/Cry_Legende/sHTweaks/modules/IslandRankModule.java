@@ -121,13 +121,10 @@ public final class IslandRankModule extends Module {
 
     /** Résumé des compteurs depuis le démarrage du module. */
     private String stats() {
-        long n = checks.sum();
-        return String.format(Locale.ROOT,
-                "%d min, %d vérifications (%.1f µs chacune), %d montées, %d paliers, %d dépassées annoncées, "
-                        + "%d en attente du délai",
-                (System.nanoTime() - startedAt) / 60_000_000_000L,
-                n, n == 0 ? 0.0 : checkNanos.sum() / 1000.0 / n,
-                climbs.sum(), tierAnnouncements.sum(), overtaken.sum(), waiting.sum());
+        return text("stats-detail", "minutes", minutesSince(startedAt),
+                "checks", String.valueOf(checks.sum()), "cost", micros(checkNanos.sum(), checks.sum(), 1),
+                "climbs", String.valueOf(climbs.sum()), "tiers", String.valueOf(tierAnnouncements.sum()),
+                "overtaken", String.valueOf(overtaken.sum()), "waiting", String.valueOf(waiting.sum()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

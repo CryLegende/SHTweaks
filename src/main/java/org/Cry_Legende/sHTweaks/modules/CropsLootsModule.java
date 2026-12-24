@@ -495,9 +495,8 @@ public final class CropsLootsModule extends Module {
 
     private String stats() {
         long n = handled.sum();
-        double seconds = Math.max(1e-3, (System.nanoTime() - startedAt) / 1e9);
-        return String.format(Locale.ROOT, "%d culture(s) traitée(s) en %.0f s, %d loot(s), %.2f µs par culture en moyenne",
-                n, seconds, found.sum(), n == 0 ? 0.0 : handledNanos.sum() / 1000.0 / n);
+        return text("stats-detail", "minutes", minutesSince(startedAt), "crops", String.valueOf(n),
+                "loots", String.valueOf(found.sum()), "cost", micros(handledNanos.sum(), n, 2));
     }
 
     /** Écrit dans SHLogs ; sans lui, rien n'est écrit (jamais dans la console : trop de lignes). */

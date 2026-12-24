@@ -73,6 +73,8 @@ refill:
   separator: ' &8• '
   # /shtweaks refill stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Recharge automatique, &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus (aussi écrit dans la console à l'arrêt du module). Coûts en µs.
+  stats-detail: '{minutes} min, {clicks} clics suivis ({clickcost} µs chacun), {slots} cases contrôlées ({slotcost} µs chacune), {refills} recharges dont {frompages} depuis une autre page ({searches} recherches dans les pages, {searchcost} µs chacune), {counts} comptes de ce qui reste ({countcost} µs chacun)'
 
 trouvailles:
   # Joueur qui allume ou éteint les trouvailles (menu /settings).
@@ -85,6 +87,8 @@ trouvailles:
   player-disabled: '&7&l« &a&lSH &8&l» &7Trouvailles &aéteintes &7pour &a{player}&7.'
   # /shtweaks trouvailles stats. {stats} : réponses jouées et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Trouvailles, &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus (aussi écrit dans la console à l'arrêt du module). {played} : réponses de chaque moment.
+  stats-detail: '{minutes} min, {played}, {silent} restées muettes (trop rapprochées), {cost} µs par réponse'
 
 condense:
   # /condense allpages. {items} : objets compactés, {blocks} : blocs obtenus, {pages} : pages où quelque chose a été
@@ -118,6 +122,8 @@ islandrank:
   usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks islandrank stats'
   # /shtweaks islandrank stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Annonces de classement, &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus (aussi écrit dans la console à l'arrêt du module). {cost} en µs.
+  stats-detail: '{minutes} min, {checks} vérifications ({cost} µs chacune), {climbs} montées, {tiers} paliers, {overtaken} dépassées annoncées, {waiting} en attente du délai'
 
 visites:
   # Un visiteur vient d'arriver sur l'île. {visiteur} : son pseudo. Les deux boutons suivent sur la même ligne, et se cliquent.
@@ -149,6 +155,8 @@ redstonelimit:
   usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks redstonelimit &7<&estats&7|&eshow&7>'
   # /shtweaks redstonelimit stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Limite de redstone, &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus (aussi écrit dans la console à l'arrêt du module).
+  stats-detail: '{minutes} min, {counted} allumages comptés ({cost} µs chacun), {refused} refusés, {replayed} blocs relancés ({replaycost} ms par relance), {pistons} poussées de piston refusées, blocs freinés montrés {shows} fois ({showcost} µs chacune)'
 
 void:
   # Joueur ramené au point de retour après une chute dans le vide. Vide : rien.
@@ -262,6 +270,8 @@ cropsloots:
   given: '&7&l« &a&lSH &8&l» &7Loot &a{name} &7donné à &a{player}&7.'
   # {stats} : cultures traitées, loots, coût moyen
   stats: '&7&l« &e&lSH &8&l» &7Récolte : &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus (aussi écrit dans la console à l'arrêt du module). {cost} en µs.
+  stats-detail: '{minutes} min, {crops} culture(s) traitée(s), {loots} loot(s), {cost} µs par culture en moyenne'
 
 raccourcis:
   # /shtweaks raccourcis mode. {subs} : sous-commandes, {player} : joueur visé, {mode} : nom du mode
@@ -302,6 +312,8 @@ jumppads:
   info-particle-default: 'défaut'
   # /shtweaks jumppads stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Plaques de saut : &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus. Coûts en µs.
+  stats-detail: '{minutes} min, {pads} plaques, {moves} déplacements examinés ({cost} µs chacun, un sur 64 mesuré), {launches} lancers, cercles : {circlecost} µs par passage'
 
 autotool:
   # /autotool
@@ -311,6 +323,8 @@ autotool:
   # /shtweaks autotool. {stats} : compteurs et coût mesuré depuis le démarrage du module
   admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks autotool &7<&estats&7>.'
   stats: '&7&l« &e&lSH &8&l» &7AutoTool : &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus. {cost} en µs.
+  stats-detail: '{minutes} min, {clicks} clics sur un bloc examinés ({cost} µs chacun, un sur 16 mesuré), {hits} coups sur une entité, {switches} changements d''objet, {off} joueurs l''ont coupé'
 
 customcrafting:
   # Variables entre {...} selon le message.
@@ -372,6 +386,8 @@ snow:
   # /shtweaks snow. {stats} : vagues envoyées et coût mesuré depuis le démarrage du module
   admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks snow &7<&estats&7>.'
   stats: '&7&l« &e&lSH &8&l» &7Neige : &e{stats}&7.'
+  # Le {stats} de la ligne au-dessus. Coûts en µs par vague.
+  stats-detail: '{minutes} min, {waves} vagues ({cost} µs sur le fil du serveur, {asynccost} µs en asynchrone par vague), {players} joueurs vus, {flakes} flocons envoyés'
 
 appletree:
   # {name} et {type} : nom de l'entrée et origine (decay ou break) du drop. {commands} : sous-commandes permises à l'expéditeur.

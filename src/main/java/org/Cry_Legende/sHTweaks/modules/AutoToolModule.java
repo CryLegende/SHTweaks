@@ -356,11 +356,9 @@ public final class AutoToolModule extends Module implements CommandExecutor {
     // ------------------------------------------------------------------ commande d'administration
 
     private String stats() {
-        long n = sampled.sum();
-        return String.format(Locale.ROOT,
-                "%d min, %d clics sur un bloc examinés (%.2f µs chacun, un sur 16 mesuré), %d coups sur une entité, %d changements d'objet, %d joueurs l'ont coupé",
-                (System.nanoTime() - startedAt) / 60_000_000_000L, clicks.sum(), n == 0 ? 0.0 : sampledNanos.sum() / 1000.0 / n,
-                hits.sum(), switches.sum(), disabledPlayers.size());
+        return text("stats-detail", "minutes", minutesSince(startedAt), "clicks", String.valueOf(clicks.sum()),
+                "cost", micros(sampledNanos.sum(), sampled.sum(), 2), "hits", String.valueOf(hits.sum()),
+                "switches", String.valueOf(switches.sum()), "off", String.valueOf(disabledPlayers.size()));
     }
 
     @Override

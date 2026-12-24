@@ -344,13 +344,13 @@ public final class TrouvaillesModule extends Module {
     /** Résumé des compteurs depuis le démarrage du module. */
     private String stats() {
         long total = 0;
-        StringBuilder text = new StringBuilder();
-        for (String name : moments.keySet()) {
+        List<String> moments = new ArrayList<>();
+        for (String name : this.moments.keySet()) {
             long n = played.containsKey(name) ? played.get(name).sum() : 0;
             total += n;
-            text.append(", ").append(n).append(' ').append(name);
+            moments.add(n + " " + name);
         }
-        return String.format(Locale.ROOT, "%d min%s, %d restées muettes (trop rapprochées), %.0f µs par réponse",
-                (System.nanoTime() - startedAt) / 60_000_000_000L, text, silent.sum(), total == 0 ? 0 : nanos.sum() / 1000.0 / total);
+        return text("stats-detail", "minutes", minutesSince(startedAt), "played", String.join(", ", moments),
+                "silent", String.valueOf(silent.sum()), "cost", micros(nanos.sum(), total, 0));
     }
 }

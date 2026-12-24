@@ -181,20 +181,12 @@ public final class RefillModule extends Module {
 
     /** Résumé des compteurs depuis le démarrage du module. */
     private String stats() {
-        return String.format(Locale.ROOT,
-                "%d min, %d clics suivis (%.1f µs chacun), %d cases contrôlées (%.1f µs chacune), %d recharges dont %d "
-                        + "depuis une autre page (%d recherches dans les pages, %.1f µs chacune), %d comptes de ce qui "
-                        + "reste (%.1f µs chacun)",
-                (System.nanoTime() - startedAt) / 60_000_000_000L,
-                watches.sum(), average(watchNanos, watches),
-                checks.sum(), average(checkNanos, checks),
-                refills.sum() + pageRefills.sum(), pageRefills.sum(),
-                pageCalls.sum(), average(pageNanos, pageCalls), counts.sum(), average(countNanos, counts));
-    }
-
-    private static double average(LongAdder nanos, LongAdder count) {
-        long n = count.sum();
-        return n == 0 ? 0.0 : nanos.sum() / 1000.0 / n;
+        return text("stats-detail", "minutes", minutesSince(startedAt),
+                "clicks", String.valueOf(watches.sum()), "clickcost", micros(watchNanos.sum(), watches.sum(), 1),
+                "slots", String.valueOf(checks.sum()), "slotcost", micros(checkNanos.sum(), checks.sum(), 1),
+                "refills", String.valueOf(refills.sum() + pageRefills.sum()), "frompages", String.valueOf(pageRefills.sum()),
+                "searches", String.valueOf(pageCalls.sum()), "searchcost", micros(pageNanos.sum(), pageCalls.sum(), 1),
+                "counts", String.valueOf(counts.sum()), "countcost", micros(countNanos.sum(), counts.sum(), 1));
     }
 
     // --- Ce qui peut finir un stack ---
