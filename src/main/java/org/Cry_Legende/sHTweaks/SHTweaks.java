@@ -12,6 +12,7 @@ import org.Cry_Legende.sHTweaks.modules.EssentialsLegacyItems;
 import org.Cry_Legende.sHTweaks.modules.EssentialsModule;
 import org.Cry_Legende.sHTweaks.modules.EssentialsWorldGuard;
 import org.Cry_Legende.sHTweaks.modules.IslandQueueModule;
+import org.Cry_Legende.sHTweaks.modules.InvitationsModule;
 import org.Cry_Legende.sHTweaks.modules.IslandRankModule;
 import org.Cry_Legende.sHTweaks.modules.JumpPadsModule;
 import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
@@ -61,6 +62,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("redstonelimit", () -> new RedstoneLimitModule()).contents("per-block-types"),
             ModuleType.of("recount", () -> new RecountModule(), "SuperiorSkyblock2"),
             ModuleType.of("islandrank", () -> new IslandRankModule(), "SuperiorSkyblock2"),
+            ModuleType.of("invitations", () -> new InvitationsModule(), "SuperiorSkyblock2"),
             ModuleType.of("lavawarn", () -> new LavaWarnModule()),
             ModuleType.of("ambientsounds", () -> new AmbientSoundsModule()).contents("sounds"),
             ModuleType.of("refill", () -> new RefillModule()),

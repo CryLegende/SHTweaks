@@ -334,6 +334,17 @@ public final class CustomCraftingModule extends Module {
         event.getPlayer().discoverRecipes(bookRecipes);
     }
 
+    /**
+     * Première partie d'un joueur : les recettes entrent dans son livre sans bulle « Nouvelle recette ». À l'arrivée, elles
+     * couvraient le coin de son écran pendant dix secondes, au moment où il cherche quoi faire.
+     */
+    @EventHandler
+    public void onDiscover(org.bukkit.event.player.PlayerRecipeDiscoverEvent event) {
+        if (!event.getPlayer().hasPlayedBefore()) {
+            event.shouldShowNotification(false);
+        }
+    }
+
     /** Tous les objets non vides de la grille doivent porter un nom contenant le texte demandé. */
     private static boolean matrixMatches(CraftingInventory inventory, String filter) {
         for (ItemStack item : inventory.getMatrix()) {

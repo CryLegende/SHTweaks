@@ -1,0 +1,23 @@
+# ============================================================================
+#  SHTweaks · module invitations
+# ============================================================================
+#  Dit aux menus quelles invitations d'île sont encore valables.
+#  SuperiorSkyblock2 les oublie au bout de 5 minutes et n'en donne aucune
+#  variable : sans elles, « rejoindre » supprimait l'île de départ d'un joueur
+#  que personne n'avait invité.
+#
+#  enabled : true, le module tourne ; false, il est coupé et ses variables sont
+#  vides (le menu « rejoindre » répond alors qu'il n'y a pas d'invitation).
+#  Aucun autre réglage. Il lui faut SuperiorSkyblock2.
+#
+#  Placeholders :
+#    %shtweaks_invitations_par%
+#      les membres des îles qui l'invitent en ce moment, « ;Tom;Lea; »
+#    %shtweaks_invitations_recues%
+#      combien d'îles l'invitent en ce moment
+#    %shtweaks_invitations_envoyees%
+#      les joueurs que son île invite en ce moment, « ;Tom;Lea; ».
+#  Chercher « ;Tom; » dans la liste ne trouve pas « Tomas ».
+# ============================================================================
+
+enabled: true

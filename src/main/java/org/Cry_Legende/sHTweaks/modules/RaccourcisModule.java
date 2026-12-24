@@ -43,6 +43,9 @@ public final class RaccourcisModule extends Module {
     private static final NamespacedKey HINT_SEEN = new NamespacedKey("shfkey", "astuce-vue");
     @SuppressWarnings("deprecation")
     private static final NamespacedKey MENU_HINT_SEEN = new NamespacedKey("shfkey", "astuce-menu-vue");
+    /** Posée la première fois que la touche ouvre le menu : le joueur la connaît. */
+    @SuppressWarnings("deprecation")
+    private static final NamespacedKey MENU_USED = new NamespacedKey("shfkey", "menu-ouvert");
     @SuppressWarnings("deprecation")
     private static final NamespacedKey MODE_KEY = new NamespacedKey("shfkey", "mode");
 
@@ -92,6 +95,7 @@ public final class RaccourcisModule extends Module {
     private boolean keyEnabled;
     private List<Action> actions = List.of();
     private boolean menuActive;
+    private boolean menuForOldClients;
     private String newSince;
     private boolean viaVersion;
     private boolean worldGuard;
@@ -133,6 +137,7 @@ public final class RaccourcisModule extends Module {
         actions = List.copyOf(read);
         menuActive = config.getBoolean("touche-f.menu.actif", true);
         newSince = config.getString("touche-f.menu.nouveaux-depuis", "").trim();
+        menuForOldClients = config.getBoolean("touche-f.menu.anciens-clients", true);
 
         dataFile = new File(plugin.getDataFolder(), "raccourcis/data.yml");
         disabledPlayers.clear();
@@ -275,6 +280,7 @@ public final class RaccourcisModule extends Module {
         return switch (key) {
             case "is_enabled" -> isKeyEnabledFor(player) ? "true" : "false";
             case "mode" -> modeOf(player).id;
+            case "utilisee" -> player.getPersistentDataContainer().has(MENU_USED, PersistentDataType.BYTE) ? "oui" : "non";
             default -> null;
         };
     }
@@ -296,10 +302,15 @@ public final class RaccourcisModule extends Module {
         event.setCancelled(true);
         for (Action action : actions) {
             if (checkConditions(player, action)) {
-                // Menu rapide : les commandes « menu-commands » de l'action si elle en a, et seulement pour un client qui
-                // sait afficher un dialogue ; sinon les commandes de téléportation
-                boolean menu = mode == Mode.MENU && action.menuCommands() != null && supportsDialogs(player);
+                // Menu rapide : les commandes « menu-commands » de l'action si elle en a ; pour un client qui ne sait pas
+                // afficher un dialogue, seulement si « anciens-clients » dit que le menu a une version pour lui
+                boolean menu = mode == Mode.MENU && action.menuCommands() != null && (menuForOldClients || supportsDialogs(player));
                 List<String> commands = menu ? action.menuCommands() : action.commands();
+                if (menu && !player.getPersistentDataContainer().has(MENU_USED, PersistentDataType.BYTE)) {
+                    // une seconde plus tard : le menu qui s'ouvre voit encore un joueur qui découvre la touche
+                    player.getScheduler().runDelayed(plugin, task -> player.getPersistentDataContainer()
+                            .set(MENU_USED, PersistentDataType.BYTE, (byte) 1), null, 20L);
+                }
                 executeCommands(player, commands, action.asOp());
                 if (!commands.isEmpty()) {
                     showHintOnce(player, menu);
