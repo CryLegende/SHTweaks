@@ -25,14 +25,9 @@ import java.util.function.Supplier;
 public final class EssentialsModule extends Module {
 
     /** Une fonction connue : sa clé dans le fichier, qui la crée (seulement si elle tourne) et les plugins qu'il lui faut. */
-    private record FeatureType(String name, Supplier<EssentialsFeature> factory, List<String> requires, String retired) {
+    private record FeatureType(String name, Supplier<EssentialsFeature> factory, List<String> requires) {
         static FeatureType of(String name, Supplier<EssentialsFeature> factory, String... requires) {
-            return new FeatureType(name, factory, List.of(requires), null);
-        }
-
-        /** Le plugin dont la fonction a pris la place : tant qu'il est installé, la fonction ne tourne pas. */
-        FeatureType retires(String plugin) {
-            return new FeatureType(name, factory, requires, plugin);
+            return new FeatureType(name, factory, List.of(requires));
         }
     }
 
@@ -41,10 +36,10 @@ public final class EssentialsModule extends Module {
     private static final List<FeatureType> FEATURES = List.of(
             // Régions et mondes
             FeatureType.of("zones", () -> new EssentialsZonesFeature()),
-            FeatureType.of("tempblocks", () -> new EssentialsTempBlocks(), "WorldGuard").retires("SHTempBlocks"),
-            FeatureType.of("loadingscreen", () -> new EssentialsLoadingScreen(), "packetevents").retires("SHLoadingScreen"),
+            FeatureType.of("tempblocks", () -> new EssentialsTempBlocks(), "WorldGuard"),
+            FeatureType.of("loadingscreen", () -> new EssentialsLoadingScreen(), "packetevents"),
             // Nouveautés du jeu bloquées
-            FeatureType.of("gardefous", () -> new EssentialsGardeFous()).retires("SHGardeFous"),
+            FeatureType.of("gardefous", () -> new EssentialsGardeFous()),
             FeatureType.of("legacyitems", () -> new EssentialsLegacyItems()),
             // Objets, enclumes, améthyste, sculk, fours
             FeatureType.of("items", () -> new EssentialsItems()),
@@ -97,12 +92,6 @@ public final class EssentialsModule extends Module {
             ConfigurationSection section = config.getConfigurationSection(type.name());
             if (section == null || !section.getBoolean("enabled")) {
                 stopped.put(type.name(), "off");
-                continue;
-            }
-            if (type.retired() != null && plugin.getServer().getPluginManager().getPlugin(type.retired()) != null) {
-                plugin.getLogger().warning("essentials : fonction " + type.name() + " coupée, " + type.retired()
-                        + " est encore installé (ses fichiers seront repris au premier démarrage sans lui).");
-                stopped.put(type.name(), "retired " + type.retired());
                 continue;
             }
             String missing = type.requires().stream()
@@ -205,9 +194,7 @@ public final class EssentialsModule extends Module {
                 continue;
             }
             String why = stopped.getOrDefault(type.name(), "off");
-            if (why.startsWith("retired ")) {
-                send(sender, "function-retired", "function", type.name(), "plugin", why.substring("retired ".length()));
-            } else if (why.startsWith("missing ")) {
+            if (why.startsWith("missing ")) {
                 send(sender, "function-missing", "function", type.name(), "plugin", why.substring("missing ".length()));
             } else if (why.equals("failed")) {
                 send(sender, "function-failed", "function", type.name());

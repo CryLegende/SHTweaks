@@ -203,12 +203,11 @@ essentials:
   zones-off: '&7&l« &e&lSH &8&l» &7La fonction &ezones &7est coupée dans &emodules/essentials.yml&7.'
   # {zones} régions réglées, {players} joueurs qui ont quelque chose de donné, {crossings} franchissements de limite de région vus (toutes régions), {concerned} dont une région réglée, {entries} commandes d'entrée lancées, {avgcross} µs moyens par franchissement vu, {avgupdate} µs moyens pour appliquer une zone
   stats: '&7&l« &e&lSH &8&l» &e{zones} &7régions réglées, &e{players} &7joueur(s) touché(s). Depuis le démarrage : &e{crossings} &7franchissements de région vus, &e{concerned} &7dans une région réglée, &e{entries} &7commande(s) d''entrée lancée(s). Coût : &e{avgcross} µs &7par franchissement, &e{avgupdate} µs &7pour appliquer une zone.'
-  # /shtweaks essentials functions. {function} : nom de la fonction, {plugin} : le plugin qui manque ou qui l'a remplacée
+  # /shtweaks essentials functions. {function} : nom de la fonction, {plugin} : le plugin qui manque
   functions-header: '&7&l« &e&lSH &8&l» &7Fonctions du module essentials :'
   function-on: '&8 • &a{function} &7active'
   function-off: '&8 • &7{function} &8coupée'
   function-missing: '&8 • &c{function} &7coupée : &c{plugin} &7absent'
-  function-retired: '&8 • &c{function} &7coupée : &c{plugin} &7est encore installé'
   function-failed: '&8 • &c{function} &7coupée : erreur au démarrage, voir la console'
   # /shtweaks essentials loadingscreen quand la fonction est coupée
   loadingscreen-off: '&7&l« &e&lSH &8&l» &7La fonction &eloadingscreen &7est coupée dans &emodules/essentials.yml&7.'
@@ -396,8 +395,8 @@ command:
   no-permission: '&7&l« &c&lSH &8&l» &7Vous n''avez pas la &cpermission &7d''utiliser cette commande.'
   # /shtweaks sans argument ou avec une sous-commande inconnue. {subcommands} : celles que l'expéditeur peut utiliser
   usage-line: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtweaks &7<&e{subcommands}&7>'
-  # /shtweaks reload : un fichier est illisible, ce qu'il règle n'a pas changé. {file} : fichier, {error} : première
-  # ligne de l'erreur (avec son numéro de ligne)
+  # /shtweaks reload : un fichier est illisible, ce qu'il règle n'a pas changé. {file} : fichier, {error} : la ligne et ce
+  # qui n'y va pas
   file-error: '&7&l« &c&lSH &8&l» &c{file} &7est illisible, ses réglages d''avant restent en place : &c{error}'
   reloaded: '&7&l« &a&lSH &8&l» &7Configuration rechargée : &a{active}/{total} modules &7actifs.'
   # /shtweaks reload <module> avec un nom qui n'est à aucun module
@@ -410,5 +409,3 @@ command:
   module-error: '&8 • &c{module} &7coupé : &c{file} &7illisible'
   # Le module a démarré puis a rencontré une erreur (console)
   module-failed: '&8 • &c{module} &7coupé : erreur au démarrage, voir la console'
-  # Le plugin dont le module a pris la place est encore installé
-  module-retired: '&8 • &c{module} &7coupé : &c{plugin} &7est encore installé'

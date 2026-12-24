@@ -14,26 +14,20 @@ import java.util.function.Supplier;
  * @param contents        sections de contenu de son fichier : les entrées d'exemple du jar n'y sont jamais ajoutées
  *                        ni lues à la place d'une valeur absente
  * @param dataFiles       autres fichiers YAML qu'il lit (données) : illisibles, le module garde ce qu'il avait
- * @param retiredPlugin   plugin dont le module a pris la place : tant qu'il est installé, le module reste coupé et
- *                        son fichier n'est pas créé
  */
 record ModuleType(String id, Supplier<Module> factory, List<String> requiredPlugins, List<String> contents,
-                  List<String> dataFiles, String retiredPlugin) {
+                  List<String> dataFiles) {
 
     static ModuleType of(String id, Supplier<Module> factory, String... requiredPlugins) {
-        return new ModuleType(id, factory, List.of(requiredPlugins), List.of(), List.of(), null);
+        return new ModuleType(id, factory, List.of(requiredPlugins), List.of(), List.of());
     }
 
     ModuleType contents(String... sections) {
-        return new ModuleType(id, factory, requiredPlugins, List.of(sections), dataFiles, retiredPlugin);
+        return new ModuleType(id, factory, requiredPlugins, List.of(sections), dataFiles);
     }
 
     ModuleType dataFiles(String... files) {
-        return new ModuleType(id, factory, requiredPlugins, contents, List.of(files), retiredPlugin);
-    }
-
-    ModuleType retires(String plugin) {
-        return new ModuleType(id, factory, requiredPlugins, contents, dataFiles, plugin);
+        return new ModuleType(id, factory, requiredPlugins, contents, List.of(files));
     }
 
     /** Premier plugin requis absent ou désactivé, ou null s'ils sont tous là. */
@@ -44,10 +38,5 @@ record ModuleType(String id, Supplier<Module> factory, List<String> requiredPlug
             }
         }
         return null;
-    }
-
-    /** Le plugin remplacé s'il est encore installé (chargé, même pas encore démarré), sinon null. */
-    String retiredPluginPresent(PluginManager plugins) {
-        return retiredPlugin != null && plugins.getPlugin(retiredPlugin) != null ? retiredPlugin : null;
     }
 }

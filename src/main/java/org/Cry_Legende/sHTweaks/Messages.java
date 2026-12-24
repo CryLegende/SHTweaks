@@ -3,12 +3,9 @@ package org.Cry_Legende.sHTweaks;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
-import java.io.File;
-import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
@@ -25,14 +22,6 @@ public final class Messages {
 
     private Messages(YamlConfiguration file) {
         this.file = file;
-    }
-
-    /** Lit messages.yml. Un fichier illisible lève l'erreur : l'appelant garde ses textes actuels. */
-    static Messages load(Plugin plugin, File source) throws IOException, InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(source);
-        yaml.setDefaults(bundledYaml(plugin));
-        return new Messages(yaml);
     }
 
     /** messages.yml déjà lu, avec les textes du jar en valeurs par défaut. */

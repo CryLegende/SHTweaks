@@ -28,6 +28,7 @@ import org.Cry_Legende.sHTweaks.modules.TrouvaillesModule;
 import org.Cry_Legende.sHTweaks.modules.VisitesModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -52,13 +53,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     // () -> new X() et non X::new : la classe d'un module n'est chargée qu'à son démarrage, jamais quand un plugin
-    // qu'il demande manque (ses classes en dépendent)
+    // qu'il demande manque (ses classes en dépendent). contents : les sections dont le staff choisit lui-même les clés.
     private static final List<ModuleType> TYPES = List.of(
             ModuleType.of("doors", () -> new DoorsModule()),
             ModuleType.of("redstone", () -> new RedstoneModule(), "SuperiorSkyblock2"),
@@ -75,26 +74,24 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("void", () -> new VoidModule()).contents("worlds"),
             ModuleType.of("mobmoney", () -> new MobMoneyModule(), "Essentials").contents("mobs"),
             ModuleType.of("elevage", () -> new ElevageModule()).contents("profiles", "worlds", "exclusions"),
-            ModuleType.of(RepriseCropsLoots.MODULE, () -> new CropsLootsModule()).contents("crops")
-                    .dataFiles(RepriseCropsLoots.LOOTS).retires(RepriseCropsLoots.OLD_FOLDER),
+            ModuleType.of("cropsloots", () -> new CropsLootsModule()).contents("crops").dataFiles("cropsloots/loots.yml"),
             ModuleType.of("trouvailles", () -> new TrouvaillesModule()).contents("moments", "blocs"),
-            ModuleType.of("essentials", () -> new EssentialsModule()).contents(MigrationEssentials.CONTENTS.toArray(String[]::new)),
-            // Modules classiques qui ont repris le travail d'un plugin : tant qu'il est installé, le module reste coupé
-            ModuleType.of("raccourcis", () -> new RaccourcisModule()).contents("touche-f.actions").retires("SHFKey"),
-            ModuleType.of("jumppads", () -> new JumpPadsModule()).retires("SHJumpPads"),
-            ModuleType.of("autotool", () -> new AutoToolModule()).contents("worlds.list", "block-blacklist")
-                    .retires("SHAutoTool"),
+            ModuleType.of("essentials", () -> new EssentialsModule())
+                    .contents("zones.areas", "tempblocks.regions", "tempblocks.blacklist", "eggs.worlds"),
+            ModuleType.of("raccourcis", () -> new RaccourcisModule()).contents("touche-f.actions"),
+            ModuleType.of("jumppads", () -> new JumpPadsModule()),
+            ModuleType.of("autotool", () -> new AutoToolModule()).contents("worlds.list", "block-blacklist"),
             ModuleType.of("customcrafting", () -> new CustomCraftingModule())
-                    .contents("recettes-desactivees", "crafts-bloques", "recettes").retires("SHCustomCrafting"),
-            ModuleType.of("islandqueue", () -> new IslandQueueModule(), "SuperiorSkyblock2").retires("SHIslandQueue"),
-            ModuleType.of("snow", () -> new SnowModule()).contents("worlds").retires("SHSnow"),
-            ModuleType.of("appletree", () -> new AppleTreeModule()).contents("drops.*.items").retires("SHAppleTree"));
+                    .contents("recettes-desactivees", "crafts-bloques", "recettes"),
+            ModuleType.of("islandqueue", () -> new IslandQueueModule(), "SuperiorSkyblock2"),
+            ModuleType.of("snow", () -> new SnowModule()).contents("worlds"),
+            ModuleType.of("appletree", () -> new AppleTreeModule()).contents("drops.*.items"));
 
     /** Sous-commandes de /shtweaks, en plus de celle de chaque module actif qui en a une. */
     private static final List<String> SUBCOMMANDS = List.of("reload", "modules");
 
-    /** Commande d'un ancien plugin devenue alias de /shtweaks : elle mène à la commande de ce module. */
-    private static final Map<String, String> MODULE_ALIASES = Map.of("shcropsloots", RepriseCropsLoots.MODULE);
+    /** Alias de /shtweaks qui mène droit à la commande d'un module. */
+    private static final Map<String, String> MODULE_ALIASES = Map.of("shcropsloots", "cropsloots");
 
     // Lu aussi par PlaceholderAPI, qui peut interroger depuis un autre fil
     private final Map<String, Module> active = Collections.synchronizedMap(new LinkedHashMap<>());
@@ -103,30 +100,12 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     private Runnable unregisterPlaceholders;
     private volatile Messages messages;
     private volatile boolean reloading;
-    // Ancien config.yml quand ses modules n'ont pas pu être déplacés : les modules y restent lus
-    private volatile YamlConfiguration legacy;
-    // Pourquoi les anciens modules et plugins n'ont pas pu être rangés dans essentials.yml, null s'ils l'ont été
-    private volatile String essentialsFailure;
     private volatile boolean legacyItemsInstalled;
 
-    /**
-     * Avant tous les autres plugins : les réglages sont rangés dans leurs fichiers (modules/, puis essentials.yml), et la
-     * relecture des objets d'avant 1.20.5 est branchée avant que d'autres plugins ne relisent les leurs.
-     */
+    /** Avant tous les autres plugins : la relecture des objets d'avant 1.20.5 est branchée avant qu'ils ne relisent les leurs. */
     @Override
     public void onLoad() {
-        legacy = MigrationModules.run(this, TYPES.stream().map(ModuleType::id).toList());
-        essentialsFailure = legacy == null ? MigrationEssentials.run(this)
-                : "config.yml n'a pas pu être rangé dans modules/ (voir plus haut)";
-        if (essentialsFailure == null) {
-            installLegacyItems();
-        }
-    }
-
-    /** Branche la relecture des anciens objets si essentials.yml le veut et que SHGardeFous, qui fait la même chose, n'est plus là. */
-    private void installLegacyItems() {
-        if (!legacyItemsInstalled && legacyItemsWanted() && !MigrationEssentials.jarPresent(
-                getDataFolder().toPath().toAbsolutePath().getParent(), "SHGardeFous")) {
+        if (legacyItemsWanted()) {
             legacyItemsInstalled = EssentialsLegacyItems.install(this);
         }
     }
@@ -134,13 +113,13 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     /** legacyitems.enabled de modules/essentials.yml, lu à plat : le module n'est pas encore démarré. */
     private boolean legacyItemsWanted() {
         File file = new File(getDataFolder(), ModuleFiles.fileName("essentials"));
+        if (!file.exists()) {
+            return true;
+        }
         try {
             YamlConfiguration yaml = new YamlConfiguration();
-            if (file.exists()) {
-                yaml.load(file);
-                return yaml.getBoolean("legacyitems.enabled", true);
-            }
-            return true;
+            yaml.load(file);
+            return yaml.getBoolean("legacyitems.enabled", true);
         } catch (IOException | InvalidConfigurationException e) {
             return false;
         }
@@ -148,33 +127,13 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     @Override
     public void onEnable() {
-        // Chargement à chaud : les permissions de plugin.yml ne sont pas enregistrées toutes seules
+        Socle.demarrer(this);
         PluginManager pm = getServer().getPluginManager();
-        for (org.bukkit.permissions.Permission permission : getPluginMeta().getPermissions()) {
-            if (pm.getPermission(permission.getName()) == null) {
-                pm.addPermission(permission);
-            }
-        }
-        boolean takenOver = pm.getPlugin(RepriseCropsLoots.OLD_FOLDER) != null || RepriseCropsLoots.run(this);
-        // Un module qui reprend un ancien plugin : sa reprise est faite avant qu'il démarre, et ratée il reste coupé
-        Map<String, Reprise.Spec> failed = new LinkedHashMap<>();
-        for (Reprise.Spec spec : RepriseSpecs.ALL) {
-            if (pm.getPlugin(spec.folder()) != null) {
-                continue;
-            }
-            if (legacy != null && spec.module().equals("raccourcis")) {
-                getLogger().severe("raccourcis : reprise impossible tant que config.yml n'est pas rangé dans modules/ ; "
-                        + "le module reste coupé.");
-                failed.put(spec.module(), spec);
-            } else if (!Reprise.run(Reprise.Context.of(this), spec)) {
-                failed.put(spec.module(), spec);
-            }
-        }
         readCommon();
         try {
             messages = Messages.of(FichierConfig.charger(this, "messages.yml"));
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("messages.yml illisible, textes du jar utilisés : " + firstLine(e));
+            getLogger().severe("messages.yml illisible, textes du jar utilisés : " + reason(e));
             messages = Messages.bundled(this);
         }
         // /snow par l'interface de commandes de Paper, comme /snow de WorldEdit avec lequel elle doit cohabiter
@@ -190,22 +149,12 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             EssentialsWorldGuard.register(this);
         }
         for (ModuleType type : TYPES) {
-            if (!takenOver && type.id().equals(RepriseCropsLoots.MODULE)) {
-                stopped.put(type.id(), new String[]{"command.module-error", "file", "plugins/" + RepriseCropsLoots.OLD_FOLDER});
-                continue;
-            }
-            if (failed.containsKey(type.id())) {
-                stopped.put(type.id(), new String[]{"command.module-error", "file", "plugins/" + failed.get(type.id()).folder()});
-                continue;
-            }
             try {
                 restart(type, read(type));
             } catch (IOException | InvalidConfigurationException e) {
-                getLogger().severe(ModuleFiles.fileName(type.id()) + " illisible, module " + type.id()
-                        + " coupé jusqu'à /shtweaks reload " + type.id() + " : " + firstLine(e));
+                getLogger().severe(fileOf(e, type) + " illisible, module " + type.id()
+                        + " coupé jusqu'à /shtweaks reload " + type.id() + " : " + reason(e));
                 stopped.put(type.id(), new String[]{"command.module-error", "file", fileOf(e, type)});
-            } catch (RetiredPluginException e) {
-                logRetired(type, e.getMessage());
             }
         }
         for (String unknown : unknownFiles()) {
@@ -270,21 +219,13 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
      */
     public void writeModuleEntry(String module, String section, String key, List<String> body)
             throws IOException, InvalidConfigurationException {
-        if (legacy != null) {
-            writeEntry(new File(getDataFolder(), "config.yml").toPath(), "modules." + module + "." + section, key, body);
-        } else {
-            writeEntry(new File(getDataFolder(), ModuleFiles.fileName(module)).toPath(), section, key, body);
-        }
+        writeEntry(new File(getDataFolder(), ModuleFiles.fileName(module)).toPath(), section, key, body);
     }
 
     /** Retire l'entrée « key » de la section « section » du fichier d'un module (voir {@link #writeModuleEntry}). */
     public void removeModuleEntry(String module, String section, String key)
             throws IOException, InvalidConfigurationException {
-        if (legacy != null) {
-            writeEntry(new File(getDataFolder(), "config.yml").toPath(), "modules." + module + "." + section, key, null);
-        } else {
-            writeEntry(new File(getDataFolder(), ModuleFiles.fileName(module)).toPath(), section, key, null);
-        }
+        writeEntry(new File(getDataFolder(), ModuleFiles.fileName(module)).toPath(), section, key, null);
     }
 
     private static void writeEntry(Path file, String section, String key, List<String> body)
@@ -307,13 +248,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     // ------------------------------------------------------------------------------------------------ modules
 
-    /** Un module qui a pris la place d'un plugin encore installé : il ne tourne pas et son fichier n'est pas créé. */
-    private static final class RetiredPluginException extends Exception {
-        RetiredPluginException(String plugin) {
-            super(plugin);
-        }
-    }
-
     private ModuleType type(String id) {
         for (ModuleType type : TYPES) {
             if (type.id().equals(id)) {
@@ -324,23 +258,10 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     }
 
     /** Lit le fichier du module et ses fichiers de données, sans rien changer à ce qui tourne. */
-    private YamlConfiguration read(ModuleType type)
-            throws IOException, InvalidConfigurationException, RetiredPluginException {
-        String retired = type.retiredPluginPresent(getServer().getPluginManager());
-        if (retired != null) {
-            throw new RetiredPluginException(retired);
-        }
-        if (type.id().equals("essentials") && essentialsFailure != null) {
-            // Corrigé depuis : la reprise des anciens fichiers est refaite, ce qui rallume le module si elle réussit
-            essentialsFailure = MigrationEssentials.run(this);
-            if (essentialsFailure != null) {
-                throw new InvalidConfigurationException("anciens fichiers non repris : " + essentialsFailure);
-            }
-            installLegacyItems();
-        }
-        YamlConfiguration config = ModuleFiles.read(this, type, legacy);
+    private YamlConfiguration read(ModuleType type) throws IOException, InvalidConfigurationException {
+        YamlConfiguration config = ModuleFiles.read(this, type);
         for (String data : type.dataFiles()) {
-            ModuleFiles.check(this, data);
+            FichierConfig.charger(this, data);
         }
         return config;
     }
@@ -383,12 +304,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         }
     }
 
-    private void logRetired(ModuleType type, String plugin) {
-        getLogger().warning("Module " + type.id() + " coupé : " + plugin + " est encore installé (ses fichiers seront"
-                + " repris au premier démarrage sans lui).");
-        stopped.put(type.id(), new String[]{"command.module-retired", "plugin", plugin});
-    }
-
     /** Fichiers de modules/ qui ne sont à aucun module. */
     private List<String> unknownFiles() {
         File[] files = new File(getDataFolder(), ModuleFiles.FOLDER).listFiles((dir, name) -> name.endsWith(".yml"));
@@ -409,7 +324,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         try {
             FichierConfig.charger(this, "config.yml");
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("config.yml illisible : " + firstLine(e));
+            getLogger().severe("config.yml illisible : " + reason(e));
         }
     }
 
@@ -417,24 +332,17 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
     private static String fileOf(Exception e, ModuleType type) {
         String message = String.valueOf(e.getMessage());
         for (String data : type.dataFiles()) {
-            if (message.startsWith(data + " : ")) {
+            if (message.startsWith(data)) {
                 return data;
             }
         }
         return ModuleFiles.fileName(type.id());
     }
 
-    private static final Pattern YAML_LINE = Pattern.compile("line (\\d+), column \\d+");
-
-    /** L'erreur en une ligne, avec le numéro de la ligne fautive quand le lecteur YAML le donne. */
-    private static String firstLine(Exception e) {
-        String text = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        // Le nom du fichier est déjà donné à part
-        text = text.replaceFirst("^[A-Za-z0-9_./-]+\\.yml : ", "");
-        int end = text.indexOf('\n');
-        String first = (end < 0 ? text : text.substring(0, end)).replace("&", "").trim();
-        Matcher line = YAML_LINE.matcher(text);
-        return line.find() ? first + " (ligne " + line.group(1) + ")" : first;
+    /** Ce qui ne va pas dans un fichier illisible, avec la ligne ; le nom du fichier est donné à part. */
+    private static String reason(Exception e) {
+        Throwable cause = e.getCause() instanceof InvalidConfigurationException ? e.getCause() : e;
+        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
 
     // ------------------------------------------------------------------------------------------------ rechargement
@@ -449,32 +357,21 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         try {
             FichierConfig.charger(this, "config.yml");
         } catch (IOException | InvalidConfigurationException e) {
-            errors.add(new String[]{"config.yml", firstLine(e)});
-        }
-        if (legacy != null) {
-            try {
-                YamlConfiguration reread = new YamlConfiguration();
-                reread.load(new File(getDataFolder(), "config.yml"));
-                legacy = reread;
-            } catch (IOException | InvalidConfigurationException e) {
-                // Erreur déjà notée ci-dessus : les modules gardent les réglages lus avant
-            }
+            errors.add(new String[]{"config.yml", reason(e)});
         }
         Messages newMessages = null;
         try {
             newMessages = Messages.of(FichierConfig.charger(this, "messages.yml"));
         } catch (IOException | InvalidConfigurationException e) {
-            errors.add(new String[]{"messages.yml", firstLine(e)});
+            errors.add(new String[]{"messages.yml", reason(e)});
         }
         Map<ModuleType, YamlConfiguration> configs = new LinkedHashMap<>();
         for (ModuleType type : TYPES) {
             try {
                 configs.put(type, read(type));
             } catch (IOException | InvalidConfigurationException e) {
-                getLogger().warning(fileOf(e, type) + " illisible, module " + type.id() + " inchangé : " + firstLine(e));
-                errors.add(new String[]{fileOf(e, type), firstLine(e)});
-            } catch (RetiredPluginException e) {
-                stopped.put(type.id(), new String[]{"command.module-retired", "plugin", e.getMessage()});
+                getLogger().warning(fileOf(e, type) + " illisible, module " + type.id() + " inchangé : " + reason(e));
+                errors.add(new String[]{fileOf(e, type), reason(e)});
             }
         }
         if (newMessages != null) {
@@ -494,10 +391,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
 
     /** /shtweaks reload &lt;module&gt; : relit le seul fichier du module, qui garde ses réglages s'il est illisible. */
     public void reloadModule(CommandSender sender, String id) {
-        // Une fonction d'essentials (ancien module ou plugin) : c'est essentials qui se relit
-        // playerinteract est devenu le shift + clic droit du module raccourcis
-        ModuleType type = type(EssentialsModule.featureNames().contains(id) ? "essentials"
-                : id.equals("playerinteract") ? "raccourcis" : id);
+        // Le nom d'une fonction d'essentials : c'est essentials qui se relit
+        ModuleType type = type(EssentialsModule.featureNames().contains(id) ? "essentials" : id);
         id = type == null ? id : type.id();
         if (type == null) {
             messages.send(sender, "command.unknown-module", "module", id);
@@ -507,12 +402,8 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
         try {
             config = read(type);
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().warning(fileOf(e, type) + " illisible, module " + id + " inchangé : " + firstLine(e));
-            messages.send(sender, "command.file-error", "file", fileOf(e, type), "error", firstLine(e));
-            return;
-        } catch (RetiredPluginException e) {
-            stopped.put(id, new String[]{"command.module-retired", "plugin", e.getMessage()});
-            messages.send(sender, "command.module-retired", "module", id, "plugin", e.getMessage());
+            getLogger().warning(fileOf(e, type) + " illisible, module " + id + " inchangé : " + reason(e));
+            messages.send(sender, "command.file-error", "file", fileOf(e, type), "error", reason(e));
             return;
         }
         reloading = true;
