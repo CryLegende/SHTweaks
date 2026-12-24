@@ -5,7 +5,10 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.type.PitcherCrop;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -24,6 +27,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * Canne à sucre et cactus : l'âge monte jusqu'au maximum, le bloc suivant pousse au tick aléatoire d'après.
  */
 public final class EssentialsCrops extends EssentialsFeature {
+
+    /** Stade où la planturne prend une seconde moitié, au-dessus de la première. */
+    private static final int PITCHER_TOP_AGE = 3;
 
     // Deux joueurs de deux régions s'accroupissent en même temps, chacun sur son fil
     private final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
@@ -77,7 +83,11 @@ public final class EssentialsCrops extends EssentialsFeature {
                         continue;
                     }
                     ageable.setAge(ageable.getAge() + 1);
-                    block.setBlockData(ageable);
+                    if (!(ageable instanceof PitcherCrop pitcher)) {
+                        block.setBlockData(ageable);
+                    } else if (!growPitcher(block, pitcher)) {
+                        continue;
+                    }
                     block.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, block.getLocation().add(0.5, 0.2, 0.5), 5, 0.2, 0.2, 0.2, 0.0);
                     grown = true;
                 }
@@ -86,5 +96,29 @@ public final class EssentialsCrops extends EssentialsFeature {
         if (grown) {
             cooldowns.put(player.getUniqueId(), now);
         }
+    }
+
+    /**
+     * La planturne grandit par sa moitié du bas, qui pose celle du haut au même stade, comme le fait le jeu : chaque
+     * moitié à son propre stade donnerait une plante coupée en deux.
+     *
+     * @return faux si la moitié du haut n'a pas la place, ou si c'est elle qui est visée
+     */
+    private static boolean growPitcher(Block block, PitcherCrop grown) {
+        if (grown.getHalf() == Bisected.Half.TOP) {
+            return false;
+        }
+        if (grown.getAge() < PITCHER_TOP_AGE) {
+            block.setBlockData(grown);
+            return true;
+        }
+        Block above = block.getRelative(BlockFace.UP);
+        if (!above.isEmpty() && above.getType() != block.getType()) {
+            return false;
+        }
+        block.setBlockData(grown, false);
+        grown.setHalf(Bisected.Half.TOP);
+        above.setBlockData(grown);
+        return true;
     }
 }
