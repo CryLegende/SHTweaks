@@ -13,6 +13,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPl
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 
@@ -27,17 +28,17 @@ import java.util.UUID;
 final class MomentPackets {
 
     // Métadonnées d'un display, puis d'un text display (protocole 26.x)
-    private static final int DELAY = 8;
-    private static final int DURATION = 9;
-    private static final int TRANSLATION = 11;
-    private static final int SCALE = 12;
-    private static final int BILLBOARD = 15;
+    private static final int DELAY = Numeros.DELAI_FONDU;
+    private static final int DURATION = Numeros.DUREE_FONDU;
+    private static final int TRANSLATION = Numeros.DECALAGE;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int BILLBOARD = Numeros.FACE_AU_JOUEUR;
     private static final byte VERTICAL = 1;
-    private static final int BRIGHTNESS = 16;
+    private static final int BRIGHTNESS = Numeros.LUMIERE;
     private static final int FULL_BRIGHT = 15 << 4 | 15 << 20;
-    private static final int TEXT = 23;
-    private static final int BACKGROUND = 25;
-    private static final int FLAGS = 27;
+    private static final int TEXT = Numeros.TEXTE;
+    private static final int BACKGROUND = Numeros.FOND;
+    private static final int FLAGS = Numeros.STYLE_TEXTE;
     /** Ombre, et visible à travers les blocs : dans une galerie, le bloc du dessus cacherait le texte. */
     private static final byte SHADOW_SEE_THROUGH = 0x01 | 0x02;
 

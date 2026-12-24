@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -57,11 +58,11 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 final class MobMoneyTexts implements Listener {
 
     // Métadonnées des displays et des text displays (protocole 26.x, traduit par ViaBackwards pour les clients plus anciens)
-    private static final int POS_ROT_DURATION = 10;
-    private static final int BILLBOARD = 15;
-    private static final int BRIGHTNESS = 16;
-    private static final int TEXT = 23;
-    private static final int TEXT_FLAGS = 27;
+    private static final int POS_ROT_DURATION = Numeros.DUREE_DEPLACEMENT;
+    private static final int BILLBOARD = Numeros.FACE_AU_JOUEUR;
+    private static final int BRIGHTNESS = Numeros.LUMIERE;
+    private static final int TEXT = Numeros.TEXTE;
+    private static final int TEXT_FLAGS = Numeros.STYLE_TEXTE;
 
     private static final byte BILLBOARD_CENTER = 3;
     /** Pleine lumière de bloc et de ciel : aussi lisible qu'un nom de joueur, même dans le noir. */

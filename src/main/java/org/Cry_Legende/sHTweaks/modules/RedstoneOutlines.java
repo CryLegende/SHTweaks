@@ -12,6 +12,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -40,14 +41,14 @@ import java.util.concurrent.ConcurrentHashMap;
 final class RedstoneOutlines implements Listener {
 
     // Métadonnées d'une entité et d'un block display (protocole 26.x, traduit par ViaBackwards pour les clients plus anciens)
-    private static final int FLAGS = 0;
+    private static final int FLAGS = Numeros.DRAPEAUX;
     private static final byte GLOWING = 0x40;
-    private static final int TRANSLATION = 11;
-    private static final int SCALE = 12;
-    private static final int BRIGHTNESS = 16;
-    private static final int VIEW_RANGE = 17;
-    private static final int GLOW_COLOR = 22;
-    private static final int BLOCK_STATE = 23;
+    private static final int TRANSLATION = Numeros.DECALAGE;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int BRIGHTNESS = Numeros.LUMIERE;
+    private static final int VIEW_RANGE = Numeros.PORTEE;
+    private static final int GLOW_COLOR = Numeros.COULEUR_CONTOUR;
+    private static final int BLOCK_STATE = Numeros.BLOC;
 
     /** Le cadre dépasse à peine du bloc : les deux faces ne scintillent pas. */
     private static final float MARGIN = 0.01f;
