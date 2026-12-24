@@ -28,6 +28,12 @@ enabled: true
 #
 # Hauteur sous laquelle un joueur est ramené.
 below: -50
+# true : un joueur en combat (plugin SHCombat) n'est plus ramené, il meurt à cette hauteur. Son dernier adversaire est le
+# tueur, comme s'il l'avait poussé (récompenses, statistiques, annonces). Message : void.killed (messages.yml).
+# false : tout le monde est ramené, en combat ou non. Demande aussi PlaceholderAPI.
+# La hauteur below du monde doit rester dans la région WorldGuard où l'on se bat : plus bas, SHCombat retient le joueur à la
+# limite de la région jusqu'à la fin du combat, puis il est ramené. Pour une région de 0 à 255 : below: 10 dans ce monde.
+kill-in-combat: false
 # Point de retour de chaque monde : position « x/y/z », yaw et pitch (direction du regard) facultatifs, below
 # facultatif (hauteur propre au monde). Un point plus bas que la hauteur de retour de son monde est ignoré.
 worlds:

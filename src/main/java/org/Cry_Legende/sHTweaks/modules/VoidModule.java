@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTweaks.modules;
 
+import me.clip.placeholderapi.PlaceholderAPI;
 import org.Cry_Legende.sHTweaks.Module;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -9,10 +10,13 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.plugin.PluginManager;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -23,7 +27,8 @@ import java.util.Map;
 
 /**
  * Un joueur qui tombe dans le vide est ramené au point de retour du monde où il se trouve, sans dégâts de chute.
- * Seuls les mondes de modules/void.yml sont concernés ; un joueur en spectateur n'est jamais ramené.
+ * Seuls les mondes de modules/void.yml sont concernés ; un joueur en spectateur n'est jamais ramené. Avec kill-in-combat,
+ * un joueur en combat (SHCombat) meurt au lieu d'être ramené, et son dernier adversaire est le tueur.
  */
 public final class VoidModule extends Module {
 
@@ -35,6 +40,7 @@ public final class VoidModule extends Module {
     private volatile Map<String, Point> points = Map.of();
     private volatile double highest;
     private double below;
+    private boolean killInCombat;
     private Sound sound;
     private float volume;
     private float pitch;
@@ -42,6 +48,12 @@ public final class VoidModule extends Module {
     @Override
     protected void load(ConfigurationSection config) {
         below = config.getDouble("below", -50);
+        PluginManager plugins = plugin.getServer().getPluginManager();
+        killInCombat = config.getBoolean("kill-in-combat", false);
+        if (killInCombat && (plugins.getPlugin("SHCombat") == null || !plugins.isPluginEnabled("PlaceholderAPI"))) {
+            killInCombat = false;
+            warn("kill-in-combat", "demande SHCombat et PlaceholderAPI, un joueur en combat est ramené comme les autres.");
+        }
         Map<String, Point> loaded = new HashMap<>();
         ConfigurationSection worlds = config.getConfigurationSection("worlds");
         if (worlds != null) {
@@ -103,6 +115,11 @@ public final class VoidModule extends Module {
         if (player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
+        if (killInCombat && inCombat(player)) {
+            // Au tick suivant : le serveur finit d'abord de traiter ce déplacement
+            plugin.getServer().getScheduler().runTask(plugin, () -> kill(player));
+            return;
+        }
         player.setFallDistance(0);
         // Le serveur téléporte le joueur vers la nouvelle destination du déplacement
         event.setTo(new Location(world, point.x(), point.y(), point.z(), point.yaw(), point.pitch()));
@@ -110,6 +127,27 @@ public final class VoidModule extends Module {
             player.playSound(player, sound, SoundCategory.PLAYERS, volume, pitch);
         }
         send(player, "rescued");
+    }
+
+    private static boolean inCombat(Player player) {
+        return PlaceholderAPI.setPlaceholders(player, "%shcombat_en_combat%").equals("oui");
+    }
+
+    /** Mort par le vide, comme au jeu ; le dernier adversaire, s'il est encore connecté, en est le tueur. */
+    private void kill(Player player) {
+        // Un autre déplacement du même tick l'a déjà tué : sa mort a mis fin au combat
+        if (!inCombat(player)) {
+            return;
+        }
+        Player opponent = plugin.getServer().getPlayerExact(PlaceholderAPI.setPlaceholders(player, "%shcombat_adversaire%"));
+        if (opponent != null) {
+            player.setKiller(opponent);
+        }
+        player.damage(Float.MAX_VALUE, DamageSource.builder(DamageType.OUT_OF_WORLD).build());
+        // Encore en combat : un autre plugin a refusé cette mort, il sera ramené à la fin de son délai
+        if (!inCombat(player)) {
+            send(player, "killed");
+        }
     }
 
     @Override
