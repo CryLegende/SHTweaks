@@ -1,9 +1,10 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import net.kyori.adventure.text.Component;
-import org.Cry_Legende.sHTweaks.SHTweaks;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.Cry_Legende.sHTweaks.SHTweaks;
 import org.bukkit.block.Container;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -102,12 +103,9 @@ final class ItemRepair implements Listener {
 
     private static boolean isStorage(Inventory inventory) {
         InventoryHolder holder = inventory.getHolder(false);
-        if (holder instanceof Container) {
-            return true;
-        }
-        // pages des coffres améliorés (SHCoffres, et AdvancedChests avant lui)
-        String classe = holder == null ? "" : holder.getClass().getName().toLowerCase(Locale.ROOT);
-        return classe.contains("shcoffres") || classe.contains("advancedchest");
+        // Un grand coffre n'est pas un Container pour Bukkit ; les pages de SHCoffres ont leur propre propriétaire
+        return holder instanceof Container || holder instanceof DoubleChest
+                || holder != null && holder.getClass().getName().toLowerCase(Locale.ROOT).contains("shcoffres");
     }
 
     private int repair(Inventory inventory) {
