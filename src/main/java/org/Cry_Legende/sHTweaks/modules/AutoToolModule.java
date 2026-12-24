@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import org.Cry_Legende.sHTweaks.Module;
+import org.Cry_Legende.socle.Couleurs;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -20,17 +21,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -38,35 +36,20 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Change d'outil pour le plus adapté de la hotbar quand le joueur clique sur un bloc ou frappe une entité. Chaque joueur
  * peut le couper pour lui (/autotool) ; la liste de ceux qui l'ont coupé est dans autotool/disabled_players.txt.
  * <p>
+ * Les outils et les armes viennent des étiquettes du jeu : ceux d'une prochaine version suivent tout seuls. Le meilleur est
+ * choisi d'après la vitesse de minage donnée par le serveur, sans ordre de matériaux à tenir ici.
+ * <p>
  * Les clics arrivent de plusieurs fils à la fois : les réglages sont lus dans un instantané, la liste des joueurs est
  * concurrente et son écriture se fait hors du fil du serveur, une à la fois.
  */
 public final class AutoToolModule extends Module implements CommandExecutor {
-
-    // (le cuivre, apparu en 1.21.9, se place entre la pierre et le fer ; le meilleur outil est choisi d'après la vitesse
-    // de minage renvoyée par le serveur, il n'y a donc pas d'ordre de tier à tenir ici)
-    private static final EnumSet<Material> SWORDS = EnumSet.of(
-            Material.WOODEN_SWORD, Material.STONE_SWORD, Material.COPPER_SWORD, Material.IRON_SWORD,
-            Material.GOLDEN_SWORD, Material.DIAMOND_SWORD, Material.NETHERITE_SWORD);
-    private static final EnumSet<Material> AXES = EnumSet.of(
-            Material.WOODEN_AXE, Material.STONE_AXE, Material.COPPER_AXE, Material.IRON_AXE,
-            Material.GOLDEN_AXE, Material.DIAMOND_AXE, Material.NETHERITE_AXE);
-    private static final EnumSet<Material> PICKAXES = EnumSet.of(
-            Material.WOODEN_PICKAXE, Material.STONE_PICKAXE, Material.COPPER_PICKAXE, Material.IRON_PICKAXE,
-            Material.GOLDEN_PICKAXE, Material.DIAMOND_PICKAXE, Material.NETHERITE_PICKAXE);
-    private static final EnumSet<Material> SHOVELS = EnumSet.of(
-            Material.WOODEN_SHOVEL, Material.STONE_SHOVEL, Material.COPPER_SHOVEL, Material.IRON_SHOVEL,
-            Material.GOLDEN_SHOVEL, Material.DIAMOND_SHOVEL, Material.NETHERITE_SHOVEL);
-    private static final EnumSet<Material> HOES = EnumSet.of(
-            Material.WOODEN_HOE, Material.STONE_HOE, Material.COPPER_HOE, Material.IRON_HOE,
-            Material.GOLDEN_HOE, Material.DIAMOND_HOE, Material.NETHERITE_HOE);
-    private static final EnumSet<Material> SHEARS = EnumSet.of(Material.SHEARS);
 
     /** Réglages lus du fichier du module ; remplacés d'un coup au rechargement. */
     private record Settings(boolean whitelist, Set<String> worlds, Set<Material> blacklist, String enabledText,
@@ -83,8 +66,10 @@ public final class AutoToolModule extends Module implements CommandExecutor {
 
     // Ensemble concurrent : lu par la sauvegarde asynchrone pendant que d'autres fils le modifient
     private final Set<UUID> disabledPlayers = ConcurrentHashMap.newKeySet();
-    // Une seule écriture à la fois sur disabled_players.txt (deux sauvegardes rapprochées se marchaient dessus)
-    private final Object saveLock = new Object();
+    /** Un choix a changé depuis la dernière écriture de la liste. */
+    private final AtomicBoolean unsaved = new AtomicBoolean();
+    /** Faux si la liste n'a pas pu être lue : la récrire effacerait le choix de tous les autres. */
+    private volatile boolean listRead;
     private volatile Settings settings;
     private File disabledFile;
 
@@ -112,7 +97,6 @@ public final class AutoToolModule extends Module implements CommandExecutor {
                 config.getBoolean("options.disable-if-holding-golden-axe", true), wand);
 
         disabledFile = new File(plugin.getDataFolder(), "autotool/disabled_players.txt");
-        disabledPlayers.clear();
         loadDisabled();
         startedAt = System.nanoTime();
         bindCommand("autotool", this);
@@ -126,45 +110,35 @@ public final class AutoToolModule extends Module implements CommandExecutor {
     // ------------------------------------------------------------------ liste des joueurs
 
     private void loadDisabled() {
-        if (!disabledFile.exists()) {
-            return;
-        }
-        try (BufferedReader reader = Files.newBufferedReader(disabledFile.toPath(), StandardCharsets.UTF_8)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
+        try {
+            for (String line : disabledFile.exists() ? Files.readAllLines(disabledFile.toPath()) : List.<String>of()) {
                 try {
-                    if (!line.trim().isEmpty()) {
-                        disabledPlayers.add(UUID.fromString(line.trim()));
+                    if (!line.isBlank()) {
+                        disabledPlayers.add(UUID.fromString(line.strip()));
                     }
                 } catch (IllegalArgumentException e) {
                     plugin.getLogger().warning("autotool : UUID invalide dans " + disabledFile.getName() + " : " + line);
                 }
             }
+            listRead = true;
         } catch (IOException e) {
-            plugin.getLogger().severe("autotool : lecture de " + disabledFile.getName() + " impossible : " + e.getMessage());
+            plugin.getLogger().severe("autotool : lecture de " + disabledFile.getName()
+                    + " impossible, les choix faits d'ici au prochain reload ne seront pas gardés : " + e.getMessage());
         }
         plugin.getLogger().info("autotool : " + disabledPlayers.size() + " joueur(s) l'ont désactivé.");
     }
 
-    /** Écrit la liste à côté puis la met en place d'un coup. */
-    private void saveDisabled() {
-        // L'instantané est pris sous le verrou : la dernière sauvegarde exécutée écrit toujours l'état le plus récent
-        synchronized (saveLock) {
-            File temp = new File(disabledFile.getParentFile(), disabledFile.getName() + ".tmp");
-            try {
-                disabledFile.getParentFile().mkdirs();
-                try (BufferedWriter writer = Files.newBufferedWriter(temp.toPath(), StandardCharsets.UTF_8)) {
-                    for (UUID uuid : disabledPlayers) {
-                        writer.write(uuid.toString());
-                        writer.newLine();
-                    }
-                }
-                Files.move(temp.toPath(), disabledFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException e) {
-                plugin.getLogger().severe("autotool : écriture de " + disabledFile.getName() + " impossible : " + e.getMessage());
-            } finally {
-                temp.delete();
-            }
+    /** Récrit la liste si un choix a changé depuis la dernière écriture. */
+    private synchronized void saveDisabled() {
+        if (!listRead || !unsaved.getAndSet(false)) {
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        disabledPlayers.forEach(uuid -> text.append(uuid).append('\n'));
+        try {
+            DataFiles.write(disabledFile.toPath(), text.toString());
+        } catch (IOException e) {
+            plugin.getLogger().severe("autotool : écriture de " + disabledFile.getName() + " impossible : " + e.getMessage());
         }
     }
 
@@ -180,6 +154,7 @@ public final class AutoToolModule extends Module implements CommandExecutor {
             disabledPlayers.add(id);
             send(player, "toggle-disabled");
         }
+        unsaved.set(true);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, this::saveDisabled);
     }
 
@@ -199,8 +174,7 @@ public final class AutoToolModule extends Module implements CommandExecutor {
             return null;
         }
         Settings current = settings;
-        String text = isDisabled(player) ? current.disabledText() : current.enabledText();
-        return org.bukkit.ChatColor.translateAlternateColorCodes('&', text);
+        return Couleurs.codes(isDisabled(player) ? current.disabledText() : current.enabledText());
     }
 
     // ------------------------------------------------------------------ événements
@@ -240,7 +214,9 @@ public final class AutoToolModule extends Module implements CommandExecutor {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player player) || !(event.getEntity() instanceof LivingEntity)) {
+        // Seul le coup donné par le joueur compte : son armure à Épines blesse aussi en son nom, pendant qu'il fait autre chose
+        if (event.getCause() != DamageCause.ENTITY_ATTACK || !(event.getDamager() instanceof Player player)
+                || !(event.getEntity() instanceof LivingEntity)) {
             return;
         }
         if (!eligible(player)) {
@@ -269,36 +245,33 @@ public final class AutoToolModule extends Module implements CommandExecutor {
 
     // ------------------------------------------------------------------ choix de l'outil
 
+    /** Une arme : épées, haches, lances et masse (les objets que les enchantements d'arme acceptent), et le trident. */
     private static boolean isWeapon(ItemStack item) {
-        return item != null && (SWORDS.contains(item.getType()) || AXES.contains(item.getType()));
+        return Tag.ITEMS_ENCHANTABLE_WEAPON.isTagged(item.getType()) || item.getType() == Material.TRIDENT;
     }
 
     private static boolean isCorrectToolTypeForBlock(ItemStack tool, Block block) {
-        if (tool == null || tool.getType() == Material.AIR) {
-            return false;
-        }
         Material toolMaterial = tool.getType();
         Material blockMaterial = block.getType();
 
         if (Tag.MINEABLE_PICKAXE.isTagged(blockMaterial)) {
-            return PICKAXES.contains(toolMaterial);
+            return Tag.ITEMS_PICKAXES.isTagged(toolMaterial);
         }
         if (Tag.MINEABLE_AXE.isTagged(blockMaterial)) {
-            return AXES.contains(toolMaterial);
+            return Tag.ITEMS_AXES.isTagged(toolMaterial);
         }
         if (Tag.MINEABLE_SHOVEL.isTagged(blockMaterial)) {
-            return SHOVELS.contains(toolMaterial);
+            return Tag.ITEMS_SHOVELS.isTagged(toolMaterial);
         }
         if (Tag.MINEABLE_HOE.isTagged(blockMaterial)) {
-            return HOES.contains(toolMaterial);
+            return Tag.ITEMS_HOES.isTagged(toolMaterial);
         }
-        if (Tag.WOOL.isTagged(blockMaterial) || Tag.LEAVES.isTagged(blockMaterial)
-                || blockMaterial == Material.COBWEB || blockMaterial == Material.VINE
-                || blockMaterial == Material.TRIPWIRE || blockMaterial == Material.GLOW_LICHEN
-                || blockMaterial == Material.SCULK_VEIN) {
-            return SHEARS.contains(toolMaterial);
-        }
-        return false;
+        return blockMaterial == Material.TRIPWIRE ? toolMaterial == Material.SHEARS : cuts(tool, block);
+    }
+
+    /** Des cisailles, sur un bloc qu'elles coupent plus vite que la main (laine, toile d'araignée, feuilles, lianes...). */
+    private static boolean cuts(ItemStack tool, Block block) {
+        return tool.getType() == Material.SHEARS && block.getDestroySpeed(tool) > 1;
     }
 
     private void findAndSwitchToBestToolForBlock(Settings current, Player player, Block block) {
@@ -306,7 +279,8 @@ public final class AutoToolModule extends Module implements CommandExecutor {
         ItemStack held = inventory.getItemInMainHand();
         int heldSlot = inventory.getHeldItemSlot();
 
-        if (isCorrectToolTypeForBlock(held, block)) {
+        // Des feuilles ou des lianes se ramassent avec des cisailles : en main, elles ne cèdent pas la place à une houe ou une hache
+        if (isCorrectToolTypeForBlock(held, block) || cuts(held, block)) {
             return;
         }
 
@@ -355,12 +329,15 @@ public final class AutoToolModule extends Module implements CommandExecutor {
                 continue;
             }
             float score;
-            if (SWORDS.contains(item.getType())) {
-                score = 1000f
-                        + item.getEnchantmentLevel(Enchantment.SHARPNESS) * 100
-                        + item.getEnchantmentLevel(Enchantment.SMITE) * undeadMultiplier(targetType)
-                        + item.getEnchantmentLevel(Enchantment.BANE_OF_ARTHROPODS) * arthropodMultiplier(targetType);
-            } else if (AXES.contains(item.getType())) {
+            if (Tag.ITEMS_SWORDS.isTagged(item.getType())) {
+                score = 1000f + item.getEnchantmentLevel(Enchantment.SHARPNESS) * 100;
+                if (Tag.ENTITY_TYPES_SENSITIVE_TO_SMITE.isTagged(targetType)) {
+                    score += item.getEnchantmentLevel(Enchantment.SMITE) * 50;
+                }
+                if (Tag.ENTITY_TYPES_SENSITIVE_TO_BANE_OF_ARTHROPODS.isTagged(targetType)) {
+                    score += item.getEnchantmentLevel(Enchantment.BANE_OF_ARTHROPODS) * 50;
+                }
+            } else if (Tag.ITEMS_AXES.isTagged(item.getType())) {
                 score = 500f + item.getEnchantmentLevel(Enchantment.SHARPNESS) * 100;
             } else {
                 continue;
@@ -374,21 +351,6 @@ public final class AutoToolModule extends Module implements CommandExecutor {
             inventory.setHeldItemSlot(bestSlot);
             switches.increment();
         }
-    }
-
-    private static float undeadMultiplier(EntityType type) {
-        return switch (type) {
-            case SKELETON, STRAY, WITHER_SKELETON, ZOMBIE, HUSK, DROWNED,
-                 ZOMBIE_VILLAGER, ZOMBIFIED_PIGLIN, PHANTOM, WITHER, ZOGLIN -> 50f;
-            default -> 0f;
-        };
-    }
-
-    private static float arthropodMultiplier(EntityType type) {
-        return switch (type) {
-            case SPIDER, CAVE_SPIDER, BEE, SILVERFISH, ENDERMITE -> 50f;
-            default -> 0f;
-        };
     }
 
     // ------------------------------------------------------------------ commande d'administration

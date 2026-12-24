@@ -8,8 +8,7 @@
 #
 #  enabled : true, le module tourne ; false, il est coupé. /shtweaks reload
 #  autotool relit ce seul fichier : s'il est illisible, le module garde ses
-#  réglages d'avant et la console donne la ligne fautive. La liste des joueurs
-#  qui l'ont désactivé n'est jamais relue.
+#  réglages d'avant et la console donne la ligne fautive.
 #
 #  Commandes :
 #    /autotool
