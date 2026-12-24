@@ -130,9 +130,11 @@ zones:
 # ----------------------------------------------------------------------------
 #  Dans les régions WorldGuard de regions, un bloc posé n'est pas consommé : il
 #  disparaît après delay secondes, sans drop, avec un hologramme de compte à
-#  rebours. Les blocs de blacklist, et ceux qui tombent (falling-blocks), ne
-#  peuvent pas être posés. Les blocs encore en place à l'arrêt du serveur sont
-#  retirés au démarrage suivant (tempblocks.yml, ne pas modifier).
+#  rebours, et ce qu'il y avait à sa place revient (herbe, neige, dalle...). Les
+#  blocs de blacklist, et ceux qui tombent (falling-blocks), ne peuvent pas être
+#  posés. Les blocs encore en place à l'arrêt du serveur sont retirés tout de
+#  suite, ou au démarrage suivant s'il a été coupé net (tempblocks.yml, ne pas
+#  modifier).
 #  Demande WorldGuard : sans lui, la fonction reste coupée.
 tempblocks:
   enabled: true
