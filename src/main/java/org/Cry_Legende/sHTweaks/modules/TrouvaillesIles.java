@@ -39,15 +39,19 @@ final class TrouvaillesIles implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onGenerate(IslandGenerateBlockEvent event) {
+        // la pierre d'abord : neuf blocs sur dix, et rien à faire pour elle
         Material type = Material.matchMaterial(event.getBlock().getGlobalKey());
+        if (type == null || !module.listed(type)) {
+            return;
+        }
         Location at = event.getLocation();
         Dimension dimension = SuperiorSkyblockAPI.getProviders().getWorldsProvider().getIslandsWorldDimension(at.getWorld());
         int total = dimension == null ? 0 : event.getIsland().getGeneratorTotalAmount(dimension);
-        if (type == null || total <= 0) {
+        if (total <= 0) {
             return;
         }
         double chance = 100.0 * event.getIsland().getGeneratorAmount(event.getBlock(), dimension) / total;
-        if (!module.counts(type, chance)) {
+        if (!module.answers(chance)) {
             return;
         }
         if (born.size() >= MAX_BORN) {

@@ -179,9 +179,14 @@ public final class TrouvaillesModule extends Module {
 
     // --- Une trouvaille
 
-    /** Vrai si ce bloc est une trouvaille quand un générateur le sort avec cette chance, en pour cent. */
-    boolean counts(Material type, double chance) {
-        return blocks.containsKey(type) && step(steps, chance) != null;
+    /** Vrai si ce bloc compte comme une trouvaille. */
+    boolean listed(Material type) {
+        return blocks.containsKey(type);
+    }
+
+    /** Vrai si une trouvaille de cette chance, en pour cent, est assez rare pour une réponse. */
+    boolean answers(double chance) {
+        return step(steps, chance) != null;
     }
 
     /** Un joueur vient de casser un bloc que son générateur avait « chance » pour cent de sortir. */
