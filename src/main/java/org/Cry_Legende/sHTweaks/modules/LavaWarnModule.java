@@ -8,6 +8,7 @@ import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockFormEvent;
 
 /**
@@ -42,7 +43,7 @@ public final class LavaWarnModule extends Module {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onObsidianForm(BlockFormEvent event) {
         if (event.getNewState().getType() != Material.OBSIDIAN) {
             return;

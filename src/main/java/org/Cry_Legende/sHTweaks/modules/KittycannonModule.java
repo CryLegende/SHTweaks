@@ -5,16 +5,20 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Cat;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.scheduler.BukkitRunnable;
+
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * /kittycannon : lance un chat qui explose (permission shtweaks.kittycannon.use). La commande est déclarée par
@@ -22,6 +26,8 @@ import org.bukkit.scheduler.BukkitRunnable;
  */
 public final class KittycannonModule extends Module implements CommandExecutor {
 
+    /** Les chats en vol. */
+    private final Set<UUID> cats = ConcurrentHashMap.newKeySet();
     private int babyCatChance;
     private Sound spawnSound;
     private float spawnVolume;
@@ -65,15 +71,19 @@ public final class KittycannonModule extends Module implements CommandExecutor {
             return true;
         }
         send(sender, "player-only");
-        return false;
+        return true;
     }
 
     private void launchKitty(Player player) {
         // Positionner le chat un bloc au-dessus et à une distance légèrement réduite
         Location spawnLocation = player.getLocation().add(player.getLocation().getDirection().multiply(1.2)).add(0, 1, 0);
-        Cat cat = (Cat) player.getWorld().spawnEntity(spawnLocation, EntityType.CAT);
-        cat.setOwner(player);
-        cat.setSitting(true);
+        Cat cat = player.getWorld().spawn(spawnLocation, Cat.class, launched -> {
+            // Un arrêt du serveur ou un chunk déchargé pendant le vol ne le laisse pas dans le monde
+            launched.setPersistent(false);
+            launched.setOwner(player);
+            launched.setSitting(true);
+        });
+        cats.add(cat.getUniqueId());
 
         // Jouer le son de miaulement lorsque le chat apparaît avec un volume réduit
         if (spawnSound != null) {
@@ -88,6 +98,7 @@ public final class KittycannonModule extends Module implements CommandExecutor {
         new BukkitRunnable() {
             @Override
             public void run() {
+                cats.remove(cat.getUniqueId());
                 if (cat.isValid()) {
                     Location catLocation = cat.getLocation();
                     cat.getWorld().spawnParticle(Particle.POOF, catLocation, 1, 0, 0, 0, 0);
@@ -103,13 +114,12 @@ public final class KittycannonModule extends Module implements CommandExecutor {
         cat.setVelocity(player.getLocation().getDirection().multiply(1.2));
     }
 
-    /** Un chat lancé ne déclenche ni plaque de pression ni fil de déclenchement. */
+    /** Un chat lancé ne déclenche ni plaque de pression ni fil de déclenchement ; ceux des joueurs, si. */
     @EventHandler
     public void onEntityInteract(EntityInteractEvent event) {
-        if (event.getEntity() instanceof Cat) {
+        if (event.getEntity() instanceof Cat && cats.contains(event.getEntity().getUniqueId())) {
             Material material = event.getBlock().getType();
-
-            if (material.name().contains("PRESSURE_PLATE") || material.name().contains("TRIPWIRE")) {
+            if (material == Material.TRIPWIRE || Tag.PRESSURE_PLATES.isTagged(material)) {
                 event.setCancelled(true);
             }
         }

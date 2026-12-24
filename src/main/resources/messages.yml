@@ -34,7 +34,7 @@ entityplace:
 lavawarn:
   # Envoyé aux joueurs proches quand de la lave se transforme en obsidienne ; \n : retour à la ligne.
   # {x} {y} {z} : coordonnées du bloc d'obsidienne.
-  warning: "&7&l« &6&lSH &8&l» &fDe la lave a été transformé en obsidienne\n&7Rappel: Faire un clic droit sur l'obsidienne avec un seau vide permet de la retransformer en lave ! (enlevez l'eau avant)"
+  warning: "&7&l« &6&lSH &8&l» &fDe la lave a été transformée en obsidienne\n&7Rappel : faire un clic droit sur l'obsidienne avec un seau vide permet de la retransformer en lave ! (enlevez l'eau avant)"
 
 ambientsounds:
   # Joueur qui coupe ou remet les sons d'ambiance (menu /settings).
