@@ -15,7 +15,6 @@
 #    redstone  Relance la redstone bloquée par SuperiorSkyblock2 pendant que
 #              l'île n'avait aucun membre connecté
 #    redstonelimit  Freine la redstone trop rapide
-#    recount   Recalcule une fois les comptes de blocs de chaque île
 #    islandrank  Annonce au joueur les mouvements utiles de son île au classement
 #    invitations Dit aux menus quelles invitations d'île sont encore valables
 #    visites   Prévient les membres d'une île qu'un visiteur vient d'arriver
@@ -67,7 +66,6 @@
 #  Fichiers :
 #    modules/<module>.yml   réglages de chaque module
 #    messages.yml           textes du chat
-#    recount.yml            îles déjà recalculées (module recount)
 #    cropsloots/loots.yml   objets que la récolte peut donner (module
 #                           cropsloots, écrit par /shtweaks cropsloots add)
 #    jumppads/pads.yml      plaques de saut (écrit par les commandes)

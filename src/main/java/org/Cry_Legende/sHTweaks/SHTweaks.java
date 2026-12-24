@@ -19,7 +19,6 @@ import org.Cry_Legende.sHTweaks.modules.KittycannonModule;
 import org.Cry_Legende.sHTweaks.modules.LavaWarnModule;
 import org.Cry_Legende.sHTweaks.modules.MobMoneyModule;
 import org.Cry_Legende.sHTweaks.modules.RaccourcisModule;
-import org.Cry_Legende.sHTweaks.modules.RecountModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
@@ -62,7 +61,6 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("doors", () -> new DoorsModule()),
             ModuleType.of("redstone", () -> new RedstoneModule(), "SuperiorSkyblock2"),
             ModuleType.of("redstonelimit", () -> new RedstoneLimitModule()).contents("per-block-types"),
-            ModuleType.of("recount", () -> new RecountModule(), "SuperiorSkyblock2"),
             ModuleType.of("islandrank", () -> new IslandRankModule(), "SuperiorSkyblock2"),
             ModuleType.of("invitations", () -> new InvitationsModule(), "SuperiorSkyblock2"),
             ModuleType.of("visites", () -> new VisitesModule(), "SuperiorSkyblock2"),
