@@ -2,6 +2,7 @@ package org.Cry_Legende.sHTweaks.modules;
 
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
 import com.bgsoftware.superiorskyblock.api.island.Island;
+import com.bgsoftware.superiorskyblock.api.island.IslandPrivilege;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import org.Cry_Legende.sHTweaks.Module;
 import org.bukkit.configuration.ConfigurationSection;
@@ -40,8 +41,10 @@ public final class InvitationsModule extends Module {
             return;
         }
         Player target = plugin.getServer().getPlayerExact(command.group(1));
-        Island island = target == null ? null : SuperiorSkyblockAPI.getPlayer(event.getPlayer()).getIsland();
-        if (island == null) {
+        SuperiorPlayer sender = SuperiorSkyblockAPI.getPlayer(event.getPlayer());
+        Island island = target == null ? null : sender.getIsland();
+        // un membre qui n'a pas le droit d'inviter ne retire pas l'invitation d'un autre
+        if (island == null || !island.hasPermission(sender, IslandPrivilege.getByName("INVITE_MEMBER"))) {
             return;
         }
         SuperiorPlayer invited = SuperiorSkyblockAPI.getPlayer(target);

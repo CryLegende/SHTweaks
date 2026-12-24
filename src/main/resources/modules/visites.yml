@@ -1,0 +1,19 @@
+# ============================================================================
+#  SHTweaks · module visites
+# ============================================================================
+#  Un joueur se téléporte sur une île qui n'est pas la sienne : ses membres
+#  connectés le lisent dans le chat, avec deux boutons, le faire partir ou
+#  fermer l'île aux visiteurs.
+#  Rien pour un membre, un ami ou un coop, ni pour un membre du staff invisible.
+#
+#  enabled : true, le module tourne ; false, une visite reste silencieuse.
+#  Il lui faut SuperiorSkyblock2. Les textes sont dans messages.yml, section
+#  visites.
+# ============================================================================
+
+enabled: true
+# Secondes avant de reparler du même visiteur sur la même île
+repos-secondes: 600
+# false : rien pour une île qui attend du monde (un panneau d'accueil [Welcome], ou un warp ouvert à tous).
+# true : ses membres sont prévenus aussi.
+iles-ouvertes: false

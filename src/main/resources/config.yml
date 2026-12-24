@@ -18,6 +18,7 @@
 #    recount   Recalcule une fois les comptes de blocs de chaque île
 #    islandrank  Annonce au joueur les mouvements utiles de son île au classement
 #    invitations Dit aux menus quelles invitations d'île sont encore valables
+#    visites   Prévient les membres d'une île qu'un visiteur vient d'arriver
 #    lavawarn  Prévient quand de la lave devient de l'obsidienne
 #    ambientsounds  Sons d'ambiance à une position d'un monde
 #    refill    Recharge de la main

@@ -107,6 +107,12 @@ islandrank:
   # /shtweaks islandrank stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
   stats: '&7&l« &e&lSH &8&l» &7Annonces de classement, &e{stats}&7.'
 
+visites:
+  # Un visiteur vient d'arriver sur l'île. {visiteur} : son pseudo. Les deux boutons suivent sur la même ligne, et se cliquent.
+  arrivee: '&7&l« &e&lSH &8&l» &e{visiteur} &7visite votre île. '
+  partir: '&e[Le faire partir] '
+  fermer: '&c[Fermer mon île]'
+
 redstonelimit:
   # Joueurs proches d'un chunk dont la redstone vient d'être freinée, au plus une fois par délai (config.yml, notify).
   # {max} : allumages permis par bloc et par période, {seconds} : durée d'une période. Vide : rien.

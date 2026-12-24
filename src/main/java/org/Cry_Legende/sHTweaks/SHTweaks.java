@@ -24,6 +24,7 @@ import org.Cry_Legende.sHTweaks.modules.RedstoneLimitModule;
 import org.Cry_Legende.sHTweaks.modules.RedstoneModule;
 import org.Cry_Legende.sHTweaks.modules.RefillModule;
 import org.Cry_Legende.sHTweaks.modules.SnowModule;
+import org.Cry_Legende.sHTweaks.modules.VisitesModule;
 import org.Cry_Legende.sHTweaks.modules.VoidModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -63,6 +64,7 @@ public class SHTweaks extends JavaPlugin implements TabCompleter {
             ModuleType.of("recount", () -> new RecountModule(), "SuperiorSkyblock2"),
             ModuleType.of("islandrank", () -> new IslandRankModule(), "SuperiorSkyblock2"),
             ModuleType.of("invitations", () -> new InvitationsModule(), "SuperiorSkyblock2"),
+            ModuleType.of("visites", () -> new VisitesModule(), "SuperiorSkyblock2"),
             ModuleType.of("lavawarn", () -> new LavaWarnModule()),
             ModuleType.of("ambientsounds", () -> new AmbientSoundsModule()).contents("sounds"),
             ModuleType.of("refill", () -> new RefillModule()),
