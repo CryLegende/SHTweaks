@@ -11,9 +11,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Casser un catalyseur de sculk sans Toucher de soie demande un second coup sur le même bloc
@@ -25,7 +25,8 @@ public final class EssentialsSculk extends EssentialsFeature {
     private record Pending(Location block, long time) {
     }
 
-    private final Map<UUID, Pending> pending = new HashMap<>();
+    // Deux joueurs de deux régions cassent un bloc en même temps, chacun sur son fil
+    private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
     private long confirmationMs;
 
     @Override

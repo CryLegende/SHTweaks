@@ -12,11 +12,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -25,7 +25,8 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class EssentialsCrops extends EssentialsFeature {
 
-    private final Map<UUID, Long> cooldowns = new HashMap<>();
+    // Deux joueurs de deux régions s'accroupissent en même temps, chacun sur son fil
+    private final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
     private int radius;
     private int chance;
     private long cooldownMs;
