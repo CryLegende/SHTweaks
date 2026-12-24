@@ -297,4 +297,20 @@ public final class IslandQueueModule extends Module {
     protected List<String> complete(CommandSender sender, String[] args) {
         return args.length == 1 ? List.of("list") : List.of();
     }
+
+    /** « position » : le rang du joueur dans la file, 0 s'il n'attend pas. */
+    @Override
+    protected String placeholder(Player player, String key) {
+        if (!key.equals("position")) {
+            return null;
+        }
+        int position = 0;
+        for (Queued request : QUEUE) {
+            position++;
+            if (request.uuid().equals(player.getUniqueId())) {
+                return Integer.toString(position);
+            }
+        }
+        return "0";
+    }
 }

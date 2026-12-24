@@ -17,12 +17,17 @@
 #      permission     Permission requise, ou 'none'.
 #      world          Mondes concernés (liste), ou 'none'.
 #      region         Région WorldGuard où le joueur doit se trouver, ou 'none'.
+#      si             Facultatif. Conditions « A == B » ou « A != B », placeholders permis, toutes vraies. Sinon l'action
+#                     suivante est essayée.
 #      as-op          true : la commande est lancée par la console et demande un joueur opérateur ; false : par le joueur.
 #      commands       Commandes lancées (sans /), %player% = pseudo du joueur.
 #      menu-commands  Facultatif. Commandes lancées à la place de 'commands' pour un joueur en mode « menu rapide » (par
 #                     exemple 'shdialogs open actions-rapides'). Absent : l'action lance 'commands' dans tous les modes.
 #                     Un client trop ancien pour les dialogues (avant 1.21.6, d'après ViaVersion) reçoit 'commands' si
 #                     anciens-clients est à false (section menu).
+#
+#      attente-ticks  Facultatif. Laisse ce temps à un second appui avant de lancer l'action, qui ne part pas s'il vient :
+#                     le double appui sert alors à autre chose (SHSprays par exemple). 0 : elle part tout de suite.
 #
 #    Modes de la touche, au choix de chaque joueur :
 #      menu           'menu-commands' de l'action (menu d'actions rapides)

@@ -17,6 +17,9 @@
 #      Affiche la file d'attente, l'intervalle réglé et le temps avant le
 #      prochain créneau.
 #
+#  Placeholders :
+#    %shtweaks_islandqueue_position%   rang du joueur dans la file, 0 s'il n'attend pas
+#
 #  Permissions :
 #    shtweaks.admin.islandqueue
 #      /shtweaks islandqueue list (op)

@@ -86,9 +86,12 @@ public final class RaccourcisModule extends Module {
         }
     }
 
-    /** Une action de la touche F, lue une fois par chargement. */
+    /**
+     * Une action de la touche F, lue une fois par chargement. « conditions » : placeholders comparés, toutes vraies. « delay » :
+     * ticks laissés à un second appui, qui sert alors à autre chose (0 : l'action part tout de suite).
+     */
     private record Action(String permission, List<String> worlds, String region, boolean asOp, List<String> commands,
-                          List<String> menuCommands) {
+                          List<String> menuCommands, List<String> conditions, int delay) {
     }
 
     // Réglages de la touche F
@@ -99,6 +102,10 @@ public final class RaccourcisModule extends Module {
     private String newSince;
     private boolean viaVersion;
     private boolean worldGuard;
+    private boolean placeholders;
+    /** Appui en attente d'un second (action « attente-ticks »), avec son numéro. */
+    private final java.util.Map<UUID, Long> waitingPress = new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicLong presses = new java.util.concurrent.atomic.AtomicLong();
 
     // Réglages du shift + clic droit
     private boolean clickEnabled;
@@ -117,6 +124,8 @@ public final class RaccourcisModule extends Module {
     protected void load(ConfigurationSection config) {
         worldGuard = plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard");
         viaVersion = plugin.getServer().getPluginManager().isPluginEnabled("ViaVersion");
+        placeholders = plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
+        waitingPress.clear();
 
         keyEnabled = config.getBoolean("touche-f.enabled", false);
         List<Action> read = new ArrayList<>();
@@ -128,10 +137,17 @@ public final class RaccourcisModule extends Module {
                     warn("touche-f.actions." + name, "action ignorée, ce n'est pas une section.");
                     continue;
                 }
+                List<String> conditions = List.copyOf(action.getStringList("si"));
+                for (String condition : conditions) {
+                    if (!condition.contains(" == ") && !condition.contains(" != ")) {
+                        warn("touche-f.actions." + name + ".si", "condition illisible, « A == B » ou « A != B » attendu : " + condition);
+                    }
+                }
                 read.add(new Action(action.getString("permission", "none"), List.copyOf(action.getStringList("world")),
                         action.getString("region", "none"), action.getBoolean("as-op"),
                         List.copyOf(action.getStringList("commands")),
-                        action.isList("menu-commands") ? List.copyOf(action.getStringList("menu-commands")) : null));
+                        action.isList("menu-commands") ? List.copyOf(action.getStringList("menu-commands")) : null,
+                        conditions, Math.max(0, action.getInt("attente-ticks", 0))));
             }
         }
         actions = List.copyOf(read);
@@ -306,18 +322,40 @@ public final class RaccourcisModule extends Module {
                 // afficher un dialogue, seulement si « anciens-clients » dit que le menu a une version pour lui
                 boolean menu = mode == Mode.MENU && action.menuCommands() != null && (menuForOldClients || supportsDialogs(player));
                 List<String> commands = menu ? action.menuCommands() : action.commands();
-                if (menu && !player.getPersistentDataContainer().has(MENU_USED, PersistentDataType.BYTE)) {
-                    // une seconde plus tard : le menu qui s'ouvre voit encore un joueur qui découvre la touche
-                    player.getScheduler().runDelayed(plugin, task -> player.getPersistentDataContainer()
-                            .set(MENU_USED, PersistentDataType.BYTE, (byte) 1), null, 20L);
-                }
-                executeCommands(player, commands, action.asOp());
-                if (!commands.isEmpty()) {
-                    showHintOnce(player, menu);
+                if (action.delay() == 0 || commands.isEmpty()) {
+                    run(player, action, menu, commands);
+                } else if (waitingPress.remove(player.getUniqueId()) == null) {
+                    // premier appui : un second dans le délai l'annule, le double appui sert à autre chose
+                    Long press = presses.incrementAndGet();
+                    waitingPress.put(player.getUniqueId(), press);
+                    player.getScheduler().runDelayed(plugin, task -> {
+                        if (waitingPress.remove(player.getUniqueId(), press) && checkConditions(player, action)) {
+                            run(player, action, menu, commands);
+                        }
+                    }, () -> waitingPress.remove(player.getUniqueId(), press), action.delay());
                 }
                 break;
             }
         }
+    }
+
+    private void run(Player player, Action action, boolean menu, List<String> commands) {
+        if (menu && !player.getPersistentDataContainer().has(MENU_USED, PersistentDataType.BYTE)) {
+            // une seconde plus tard : le menu qui s'ouvre voit encore un joueur qui découvre la touche
+            player.getScheduler().runDelayed(plugin, task -> player.getPersistentDataContainer()
+                    .set(MENU_USED, PersistentDataType.BYTE, (byte) 1), null, 20L);
+        }
+        executeCommands(player, commands, action.asOp());
+        if (!commands.isEmpty()) {
+            showHintOnce(player, menu);
+        }
+    }
+
+    /** « A == B » ou « A != B », placeholders permis, majuscules ignorées. Une condition illisible est fausse. */
+    static boolean holds(String condition, java.util.function.UnaryOperator<String> values) {
+        boolean different = condition.contains(" != ");
+        String[] sides = condition.split(different ? " != " : " == ", 2);
+        return sides.length == 2 && values.apply(sides[0]).trim().equalsIgnoreCase(values.apply(sides[1]).trim()) != different;
     }
 
     private boolean checkConditions(Player player, Action action) {
@@ -327,7 +365,8 @@ public final class RaccourcisModule extends Module {
         boolean isInWorld = worlds.isEmpty() || worlds.contains("none") || worlds.contains(player.getWorld().getName());
         boolean isOpCheck = !action.asOp() || player.isOp();
         boolean isInRegion = action.region().equals("none") || worldGuard && RaccourcisRegions.inRegion(player, action.region());
-        return hasPermission && isInWorld && isOpCheck && isInRegion;
+        return hasPermission && isInWorld && isOpCheck && isInRegion && action.conditions().stream()
+                .allMatch(c -> holds(c, text -> placeholders ? me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, text) : text));
     }
 
     private void executeCommands(Player player, List<String> commands, boolean asOp) {
