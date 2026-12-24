@@ -311,8 +311,8 @@ anvils:
 # ----------------------------------------------------------------------------
 #  Fonction : anvilcost
 # ----------------------------------------------------------------------------
-#  Une enclume ne coûte jamais plus de max-cost niveaux : plus de « Trop cher !
-#  ».
+#  Une enclume ne coûte jamais plus de max-cost niveaux et n'affiche plus
+#  « Trop cher ! ».
 anvilcost:
   enabled: true
   # Coût maximal, en niveaux d'expérience, d'une opération d'enclume (réparer, combiner, renommer) : une opération
@@ -437,7 +437,6 @@ slimes:
   enabled: true
   # Slimes qui ne se divisent plus en mourant : chacun meurt une fois et lâche le butin de WildStacker,
   # réglé dans plugins/WildStacker/loottables/slime.json et magma_cube.json.
-  # Sans ce module, une pile WildStacker mourait un slime à la fois et seul le dernier se divisait.
   types:
     - SLIME
     - MAGMA_CUBE

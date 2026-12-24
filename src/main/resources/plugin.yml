@@ -23,7 +23,7 @@ commands:
     description: Administration de SHTweaks.
     # /shcropsloots <...> = /shtweaks cropsloots <...>
     aliases: [shcropsloots]
-    usage: /<command> <reload [module]|modules|ambientsounds|refill|islandrank|redstonelimit|void|spawnersafk|furnacexp|elevage|cropsloots|trouvailles|essentials>
+    usage: /<command> <reload [module]|modules|nom d'un module>
   kittycannon:
     description: Lance un chat qui explose.
     usage: /kittycannon

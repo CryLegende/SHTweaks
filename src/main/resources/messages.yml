@@ -107,7 +107,7 @@ islandrank:
   # Île qui monte au classement. {place} : sa place (place ou place-first), {gain} : places gagnées depuis la
   # dernière annonce. Sert aussi quand l'île prend la 1er place.
   climb: '&7&l« &a&lÎle &8&l» &7Votre île monte à la &a{place} &7place du classement &8(&a+{gain}&8)&7.'
-  # Île qui entre dans un palier de config.yml (tiers). {top} : le palier
+  # Île qui entre dans un palier de modules/islandrank.yml (tiers). {top} : le palier
   tier: '&7&l« &a&lÎle &8&l» &7Votre île entre dans le &atop {top} &7du classement &8(&a+{gain}&8)&7.'
   # Île du haut du classement dépassée. {island} : l'île juste devant, {place} : place de votre île,
   # {levels} : levels-one ou levels-many
@@ -117,7 +117,7 @@ islandrank:
   # Écriture d'une place. {n} : le nombre
   place: '{n}e'
   place-first: '1er'
-  # Texte au survol des messages, qui ouvrent le classement au clic (config.yml, click-command). Vide : pas de survol.
+  # Texte au survol des messages, qui ouvrent le classement au clic (modules/islandrank.yml, click-command). Vide : pas de survol.
   hover: '&7Voir le classement'
   usage: '&7&l« &e&lSH &8&l» &7Tapez &e/shtweaks islandrank stats'
   # /shtweaks islandrank stats. {stats} : compteurs et coût mesuré depuis le démarrage du module
@@ -132,7 +132,7 @@ visites:
   fermer: '&c[Fermer mon île]'
 
 redstonelimit:
-  # Joueurs proches d'un chunk dont la redstone vient d'être freinée, au plus une fois par délai (config.yml, notify).
+  # Joueurs proches d'un chunk dont la redstone vient d'être freinée, au plus une fois par délai (modules/redstonelimit.yml, notify).
   # {max} : allumages permis par bloc et par période, {seconds} : durée d'une période. Vide : rien.
   slowed: '&7&l« &6&lSH &8&l» &7Cette redstone va &6trop vite&7. Chaque bloc s''allume &6{max} fois &7toutes les &6{seconds} secondes&7, la suite fume puis repart un peu après.'
   # Même chose quand c'est tout le chunk qui a trop d'allumages. {max} : allumages permis au chunk par période.
@@ -167,7 +167,7 @@ void:
   set: '&7&l« &a&lSH &8&l» &7Les joueurs qui tombent dans le vide de &a{world} &7reviennent maintenant en &a{x} {y} {z}&7.'
   # Position plus basse que la hauteur de retour du monde. {below} : cette hauteur
   set-too-low: '&7&l« &c&lSH &8&l» &7Placez-vous au-dessus de la hauteur &c{below}&7, sinon le joueur ramené retomberait.'
-  # config.yml n'a pas pu être écrit. {error} : la raison
+  # modules/void.yml n'a pas pu être écrit. {error} : la raison
   set-error: '&7&l« &c&lSH &8&l» &7Point de retour non enregistré, &c{error}&7.'
 
 invisibleframes:

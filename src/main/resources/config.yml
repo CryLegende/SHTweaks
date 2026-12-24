@@ -23,7 +23,8 @@
 #    ambientsounds  Sons d'ambiance à une position d'un monde
 #    refill    Recharge de la main
 #    condense  /condense allpages : toutes les pages d'inventaire compactées
-#    playerinteract  Shift + clic droit sur un joueur : commandes réglées
+#    raccourcis  Touche F et shift + clic droit sur un joueur : commandes
+#              réglées
 #    kittycannon  /kittycannon : un chat qui explose
 #    void      Retour au point du monde après une chute dans le vide
 #    mobmoney  Quelques SHCoins pour chaque mob tué
@@ -38,6 +39,12 @@
 #              objets au sol, enclumes, poudre d'os, améthyste, sculk, cultures,
 #              terres labourées, slimes, œufs, animaux apprivoisés, AFK et
 #              spawners, pancartes, spam, cadres invisibles, entités posées
+#    jumppads  Plaques de saut
+#    autotool  Le bon outil passe en main quand on clique sur un bloc
+#    customcrafting  Recettes retirées, bloquées et ajoutées
+#    islandqueue  File d'attente de la création d'îles
+#    snow      Flocons autour des joueurs dans les mondes choisis
+#    appletree  Objets en plus quand des feuilles tombent
 #
 #  Commandes :
 #    /shtweaks reload   Relit config.yml, messages.yml et le fichier de chaque
@@ -63,6 +70,11 @@
 #    recount.yml            îles déjà recalculées (module recount)
 #    cropsloots/loots.yml   objets que la récolte peut donner (module
 #                           cropsloots, écrit par /shtweaks cropsloots add)
+#    jumppads/pads.yml      plaques de saut (écrit par les commandes)
+#    raccourcis/data.yml    joueurs qui ont coupé la touche F
+#    autotool/disabled_players.txt  joueurs qui ont coupé l'AutoTool
+#    tempblocks.yml, furnacexp-versements.yml, reparations.yml
+#                           données du module essentials, à ne pas modifier
 #
 #  Les réglages sont tous dans les fichiers des modules.
 # ============================================================================
