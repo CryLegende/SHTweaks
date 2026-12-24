@@ -243,6 +243,7 @@ cropsloots:
   # {player} : nom tapé
   player-not-found: '&7&l« &c&lSH &8&l» &7Le joueur &c{player} &7n''est pas connecté.'
   hold-item: '&7&l« &c&lSH &8&l» &7Vous devez tenir un &cobjet &7en main.'
+  invalid-name: '&7&l« &c&lSH &8&l» &7Le nom ne peut contenir que des &clettres&7, &cchiffres&7, &c- &7et &c_&7.'
   # {name} : nom du loot
   added: '&7&l« &a&lSH &8&l» &7Loot &a{name} &7ajouté.'
   removed: '&7&l« &a&lSH &8&l» &7Loot &a{name} &7supprimé.'

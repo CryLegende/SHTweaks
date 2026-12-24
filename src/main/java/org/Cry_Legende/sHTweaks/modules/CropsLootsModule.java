@@ -27,10 +27,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -44,6 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.regex.Pattern;
 
 /**
  * Récolte de l'île (modules/cropsloots.yml) : une culture mûre récoltée par un joueur a une chance de faire apparaître
@@ -57,6 +54,9 @@ public final class CropsLootsModule extends Module {
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
     // Leur âge ne dit que quand le bloc suivant pousse, jamais qu'elles sont mûres : elles ne rapportent rien
     private static final Set<Material> NEVER_RIPE = Set.of(Material.CACTUS, Material.SUGAR_CANE, Material.KELP);
+
+    /** Nom d'un loot : une clé simple de loots.yml. */
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
 
     /**
      * Réglages d'une culture.
@@ -125,6 +125,13 @@ public final class CropsLootsModule extends Module {
         crops = readCrops(config.getConfigurationSection("crops"));
         file = new File(plugin.getDataFolder(), "cropsloots/loots.yml");
         readLoots();
+        crops.forEach((crop, settings) -> {
+            for (String name : settings.names() == null ? new String[0] : settings.names()) {
+                if (!loots.containsKey(name)) {
+                    warn("crops." + crop + ".drops." + name, "aucun loot de ce nom dans cropsloots/loots.yml, sa part ne donne rien.");
+                }
+            }
+        });
         plugin.getLogger().info("cropsloots : " + crops.size() + " culture(s) active(s), " + loots.size() + " loot(s).");
         lastSummary = System.currentTimeMillis();
         startedAt = System.nanoTime();
@@ -345,15 +352,7 @@ public final class CropsLootsModule extends Module {
         }
         lootFile.set("loots." + name, item);
         try {
-            Path target = file.toPath();
-            Files.createDirectories(target.getParent());
-            Path temp = target.resolveSibling("loots.yml.ecriture");
-            try {
-                Files.writeString(temp, lootFile.saveToString(), StandardCharsets.UTF_8);
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } finally {
-                Files.deleteIfExists(temp);
-            }
+            DataFiles.write(file.toPath(), lootFile.saveToString());
         } catch (IOException e) {
             plugin.getLogger().severe("Écriture de cropsloots/loots.yml impossible : " + e.getMessage());
             readLoots();
@@ -402,6 +401,11 @@ public final class CropsLootsModule extends Module {
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item.getType().isAir()) {
             send(sender, "hold-item");
+            return;
+        }
+        // Un point dans le nom rangerait l'objet dans une sous-section de loots.yml, introuvable au chargement suivant
+        if (!NAME.matcher(args[1]).matches()) {
+            send(sender, "invalid-name");
             return;
         }
         // Copie : l'objet en main change (ou disparaît) dès que le joueur s'en sert
