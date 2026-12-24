@@ -6,7 +6,6 @@ import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Logger;
@@ -43,15 +42,7 @@ record SnowSettings(
             logger.warning(file + " › particles : aucune particule utilisable, pas de neige.");
         }
 
-        Set<Material> ignored = EnumSet.noneOf(Material.class);
-        for (String id : config.getStringList("roof.ignored-blocks")) {
-            Material material = Material.matchMaterial(id);
-            if (material == null || !material.isBlock()) {
-                logger.warning(file + " › roof.ignored-blocks : bloc inconnu « " + id + " ».");
-            } else {
-                ignored.add(material);
-            }
-        }
+        Set<Material> ignored = Materials.parse(config.getStringList("roof.ignored-blocks"), logger, file + " › roof.ignored-blocks");
 
         return new SnowSettings(
                 List.copyOf(config.getStringList("worlds")),

@@ -29,7 +29,6 @@ import org.bukkit.inventory.PlayerInventory;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -83,13 +82,7 @@ public final class AutoToolModule extends Module implements CommandExecutor {
     @Override
     protected void load(ConfigurationSection config) {
         String mode = config.getString("worlds.mode", "blacklist").toLowerCase(Locale.ROOT);
-        Set<Material> blacklist = EnumSet.noneOf(Material.class);
-        for (String name : config.getStringList("block-blacklist")) {
-            Material material = NomsJeu.materiau(name, plugin.getLogger(), path("block-blacklist"));
-            if (material != null) {
-                blacklist.add(material);
-            }
-        }
+        Set<Material> blacklist = Materials.parse(config.getStringList("block-blacklist"), plugin.getLogger(), path("block-blacklist"));
         Material wand = NomsJeu.materiau(config.getString("options.wand-item"), plugin.getLogger(), path("options.wand-item"));
         settings = new Settings(mode.equals("whitelist"), Set.copyOf(new HashSet<>(config.getStringList("worlds.list"))),
                 blacklist, config.getString("placeholders.status_enabled", "&aActivé"),

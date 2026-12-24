@@ -48,7 +48,9 @@ worlds:
 # Le changement d'outil automatique ne se déclenchera pas si vous cliquez
 # sur l'un de ces blocs. Utile pour éviter de casser des blocs fragiles
 # comme la farmland en changeant d'outil pour une pelle.
-# Utilisez les noms de matériaux de Spigot (ex: FARMLAND, WHEAT, CARROTS).
+# Utilisez les noms de matériaux de Spigot (ex: FARMLAND, WHEAT, CARROTS), ou
+# un groupe du jeu entre guillemets ("#minecraft:crops" : toutes les cultures
+# des terres labourées, celles des prochaines versions comprises).
 block-blacklist:
 - FARMLAND
 - WHEAT

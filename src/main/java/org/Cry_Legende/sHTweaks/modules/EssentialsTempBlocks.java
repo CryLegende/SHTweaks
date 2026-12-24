@@ -9,7 +9,6 @@ import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.socle.Couleurs;
-import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -32,7 +31,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -97,14 +95,7 @@ final class EssentialsTempBlocks extends EssentialsFeature {
 
     @Override
     protected void load(ConfigurationSection config) {
-        List<String> names = config.getStringList("blacklist");
-        Set<Material> blocked = EnumSet.noneOf(Material.class);
-        for (String name : names) {
-            Material material = NomsJeu.materiau(name, plugin.getLogger(), path("blacklist"));
-            if (material != null) {
-                blocked.add(material);
-            }
-        }
+        Set<Material> blocked = Materials.parse(config.getStringList("blacklist"), plugin.getLogger(), path("blacklist"));
         Map<String, Set<String>> regions = new HashMap<>();
         for (String spec : config.getStringList("regions")) {
             // « monde:région »
