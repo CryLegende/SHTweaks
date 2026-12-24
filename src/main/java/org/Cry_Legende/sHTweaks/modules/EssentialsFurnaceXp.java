@@ -28,7 +28,6 @@ import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
 import java.io.IOException;
-
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
@@ -36,6 +35,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.IntSupplier;
 
@@ -80,6 +80,8 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
     private final LongAdder refused = new LongAdder();
     /** XP à verser à la prochaine connexion : joueur, points. */
     private final Map<UUID, Long> payments = new ConcurrentHashMap<>();
+    /** Un versement a été fait depuis la dernière écriture du fichier. */
+    private final AtomicBoolean paid = new AtomicBoolean();
     private static final String PAYMENTS = "furnacexp-versements.yml";
 
     /** Position d'un four ; les événements d'un même four arrivent tous sur le fil de sa région. */
@@ -163,7 +165,7 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
             return;
         }
         track(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, task -> {
-            Long points = player.isOnline() ? payments.remove(player.getUniqueId()) : null;
+            Long points = Bukkit.getPlayer(player.getUniqueId()) == player ? payments.remove(player.getUniqueId()) : null;
             if (points == null) {
                 return;
             }
@@ -171,17 +173,27 @@ public final class EssentialsFurnaceXp extends EssentialsFeature {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
                     "exp give " + player.getName() + " " + Math.min(points, Integer.MAX_VALUE));
             plugin.getLogger().info("furnacexp : " + points + " XP versés à " + player.getName() + ".");
-            savePayments();
+            paid.set(true);
+            Bukkit.getAsyncScheduler().runNow(plugin, written -> savePayments());
         }, 60));
     }
 
-    private void savePayments() {
+    @Override
+    protected void unload() {
+        savePayments();
+    }
+
+    /** Récrit la liste si un versement a été fait depuis la dernière écriture. */
+    private synchronized void savePayments() {
+        if (!paid.getAndSet(false)) {
+            return;
+        }
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.options().setHeader(List.of("XP à verser à la prochaine connexion (fonction furnacexp) : UUID du joueur, points.",
                 "Une ligne disparaît une fois versée."));
         payments.forEach((id, points) -> yaml.set("versements." + id, points));
         try {
-            yaml.save(new File(plugin.getDataFolder(), PAYMENTS));
+            DataFiles.write(new File(plugin.getDataFolder(), PAYMENTS).toPath(), yaml.saveToString());
         } catch (IOException e) {
             plugin.getLogger().warning("furnacexp : " + PAYMENTS + " non écrit (" + e.getMessage() + ").");
         }
