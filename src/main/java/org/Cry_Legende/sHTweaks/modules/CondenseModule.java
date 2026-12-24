@@ -110,11 +110,8 @@ public final class CondenseModule extends Module implements CommandExecutor, Tab
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, @NotNull String[] args) {
         if (args.length > 0 && args[0].equalsIgnoreCase(argument) && sender instanceof Player player && allowed(player)) {
-            if (Bukkit.isPrimaryThread()) {
-                condenseAllPages(player);
-            } else {
-                plugin.getServer().getScheduler().runTask(plugin, () -> condenseAllPages(player));
-            }
+            // Une commande peut être lancée depuis le fil d'un monde : les pages se changent sur le fil du serveur, entre deux ticks
+            plugin.getServer().getScheduler().runTask(plugin, () -> condenseAllPages(player));
             return true;
         }
         return original.onCommand(sender, cmd, label, args);
