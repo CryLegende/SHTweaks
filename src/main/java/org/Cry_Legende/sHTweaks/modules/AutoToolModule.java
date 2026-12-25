@@ -278,7 +278,8 @@ public final class AutoToolModule extends Module implements CommandExecutor {
         }
 
         int bestSlot = -1;
-        float bestSpeed = 0.0f;
+        // La vitesse de la main nue : un objet qui ne mine pas plus vite n'a que l'allure d'un outil (BuildStick)
+        float bestSpeed = 1.0f;
         for (int i = 0; i < 9; i++) {
             ItemStack item = inventory.getItem(i);
             if (item == null || item.getType() == Material.AIR) {
