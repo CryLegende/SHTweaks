@@ -9,6 +9,8 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Entity;
@@ -19,8 +21,6 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
@@ -250,7 +250,7 @@ public final class MobMoneyModule extends Module {
             money(s, mob, killer);
         }
         if (exp != null) {
-            exp(s.exp, exp, entity, killer);
+            exp(s.exp, exp, event, killer);
         }
     }
 
@@ -278,19 +278,12 @@ public final class MobMoneyModule extends Module {
     }
 
     /** XP d'un seul mob, si le joueur l'a tué lui-même (coup d'arme ou projectile qu'il a tiré). */
-    private void exp(Exp e, double value, LivingEntity entity, Player killer) {
-        if (e.spawnerOnly && entity.getEntitySpawnReason() != SpawnReason.SPAWNER) {
+    private void exp(Exp e, double value, EntityDeathEvent event, Player killer) {
+        if (e.spawnerOnly && event.getEntity().getEntitySpawnReason() != SpawnReason.SPAWNER) {
             return;
         }
-        EntityDamageEvent last = entity.getLastDamageCause();
-        if (!(last instanceof EntityDamageByEntityEvent byEntity) || !e.causes.contains(last.getCause())) {
-            return;
-        }
-        Entity damager = byEntity.getDamager();
-        if (damager instanceof Projectile projectile) {
-            damager = projectile.getShooter() instanceof Entity shooter ? shooter : null;
-        }
-        if (damager == null || !damager.getUniqueId().equals(killer.getUniqueId())) {
+        DamageCause cause = ownBlow(event.getDamageSource(), killer);
+        if (cause == null || !e.causes.contains(cause)) {
             return;
         }
         int points = (int) Math.floor(value);
@@ -304,6 +297,19 @@ public final class MobMoneyModule extends Module {
         if (e.sound != null) {
             killer.playSound(killer.getLocation(), e.sound, e.soundVolume, e.soundPitch);
         }
+    }
+
+    /**
+     * Le coup du tueur lui-même : ENTITY_ATTACK (balayage compris) ou PROJECTILE, null pour tout le reste (feu, chute, Épines,
+     * explosion). La source est celle de l'annonce de mort : le dernier coup gardé par le mob n'est pas sûr, la mort d'une pile
+     * est annoncée un instant après le coup et la brûlure d'Aura de feu l'a déjà remplacé.
+     */
+    private static DamageCause ownBlow(DamageSource source, Player killer) {
+        if (!killer.equals(source.getCausingEntity()) || source.getDamageType() == DamageType.THORNS) {
+            return null;
+        }
+        Entity direct = source.getDirectEntity();
+        return killer.equals(direct) ? DamageCause.ENTITY_ATTACK : direct instanceof Projectile ? DamageCause.PROJECTILE : null;
     }
 
     /** Son, particule et texte flottant, pour le seul joueur qui gagne l'argent. */

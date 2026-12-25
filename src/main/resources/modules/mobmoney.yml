@@ -67,11 +67,10 @@ exp:
   # L'XP va directement dans la barre du joueur, sans orbe au sol.
   # Seulement les mobs nés d'un spawner ; false : aussi les mobs naturels (qui donnent déjà leur XP vanilla).
   spawner-only: true
-  # Morts qui donnent de l'XP (DamageCause), et seulement si le coup vient du tueur lui-même (son arme ou un
-  # projectile qu'il a tiré) : une chute, le vide, le feu, la lave ou l'étouffement juste après son coup ne comptent pas.
+  # Morts qui donnent de l'XP : ENTITY_ATTACK, un coup de l'arme du tueur (balayage compris) ; PROJECTILE, un projectile
+  # qu'il a tiré. Une chute, le vide, le feu, la lave ou l'étouffement juste après son coup ne comptent pas.
   causes:
     - ENTITY_ATTACK
-    - ENTITY_SWEEP_ATTACK
     - PROJECTILE
   # Son joué au tueur quand il gagne de l'XP.
   sound:
