@@ -10,6 +10,7 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -88,6 +89,25 @@ final class MomentPlayer {
         }
     }
 
+    /** Le texte va vers cette taille (1 : la sienne) et cette hauteur (blocs) à partir de ce tick, en tant de ticks. */
+    record Pose(int at, int ticks, float size, float height) {
+    }
+
+    /**
+     * Le jeu va d'une pose à l'autre à vitesse constante : le texte freine en haut de son jaillissement avant de reprendre sa
+     * taille, et rétrécit de plus en plus vite à la fin, sans jamais changer de sens d'un coup. Un texte très court garde
+     * l'essentiel.
+     */
+    static List<Pose> poses(int ticks) {
+        if (ticks < 18) {
+            int out = Math.max(5, ticks - 3);
+            return List.of(new Pose(1, 2, 0.95f, 0.25f), new Pose(3, out - 3, 1, 0.5f), new Pose(out, 3, 0.05f, 0.62f));
+        }
+        return List.of(new Pose(1, 2, 0.85f, 0.18f), new Pose(3, 2, 1.17f, 0.31f), new Pose(5, 2, 1.18f, 0.39f), new Pose(7, 3, 1.05f, 0.46f),
+                new Pose(10, 2, 1, 0.5f), new Pose(12, ticks - 18, 1, 0.6f), new Pose(ticks - 6, 2, 0.86f, 0.63f), new Pose(ticks - 4, 2, 0.5f, 0.66f),
+                new Pose(ticks - 2, 2, 0.05f, 0.69f));
+    }
+
     /**
      * Le texte jaillit, se pose, monte un peu et s'efface, juste au-dessus du viseur : c'est là que le joueur regarde. Sa taille
      * suit la distance, il a donc toujours la même à l'écran.
@@ -102,9 +122,9 @@ final class MomentPlayer {
         int id = MomentPackets.spawn(player, eye.getX() + look.getX() * front + Math.cos(yaw) * side, eye.getY() + look.getY() * front + 0.15 * ratio,
                 eye.getZ() + look.getZ() * front + Math.sin(yaw) * side, text);
         float size = moment.size() * ratio;
-        at(player, 1, () -> MomentPackets.glide(player, id, size * 1.25f, 0.35f * ratio, 3));
-        at(player, 4, () -> MomentPackets.glide(player, id, size, 0.55f * ratio, moment.ticks() - 7));
-        at(player, moment.ticks() - 3, () -> MomentPackets.glide(player, id, 0.05f, 0.7f * ratio, 3));
+        for (Pose pose : poses(moment.ticks())) {
+            at(player, pose.at(), () -> MomentPackets.glide(player, id, size * pose.size(), pose.height() * ratio, pose.ticks()));
+        }
         at(player, moment.ticks() + 1, () -> MomentPackets.remove(player, id));
     }
 }
