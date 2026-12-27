@@ -43,6 +43,11 @@ final class Condenser {
     /** Recettes faites d'un seul objet ; null tant qu'aucun compactage n'a eu lieu. */
     private volatile Index index;
 
+    /** Lit les recettes d'avance, si ce n'est pas déjà fait. Thread principal. */
+    void prepare() {
+        index();
+    }
+
     /**
      * Compacte les emplacements {@code slots} de {@code inventory}. Chaque objet est compacté autant que possible ; les
      * objets sont pris en partant du dernier emplacement, le reste demeure donc en haut. Les blocs vont sur les piles
@@ -205,7 +210,7 @@ final class Condenser {
     private record Index(Map<Material, List<Uniform>> byIngredient, Map<Material, List<Uniform>> byResult) {
     }
 
-    /** Lu au premier compactage (toutes les recettes des plugins sont alors posées), gardé jusqu'au rechargement du module. */
+    /** Lu quelques secondes après le chargement du module (toutes les recettes des plugins sont alors posées), ou au premier compactage. */
     private Index index() {
         Index current = index;
         if (current == null) {

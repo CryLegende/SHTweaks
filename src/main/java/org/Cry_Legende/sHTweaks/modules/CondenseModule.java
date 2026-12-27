@@ -48,6 +48,7 @@ public final class CondenseModule extends Module implements CommandExecutor, Tab
     private CommandExecutor original;
     private TabCompleter originalCompleter;
     private BukkitTask retry;
+    private BukkitTask recipes;
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -60,6 +61,8 @@ public final class CondenseModule extends Module implements CommandExecutor, Tab
             plugin.getLogger().warning(path("argument") + " vide : module condense sans effet.");
             return;
         }
+        // Recettes lues d'avance, quelques secondes après le démarrage : le premier compactage ne les attend pas
+        recipes = plugin.getServer().getScheduler().runTaskLater(plugin, condenser::prepare, 100L);
         if (!install()) {
             // Plugin de la commande pas encore prêt : nouvel essai une fois tous les plugins démarrés
             retry = plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -76,6 +79,10 @@ public final class CondenseModule extends Module implements CommandExecutor, Tab
         if (retry != null) {
             retry.cancel();
             retry = null;
+        }
+        if (recipes != null) {
+            recipes.cancel();
+            recipes = null;
         }
         if (command != null && command.getExecutor() == this) {
             command.setExecutor(original);
