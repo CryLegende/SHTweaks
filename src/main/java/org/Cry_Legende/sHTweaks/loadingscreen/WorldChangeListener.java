@@ -29,11 +29,11 @@ final class WorldChangeListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
-        handoffs.forget(event.getPlayer().getUniqueId());
+        handoffs.onRespawn(event.getPlayer(), event.getRespawnLocation().getWorld());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
-        handoffs.forget(event.getPlayer().getUniqueId());
+        handoffs.onQuit(event.getPlayer().getUniqueId());
     }
 }

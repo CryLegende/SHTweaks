@@ -239,6 +239,8 @@ loadingscreen:
   status-line: '&7  Changements de monde sans écran : &a{handled} &7(arrivée confirmée : &a{confirmed}&7, délai dépassé : &c{timeouts}&7, interrompus : &e{aborted}&7)'
   status-entities: '&7  Entités de l''ancien monde retirées du client : &a{removed}'
   status-active: '&7  En cours : &a{active}'
+  # Une ligne par trajet qui garde l'écran : monde de départ, monde d'arrivée, ce qui les sépare
+  status-kept: '&7  Écran gardé : &e{route} &7({times} fois)'
   # Le serveur ne laisse pas prévenir du chargement du client, ou la fonction est coupée : l'écran de chargement reste.
   status-unavailable: '&7&l« &c&lSH &8&l» &7La fonction ne peut pas prévenir le serveur du chargement du client : &cl''écran de chargement reste&7.'
 

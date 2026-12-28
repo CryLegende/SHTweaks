@@ -38,6 +38,7 @@ final class EssentialsLoadingScreen extends EssentialsFeature {
                     "timeouts", String.valueOf(s.timeouts()), "aborted", String.valueOf(s.aborted()));
             send(sender, "status-entities", "removed", String.valueOf(s.entitiesRemoved()));
             send(sender, "status-active", "active", String.valueOf(s.active()));
+            s.kept().forEach((route, times) -> send(sender, "status-kept", "route", route, "times", String.valueOf(times)));
         }
     }
 }

@@ -82,6 +82,11 @@ public final class LoadingScreen {
         return handoffs.aborted();
     }
 
+    /** Trajets qui gardent l'écran à cause des mondes eux-mêmes, avec la raison et le nombre de fois. */
+    public java.util.Map<String, Integer> kept() {
+        return handoffs.kept();
+    }
+
     public int active() {
         return handoffs.activeCount();
     }

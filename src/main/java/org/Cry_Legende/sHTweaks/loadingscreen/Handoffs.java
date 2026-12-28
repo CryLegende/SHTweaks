@@ -83,6 +83,10 @@ final class Handoffs {
     private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
     private final Map<UUID, Handoff> active = new ConcurrentHashMap<>();
     private final Map<Integer, Handoff> pings = new ConcurrentHashMap<>();
+    /** The sea level of the world each client really holds: the one of its last respawn packet that was not dropped. */
+    private final Map<UUID, Integer> heldSeaLevels = new ConcurrentHashMap<>();
+    /** The world changes that kept the loading screen because of the worlds themselves, with the reason and how many times. */
+    private final Map<String, Integer> kept = new ConcurrentHashMap<>();
     private final AtomicInteger pingIds = new AtomicInteger();
     private final LongAdder handled = new LongAdder();
     private final LongAdder confirmed = new LongAdder();
@@ -114,6 +118,10 @@ final class Handoffs {
         return aborted.sum();
     }
 
+    Map<String, Integer> kept() {
+        return Map.copyOf(kept);
+    }
+
     int activeCount() {
         return active.size();
     }
@@ -133,9 +141,24 @@ final class Handoffs {
         if (previous != null) {
             finish(previous, Result.ABORTED);
         }
-        if (eligible(player, fromWorld, toWorld)) {
+        int held = heldSeaLevels.getOrDefault(id, fromWorld.getSeaLevel());
+        if (eligible(player, fromWorld, toWorld, held)) {
             pending.put(id, new Pending(System.nanoTime(), fromWorld.getName() + " -> " + toWorld.getName()));
+        } else {
+            held = toWorld.getSeaLevel();
         }
+        heldSeaLevels.put(id, held);
+    }
+
+    /** A respawn packet always goes through: the client holds this world again. */
+    void onRespawn(Player player, World world) {
+        forget(player.getUniqueId());
+        heldSeaLevels.put(player.getUniqueId(), world.getSeaLevel());
+    }
+
+    void onQuit(UUID id) {
+        forget(id);
+        heldSeaLevels.remove(id);
     }
 
     /** Death, respawn or quit: nothing of what was prepared may touch the packets that follow. */
@@ -147,7 +170,7 @@ final class Handoffs {
         }
     }
 
-    private boolean eligible(Player player, World from, World to) {
+    private boolean eligible(Player player, World from, World to, int heldSeaLevel) {
         Settings s = settings;
         if (!s.enabled() || loaded == null) {
             return false;
@@ -168,7 +191,11 @@ final class Handoffs {
         if (client == null || client == ClientVersion.UNKNOWN || !client.isNewerThanOrEquals(s.minimumClient())) {
             return false;
         }
-        return WorldRules.compatible(from, to);
+        String difference = WorldRules.difference(from, to, heldSeaLevel);
+        if (difference != null) {
+            kept.merge(from.getName() + " -> " + to.getName() + " : " + difference, 1, Integer::sum);
+        }
+        return difference == null;
     }
 
     // ---- Packet side ----
