@@ -183,9 +183,8 @@ tempblocks:
 #  Un changement de monde qui ne remplit pas toutes les conditions garde
 #  l'écran de chargement habituel :
 #    - les deux mondes ont le même type de dimension (environnement, hauteurs,
-#      ciel, plafond...). Seul cas gardé entre un monde plat et un monde
-#      normal : l'arrivée dans un monde plat d'un joueur entré sur le serveur
-#      par un monde normal, une seule fois ;
+#      ciel, plafond...). Un monde plat et un monde normal vont ensemble : à la
+#      connexion, le client apprend que tous les mondes ont le même ciel ;
 #    - le client est assez récent (minimum-client-version) ;
 #    - le joueur n'est ni dans un véhicule, ni mort, ni un joueur Bedrock.
 #  Demande packetevents : sans lui, la fonction reste coupée. Compteurs :

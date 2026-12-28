@@ -6,7 +6,7 @@ import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 
-/** Only four packet types are looked at, everything else passes untouched. */
+/** Only five packet types are looked at, everything else passes untouched. */
 final class PacketHook extends PacketListenerAbstract {
 
     private final Handoffs handoffs;
@@ -24,6 +24,8 @@ final class PacketHook extends PacketListenerAbstract {
             handoffs.onPositionPacket(event);
         } else if (event.getPacketType() == PacketType.Play.Server.UPDATE_ATTRIBUTES) {
             handoffs.onAttributesPacket(event);
+        } else if (event.getPacketType() == PacketType.Play.Server.JOIN_GAME) {
+            handoffs.onJoinPacket(event);
         }
     }
 

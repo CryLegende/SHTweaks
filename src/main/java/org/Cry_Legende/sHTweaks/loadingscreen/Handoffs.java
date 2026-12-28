@@ -83,8 +83,6 @@ final class Handoffs {
     private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
     private final Map<UUID, Handoff> active = new ConcurrentHashMap<>();
     private final Map<Integer, Handoff> pings = new ConcurrentHashMap<>();
-    /** The sea level of the world each client really holds: the one of its last respawn packet that was not dropped. */
-    private final Map<UUID, Integer> heldSeaLevels = new ConcurrentHashMap<>();
     /** The world changes that kept the loading screen because of the worlds themselves, with the reason and how many times. */
     private final Map<String, Integer> kept = new ConcurrentHashMap<>();
     private final AtomicInteger pingIds = new AtomicInteger();
@@ -141,24 +139,9 @@ final class Handoffs {
         if (previous != null) {
             finish(previous, Result.ABORTED);
         }
-        int held = heldSeaLevels.getOrDefault(id, fromWorld.getSeaLevel());
-        if (eligible(player, fromWorld, toWorld, held)) {
+        if (eligible(player, fromWorld, toWorld)) {
             pending.put(id, new Pending(System.nanoTime(), fromWorld.getName() + " -> " + toWorld.getName()));
-        } else {
-            held = toWorld.getSeaLevel();
         }
-        heldSeaLevels.put(id, held);
-    }
-
-    /** A respawn packet always goes through: the client holds this world again. */
-    void onRespawn(Player player, World world) {
-        forget(player.getUniqueId());
-        heldSeaLevels.put(player.getUniqueId(), world.getSeaLevel());
-    }
-
-    void onQuit(UUID id) {
-        forget(id);
-        heldSeaLevels.remove(id);
     }
 
     /** Death, respawn or quit: nothing of what was prepared may touch the packets that follow. */
@@ -170,7 +153,7 @@ final class Handoffs {
         }
     }
 
-    private boolean eligible(Player player, World from, World to, int heldSeaLevel) {
+    private boolean eligible(Player player, World from, World to) {
         Settings s = settings;
         if (!s.enabled() || loaded == null) {
             return false;
@@ -191,7 +174,7 @@ final class Handoffs {
         if (client == null || client == ClientVersion.UNKNOWN || !client.isNewerThanOrEquals(s.minimumClient())) {
             return false;
         }
-        String difference = WorldRules.difference(from, to, heldSeaLevel);
+        String difference = WorldRules.difference(from, to);
         if (difference != null) {
             kept.merge(from.getName() + " -> " + to.getName() + " : " + difference, 1, Integer::sum);
         }
@@ -201,16 +184,15 @@ final class Handoffs {
     // ---- Packet side ----
 
     void onRespawnPacket(PacketSendEvent event) {
-        if (pending.isEmpty() || event.isCancelled()) {
+        if (event.isCancelled() || !settings.enabled()) {
             return;
         }
         UUID id = event.getUser().getUUID();
         Pending mark = id == null ? null : pending.remove(id);
-        if (mark == null || System.nanoTime() - mark.nanos() > PENDING_NANOS) {
-            return;
-        }
         // A world change keeps all the player's data, a respawn after a death does not and must reach the client
-        if (new WrapperPlayServerRespawn(event).getKeptData() != WrapperPlayServerRespawn.KEEP_ALL_DATA) {
+        if (mark == null || System.nanoTime() - mark.nanos() > PENDING_NANOS
+            || new WrapperPlayServerRespawn(event).getKeptData() != WrapperPlayServerRespawn.KEEP_ALL_DATA) {
+            SharedSky.onRespawn(event);
             return;
         }
         event.setCancelled(true);
@@ -225,6 +207,12 @@ final class Handoffs {
             retire(previous);
         }
         handled.increment();
+    }
+
+    void onJoinPacket(PacketSendEvent event) {
+        if (!event.isCancelled() && settings.enabled()) {
+            SharedSky.onJoin(event);
+        }
     }
 
     void onPositionPacket(PacketSendEvent event) {
