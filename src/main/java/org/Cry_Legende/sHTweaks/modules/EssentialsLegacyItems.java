@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
 import org.Cry_Legende.sHTweaks.SHTweaks;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -20,12 +21,26 @@ public final class EssentialsLegacyItems extends EssentialsFeature {
 
     private ItemRepair repair;
 
+    /** Notre serveur (DivineMC, build 210 et suivants) garde lui-même les tags de plugin d'un objet d'avant 1.20.5. */
+    private static boolean serverKeepsTags() {
+        try {
+            Class.forName("org.bxteam.divinemc.util.OldItemTags", false, Bukkit.getServer().getClass().getClassLoader());
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
+    }
+
     /**
-     * Branche la relecture des anciens objets ; appelé au chargement du plugin, avant tous les autres.
+     * Branche la relecture des anciens objets ; appelé au chargement du plugin, avant tous les autres. Rien à brancher sur
+     * un serveur qui le fait déjà : elle ne sert plus que de secours ailleurs, où l'objet perdrait ses tags pour de bon.
      *
      * @return vrai si elle est branchée
      */
     public static boolean install(SHTweaks plugin) {
+        if (serverKeepsTags()) {
+            return false;
+        }
         try {
             LegacyItemMeta.install();
             plugin.getLogger().info("essentials : relecture des objets d'avant 1.20.5, tags des plugins conservés");

@@ -30,7 +30,6 @@
 #      furnacexp      XP des fours seulement pour les objets sortis à la main
 #    Cultures
 #      crops          S'accroupir fait pousser les cultures proches
-#      farmland       Terres labourées toujours humides, piétinement réglable
 #    Animaux et mobs
 #      slimes         Les slimes nés d'un spawner ne se divisent plus
 #      eggs           Un œuf lancé ne fait éclore une poule que sur son île
@@ -278,8 +277,8 @@ gardefous:
 # ----------------------------------------------------------------------------
 #  Objets enregistrés avant la 1.20.5 (coffres, bons, bâtons de vente, SHLuckyBlocks...) :
 #  Paper ne relit plus les tags que les plugins y avaient posés, et l'objet perdrait sa fonction.
-#    - la relecture les déplace dans minecraft:custom_data au moment où l'objet est lu ; elle se branche une fois, au
-#      chargement du plugin, avant les autres plugins : couper cette fonction ne vaut qu'au prochain démarrage ;
+#    - la relecture les déplace dans minecraft:custom_data au moment où l'objet est lu. Notre serveur le fait lui-même :
+#      le plugin ne s'en charge que sur un autre serveur, une fois, au démarrage ;
 #    - la réparation remet leurs tags aux objets déjà relus sans eux, d'après le catalogue reparations.yml (à côté de
 #      ce fichier, jamais modifié) : au rechargement comme au démarrage, sans rien dire au joueur. Un objet qui porte
 #      déjà une marque d'un plugin actuel n'est jamais réparé.
@@ -412,23 +411,6 @@ crops:
   # Mondes où le module ne fait rien.
   excluded-worlds:
     - world_nether
-
-# ----------------------------------------------------------------------------
-#  Fonction : farmland
-# ----------------------------------------------------------------------------
-#  Terres labourées toujours humides : elles ne sèchent pas et ne redeviennent
-#  pas de la terre ; piétinement réglable.
-farmland:
-  enabled: true
-  # Mondes où les terres labourées restent humides ; liste vide : tous les mondes.
-  # Une terre sèche se mouille dès qu'un bloc voisin change ou qu'une voisine essaie de sécher.
-  worlds:
-    - world
-  # Qui ne piétine pas la terre labourée en retombant dessus (saut, chute) :
-  #   PLAYERS  les joueurs seulement (les mobs piétinent comme en vanilla)
-  #   ALL      les joueurs et les mobs
-  #   NONE     personne : piétinement vanilla
-  trample: PLAYERS
 
 # ============================================================================
 #  ANIMAUX ET MOBS

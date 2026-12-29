@@ -51,7 +51,6 @@ public final class EssentialsModule extends Module {
             FeatureType.of("furnacexp", () -> new EssentialsFurnaceXp()),
             // Cultures
             FeatureType.of("crops", () -> new EssentialsCrops()),
-            FeatureType.of("farmland", () -> new EssentialsFarmland()),
             // Animaux et mobs
             FeatureType.of("slimes", () -> new EssentialsSlimes()),
             FeatureType.of("eggs", () -> new EssentialsEggs()),
