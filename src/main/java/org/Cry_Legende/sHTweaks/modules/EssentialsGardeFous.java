@@ -3,6 +3,7 @@ package org.Cry_Legende.sHTweaks.modules;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import org.Cry_Legende.socle.ConversionObjets;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.GameRules;
 import org.bukkit.Material;
@@ -10,6 +11,7 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.damage.DamageType;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -22,9 +24,11 @@ import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.inventory.BrewEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -57,6 +61,7 @@ final class EssentialsGardeFous extends EssentialsFeature {
     }
 
     private volatile Rules rules;
+    private ConversionObjets elan;
 
     @Override
     protected void load(ConfigurationSection config) {
@@ -74,6 +79,16 @@ final class EssentialsGardeFous extends EssentialsFeature {
                 config.getBoolean("bloquer-lances-butin", true), config.getBoolean("barre-localisation", false),
                 config.getBoolean("bloquer-marchand-ambulant", true), Set.copyOf(potions));
         plugin.getServer().getWorlds().forEach(this::applyGameRules);
+        if (config.getBoolean("retirer-elan", true)) {
+            elan = new ConversionObjets(plugin, Tag.ITEMS_SPEARS.getValues(), (item, holder) -> withoutLunge(item));
+        }
+    }
+
+    @Override
+    protected void unload() {
+        if (elan != null) {
+            elan.arreter();
+        }
     }
 
     private void applyGameRules(World world) {
@@ -163,6 +178,37 @@ final class EssentialsGardeFous extends EssentialsFeature {
         if (event.getDamageSource().getDamageType() == DamageType.SPEAR && event.getDamage() > max) {
             event.setDamage(max);
         }
+    }
+
+    // Élan (Lunge) est désactivé sur le serveur : on le retire des lances qui l'ont déjà, sans toucher au reste.
+    // ConversionObjets passe sur l'inventaire, le coffre de l'End et les coffres ouverts ; la prise en main est
+    // contrôlée en plus, pour les lances arrivées par une page d'inventaire. L'enclume ne peut pas le remettre.
+    private static ItemStack withoutLunge(ItemStack item) {
+        return item != null && Tag.ITEMS_SPEARS.isTagged(item.getType()) && item.removeEnchantment(Enchantment.LUNGE) > 0
+                ? item : null;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpearHeld(PlayerItemHeldEvent event) {
+        if (elan == null) {
+            return;
+        }
+        ItemStack item = withoutLunge(event.getPlayer().getInventory().getItem(event.getNewSlot()));
+        if (item != null) {
+            event.getPlayer().getInventory().setItem(event.getNewSlot(), item);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSpearAnvil(PrepareAnvilEvent event) {
+        ItemStack result = event.getResult();
+        if (elan == null || result == null || withoutLunge(result = result.clone()) == null) {
+            return;
+        }
+        // Un livre qui n'apportait qu'Élan ne doit pas être consommé pour rien.
+        ItemStack first = event.getInventory().getItem(0);
+        boolean unchanged = first != null && first.getEnchantments().equals(result.getEnchantments());
+        event.setResult(unchanged ? null : result);
     }
 
     // Des lances existent hors craft : un cavalier zombie apparu naturellement tient une lance en fer, les zombies et
