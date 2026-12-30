@@ -90,8 +90,8 @@ public final class TrouvaillesModule extends Module {
         if (enabled("SuperiorSkyblock2")) {
             source("SuperiorSkyblock2", () -> new TrouvaillesIles(this));
         }
-        if (enabled("EliteGenerator")) {
-            source("EliteGenerator", () -> new TrouvaillesGenerateur(this));
+        if (enabled("SHGenerator")) {
+            source("SHGenerator", () -> new TrouvaillesGenerateur(this));
         }
         startedAt = System.nanoTime();
         repeat(stage::tick, 1L, 1L);

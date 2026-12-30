@@ -15,8 +15,8 @@ description: Petits réglages de gameplay d'Opale, un module par réglage (le mo
 # SHInventoryPages : le module refill prend une pile dans les autres pages du joueur (2.5.0 ou plus) ; le module
 # condense compacte toutes ses pages (/condense allpages).
 # ViaVersion : le module raccourcis garde la téléportation aux clients sans dialogues.
-# EliteGenerator : le module trouvailles lit la chance d'un minerai sorti d'un bloc générateur.
-softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion, EliteGenerator]
+# SHGenerator : le module trouvailles lit la chance d'un minerai sorti d'un bloc générateur.
+softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion, SHGenerator]
 
 commands:
   shtweaks:
