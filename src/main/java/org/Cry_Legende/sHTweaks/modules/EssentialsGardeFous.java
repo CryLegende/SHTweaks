@@ -31,10 +31,13 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -80,7 +83,9 @@ final class EssentialsGardeFous extends EssentialsFeature {
                 config.getBoolean("bloquer-marchand-ambulant", true), Set.copyOf(potions));
         plugin.getServer().getWorlds().forEach(this::applyGameRules);
         if (config.getBoolean("retirer-elan", true)) {
-            elan = new ConversionObjets(plugin, Tag.ITEMS_SPEARS.getValues(), (item, holder) -> withoutLunge(item));
+            List<Material> carriers = new ArrayList<>(Tag.ITEMS_SPEARS.getValues());
+            carriers.add(Material.ENCHANTED_BOOK);
+            elan = new ConversionObjets(plugin, carriers, (item, holder) -> withoutLunge(item));
         }
     }
 
@@ -180,12 +185,22 @@ final class EssentialsGardeFous extends EssentialsFeature {
         }
     }
 
-    // Élan (Lunge) est désactivé sur le serveur : on le retire des lances qui l'ont déjà, sans toucher au reste.
+    // Élan (Lunge) est désactivé sur le serveur : on le retire des lances et des livres qui l'ont, sans toucher au reste.
     // ConversionObjets passe sur l'inventaire, le coffre de l'End et les coffres ouverts ; la prise en main est
     // contrôlée en plus, pour les lances arrivées par une page d'inventaire. L'enclume ne peut pas le remettre.
     private static ItemStack withoutLunge(ItemStack item) {
-        return item != null && Tag.ITEMS_SPEARS.isTagged(item.getType()) && item.removeEnchantment(Enchantment.LUNGE) > 0
-                ? item : null;
+        if (item == null) {
+            return null;
+        }
+        if (item.getItemMeta() instanceof EnchantmentStorageMeta book && book.removeStoredEnchant(Enchantment.LUNGE)) {
+            // Un livre qui ne portait qu'Élan redevient un livre ordinaire.
+            if (!book.hasStoredEnchants()) {
+                return new ItemStack(Material.BOOK);
+            }
+            item.setItemMeta(book);
+            return item;
+        }
+        return Tag.ITEMS_SPEARS.isTagged(item.getType()) && item.removeEnchantment(Enchantment.LUNGE) > 0 ? item : null;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

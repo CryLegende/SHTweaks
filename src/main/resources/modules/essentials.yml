@@ -272,9 +272,9 @@ gardefous:
   # (jamais celui d'un porte-armure, ni la lance du boss Creaking dont la portée est surchargée).
   bloquer-lances-butin: true
 
-  # Élan (Lunge), désactivé sur le serveur : true le retire des lances qui l'ont encore (inventaire, coffre de l'End,
-  # coffres, lance prise en main) sans toucher à leurs autres enchantements, et l'enclume ne peut pas le remettre.
-  # Les livres Élan ne sont pas touchés.
+  # Élan (Lunge), désactivé sur le serveur : true le retire des lances et des livres qui l'ont encore (inventaire,
+  # coffre de l'End, coffres, lance prise en main) sans toucher à leurs autres enchantements. Un livre qui n'avait que
+  # l'Élan redevient un livre ordinaire. L'enclume ne peut pas le remettre.
   retirer-elan: true
 
 # ----------------------------------------------------------------------------
