@@ -55,7 +55,7 @@ public final class EssentialsModule extends Module {
             FeatureType.of("slimes", () -> new EssentialsSlimes()),
             FeatureType.of("eggs", () -> new EssentialsEggs()),
             FeatureType.of("pets", () -> new EssentialsPets()),
-            FeatureType.of("spawnersafk", () -> new EssentialsSpawnersAfk(), "Essentials"),
+            FeatureType.of("spawnersafk", () -> new EssentialsSpawnersAfk(), "SHPlaytime"),
             // Joueurs : pancartes, commandes, cadres, entités posées
             FeatureType.of("signedit", () -> new EssentialsSignEdit(), "SuperiorSkyblock2"),
             FeatureType.of("spamkick", () -> new EssentialsSpamKick()),

@@ -55,7 +55,7 @@ public final class CondenseModule extends Module implements CommandExecutor, Tab
         String name = config.getString("command", "condense").trim();
         commandName = (name.startsWith("/") ? name.substring(1) : name).toLowerCase(Locale.ROOT);
         argument = config.getString("argument", "allpages").trim();
-        permission = config.getString("permission", "essentials.condense").trim();
+        permission = config.getString("permission", "shcommands.condense").trim();
         cooldownTicks = Math.max(0, config.getInt("cooldown-ticks", 40));
         if (argument.isEmpty()) {
             plugin.getLogger().warning(path("argument") + " vide : module condense sans effet.");

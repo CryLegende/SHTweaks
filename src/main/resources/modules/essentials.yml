@@ -477,9 +477,10 @@ pets:
 # ----------------------------------------------------------------------------
 #  Fonction : spawnersafk
 # ----------------------------------------------------------------------------
-#  Un joueur AFK (Essentials) ne fait plus apparaître de monstres : ses
-#  spawners s'arrêtent, à la portée réelle de chaque spawner.
-#  Demande Essentials : sans lui, la fonction reste coupée.
+#  Un joueur AFK ne fait plus apparaître de monstres : ses spawners
+#  s'arrêtent, à la portée réelle de chaque spawner.
+#  Demande SHPlaytime, qui tient le statut AFK : sans lui, la fonction reste
+#  coupée.
 #  Commande : /shtweaks spawnersafk status (permission
 #  shtweaks.admin.spawnersafk, op) : les joueurs AFK qui ne font plus
 #  apparaître de monstres.
@@ -488,7 +489,7 @@ pets:
 #  Textes : section spawnersafk de messages.yml.
 spawnersafk:
   enabled: true
-  # Un joueur AFK (Essentials : /afk ou AFK automatique) ne compte plus pour les apparitions : ses spawners
+  # Un joueur AFK (SHPlaytime : /afk ou AFK automatique) ne compte plus pour les apparitions : ses spawners
   # s'arrêtent, et les monstres naturels n'apparaissent plus autour de lui. Il redevient actif dès qu'il n'est plus AFK.
   # La portée est celle de chaque spawner (16 blocs, ou 20, 24, 32 avec l'amélioration « Portée des spawners ») :
   # rien à régler ni à garder d'accord avec les améliorations d'île.

@@ -31,6 +31,6 @@ command: condense
 # Mot qui lance le compactage de toutes les pages.
 argument: allpages
 # Permission demandée en plus de shtweaks.condense.allpages, celle de la commande ; vide : aucune.
-permission: essentials.condense
+permission: shcommands.condense
 # Délai minimal entre deux compactages de toutes les pages d'un même joueur (ticks, 20 = 1 s).
 cooldown-ticks: 40

@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import com.earth2me.essentials.IEssentials;
-import net.ess3.api.events.AfkStatusChangeEvent;
+import org.Cry_Legende.sHPlaytime.AfkEvent;
+import org.Cry_Legende.sHPlaytime.SHPlaytime;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -19,7 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Un joueur AFK (Essentials) ne fait plus apparaître de monstres : ses spawners s'arrêtent, comme les apparitions
+ * Un joueur AFK (statut de SHPlaytime) ne fait plus apparaître de monstres : ses spawners s'arrêtent, comme les apparitions
  * naturelles autour de lui.
  * <p>
  * Le module ne regarde aucun spawner : il retire seulement le joueur AFK de ceux qui comptent pour les apparitions
@@ -39,12 +39,12 @@ public final class EssentialsSpawnersAfk extends EssentialsFeature {
     /** Joueurs dont ce module a retiré l'indicateur « compte pour les apparitions ». */
     private final Set<UUID> muted = ConcurrentHashMap.newKeySet();
     private volatile Set<String> worlds = Set.of();
-    private IEssentials essentials;
+    private SHPlaytime playtime;
 
     @Override
     protected void load(ConfigurationSection config) {
         worlds = Set.copyOf(config.getStringList("worlds"));
-        essentials = (IEssentials) plugin.getServer().getPluginManager().getPlugin("Essentials");
+        playtime = (SHPlaytime) plugin.getServer().getPluginManager().getPlugin("SHPlaytime");
         // Démarrage ou rechargement : les joueurs déjà AFK
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             apply(player, isAfk(player));
@@ -63,7 +63,7 @@ public final class EssentialsSpawnersAfk extends EssentialsFeature {
     }
 
     private boolean isAfk(Player player) {
-        return essentials != null && essentials.getUser(player).isAfk();
+        return playtime != null && playtime.estAfk(player.getUniqueId());
     }
 
     /** Le joueur compte-t-il pour les apparitions ? Non s'il est AFK, dans un monde réglé, sans la permission bypass. */
@@ -81,10 +81,10 @@ public final class EssentialsSpawnersAfk extends EssentialsFeature {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onAfk(AfkStatusChangeEvent event) {
-        Player player = event.getAffected().getBase();
-        if (player != null && player.isOnline()) {
-            apply(player, event.getValue());
+    public void onAfk(AfkEvent event) {
+        Player player = event.getPlayer();
+        if (player.isOnline()) {
+            apply(player, event.estAfk());
         }
     }
 
