@@ -98,6 +98,19 @@
             <version>7.0.9</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Module mobmoney : l'argent -->
+        <dependency>
+            <groupId>com.github.MilkBowl</groupId>
+            <artifactId>VaultAPI</artifactId>
+            <version>1.7</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
         <!-- Module spawnersafk : état AFK d'Essentials -->
         <dependency>
             <groupId>net.essentialsx</groupId>

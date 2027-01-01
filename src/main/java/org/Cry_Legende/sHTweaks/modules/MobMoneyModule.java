@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHTweaks.modules;
 
-import com.earth2me.essentials.api.Economy;
-import net.ess3.api.MaxMoneyException;
+import net.milkbowl.vault.economy.Economy;
 import org.Cry_Legende.sHTweaks.Module;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.GameMode;
@@ -24,6 +23,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -41,8 +41,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * Le module ne fait rien tant que le tueur n'est pas un joueur et que le mob n'est pas dans la table : les contrôles
  * suivants (chance, monde, créatif, bébé, origine du mob, permission) ne coûtent qu'une lecture chacun. Le tirage et le
  * dépôt se font sur le fil de l'entité, là où l'événement arrive ; le texte flottant se regroupe par joueur dans une
- * table concurrente ({@link MobMoneyTexts}). Le dépôt passe par l'économie d'Essentials : SHMoney le range dans la
- * source « mobs » d'après le nom de cette classe (regles-par-classe de son sources.yml).
+ * table concurrente ({@link MobMoneyTexts}). Le dépôt passe par Vault, quel que soit le plugin qui tient l'argent : SHMoney le
+ * range dans la source « mobs » d'après le nom de cette classe (regles-par-classe de son sources.yml).
  * <p>
  * Une pile WildStacker tuée d'un coup arrive comme un seul événement de mort : un seul gain, comme avant.
  * <p>
@@ -266,12 +266,10 @@ public final class MobMoneyModule extends Module {
         if (amount.signum() <= 0) {
             return;
         }
-        try {
-            Economy.add(killer.getUniqueId(), amount);
-        } catch (MaxMoneyException e) {
-            return;
-        } catch (Exception e) {
-            plugin.getLogger().warning("Module mobmoney : gain de " + killer.getName() + " refusé par Essentials (" + e + ").");
+        // lu à chaque fois : le plugin qui tient l'argent peut avoir été rechargé. Refusé (solde au maximum, comptes fermés), le joueur
+        // ne voit aucun gain.
+        RegisteredServiceProvider<Economy> economy = plugin.getServer().getServicesManager().getRegistration(Economy.class);
+        if (economy == null || !economy.getProvider().depositPlayer(killer, amount.doubleValue()).transactionSuccess()) {
             return;
         }
         feedback(s, killer, amount.doubleValue());

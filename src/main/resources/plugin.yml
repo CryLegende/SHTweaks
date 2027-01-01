@@ -7,6 +7,7 @@ authors:
   - Topicfly
 description: Petits réglages de gameplay d'Opale, un module par réglage (le module appletree est le code de Topicfly).
 # Essentials : SHTweaks se charge après lui, ce qui lui laisse /kittycannon (module kittycannon).
+# Vault : l'argent que donne le module mobmoney.
 # packetevents : texte flottant du module mobmoney, envoyé par paquets au seul joueur qui gagne (sans lui, pas de texte) ;
 # contours des blocs freinés du module redstonelimit ; fonction loadingscreen du module essentials.
 # WorldGuard : entrée et sortie des régions du module essentials (zones, tempblocks, entityplace), régions du module raccourcis (touche F et shift + clic droit).
@@ -16,7 +17,7 @@ description: Petits réglages de gameplay d'Opale, un module par réglage (le mo
 # condense compacte toutes ses pages (/condense allpages).
 # ViaVersion : le module raccourcis garde la téléportation aux clients sans dialogues.
 # SHGenerator : le module trouvailles lit la chance d'un minerai sorti d'un bloc générateur.
-softdepend: [SuperiorSkyblock2, WorldGuard, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion, SHGenerator]
+softdepend: [SuperiorSkyblock2, WorldGuard, Vault, Essentials, PlaceholderAPI, SHInventoryPages, packetevents, SHLogs, ViaVersion, SHGenerator]
 
 commands:
   shtweaks:
